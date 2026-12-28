@@ -49,8 +49,9 @@
 | 꽃밭 | 6 | 반딧불달팽이와 바다나비, 꽃을 잡는다 |
 
 - 서식지는 77곳이다. 비어 있던 자리에 22곳을 더 놓았다.
-- 나무, 바위, 꽃, 버섯은 `Assets/RYU/Nature`의 모델을 쓴다 (Quaternius Stylized Nature MegaKit, CC0). 지역별 종류와 크기는 `layout.py`의 `BIG`과 `SMALL`에서 고친다.
-- 땅의 질감은 `WorldSplat.png`(흙, 모래, 돌길, 자갈)와 `GroundDetail.png`를 섞어 그린다.
+- 나무, 선인장, 버섯, 산호, 갈대는 `Tools/WorldMap/trees.py`가 만든 모델이고, 바위와 고사리와 통나무는 Poly Haven 스캔(CC0)이다. 지역별 종류와 크기는 `layout.py`의 `BIG`, `SMALL`, `UNDER`에서 고친다.
+- 땅의 질감은 `WorldSplat.png`(흙, 모래, 돌길, 자갈)와 `WorldBiome.png`로 `GroundColor.png`의 층을 골라 섞어 그린다.
+- 바다와 호수는 `Tools/WorldMap/waves.py`가 만든 파도(`SeaWaves.png`)와 거품(`SeaFoam.png`)을 `TinySea.shader`가 그린다. 물만 사실적으로, 땅과 나무는 툰으로 그린다.
 
 ## 지역 공통 구조
 

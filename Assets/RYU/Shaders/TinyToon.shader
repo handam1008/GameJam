@@ -14,6 +14,7 @@ Shader "TinyWorld/Toon"
         _Sway("Sway", Float) = 0
         _Flash("Flash", Range(0,1)) = 0
         [NoScaleOffset] _DetailMap("Detail", 2DArray) = "gray" {}
+        [NoScaleOffset] _DetailNormal("Detail Normal", 2DArray) = "gray" {}
         _DetailLayer("Detail Layer", Float) = 0
         _DetailScale("Detail Scale", Float) = 0.4
     }
@@ -96,10 +97,7 @@ Shader "TinyWorld/Toon"
             clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a - 0.5);
         #endif
         #if defined(_NEARCUT)
-            float3 path = _TWPlayerPos.xyz + float3(0, 1.4, 0) - _WorldSpaceCameraPos;
-            float3 offset = i.positionWS - _WorldSpaceCameraPos;
-            float along = clamp(dot(offset, path) / max(dot(path, path), 0.01), 0, 0.9);
-            clip(distance(offset, path * along) - 1.9 + TinyHash(floor(i.positionCS.xy)) * 0.25);
+            TinyCutNear(i.positionWS, i.positionCS.xy);
         #endif
         }
         ENDHLSL
@@ -120,6 +118,7 @@ Shader "TinyWorld/Toon"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _CLUSTER_LIGHT_LOOP
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
 
             half4 Frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
@@ -135,6 +134,7 @@ Shader "TinyWorld/Toon"
                 albedo = lerp(albedo, _TopColor.rgb, top);
             #if defined(_TRIPLANAR)
                 albedo *= TinyDetailSides(i.positionWS * _DetailScale, normal, _DetailLayer);
+                normal = TinyDetailBump(i.positionWS * _DetailScale, normal, _DetailLayer);
             #endif
                 half3 color = TinyToon(albedo, _ShadowTint.rgb, i.positionWS, normal, i.positionCS, _Rim) + _EmissionColor.rgb * paint;
                 color = lerp(color, half3(1.6, 1.5, 1.3), _Flash);

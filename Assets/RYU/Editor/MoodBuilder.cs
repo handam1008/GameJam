@@ -19,26 +19,26 @@ namespace TinyWorld
 
         static readonly Recipe[] Recipes =
         {
-            new Recipe { region = "plain", top = "4A78C8", mid = "9CC4E4", horizon = "FFD2A6", cloud = "FFF4E0", cloudShade = "DFC5EE", sunDisk = "FFE6BC", sun = "FFE6BC", shadow = "675E95", fog = "DDCDBC",
-                cover = 0.5f, power = 1.2f, pitch = 43f, yaw = -38f, cloudShadow = 0.45f, near = 70f, far = 420f, max = 0.82f, exposure = 0.28f, contrast = 6f, saturation = 12f, vignette = 0.24f, bloom = 0.38f },
-            new Recipe { region = "lake", top = "1F6FC4", mid = "72C3EC", horizon = "D8F4F2", cloud = "FFFFFF", cloudShade = "A9D3EE", sunDisk = "FFFBE8", sun = "FFF7E2", shadow = "3E6BA6", fog = "BFE6EE",
-                cover = 0.38f, power = 1.3f, pitch = 56f, yaw = -30f, cloudShadow = 0.25f, near = 90f, far = 460f, max = 0.8f, exposure = 0.3f, contrast = 8f, saturation = 16f, warmth = -14f, vignette = 0.18f, bloom = 0.45f },
-            new Recipe { region = "fire", top = "2B1420", mid = "7A2B26", horizon = "FF8038", cloud = "A8452F", cloudShade = "3A1A22", sunDisk = "FF7A3A", sun = "FF9A5C", shadow = "5A1F35", fog = "9C3F2A",
-                cover = 0.78f, power = 1.15f, pitch = 25f, yaw = -52f, cloudShadow = 0.5f, near = 35f, far = 230f, max = 0.9f, exposure = 0.12f, contrast = 16f, saturation = 10f, warmth = 12f, tint = 4f, vignette = 0.36f, bloom = 0.7f },
-            new Recipe { region = "desert", top = "6FA8C8", mid = "E9DDB4", horizon = "FFE7AE", cloud = "FFF6DC", cloudShade = "EBCF9C", sunDisk = "FFF2C4", sun = "FFF0C6", shadow = "A8663F", fog = "F2D9A0",
-                cover = 0.12f, power = 1.4f, pitch = 68f, yaw = -38f, cloudShadow = 0f, near = 45f, far = 300f, max = 0.9f, exposure = 0.26f, contrast = 15f, saturation = 2f, warmth = 18f, vignette = 0.2f, bloom = 0.6f },
-            new Recipe { region = "wind", top = "3C9CC8", mid = "9BE4DC", horizon = "F3FBD8", cloud = "FFFFFF", cloudShade = "B4E2E0", sunDisk = "FFFBE0", sun = "FFF9DC", shadow = "3F8A8C", fog = "C9F0E0",
-                cover = 0.68f, power = 1.12f, pitch = 48f, yaw = -58f, cloudShadow = 0.75f, near = 90f, far = 440f, max = 0.78f, exposure = 0.2f, contrast = 4f, saturation = 14f, warmth = -4f, tint = -8f, vignette = 0.18f, bloom = 0.4f },
-            new Recipe { region = "swamp", top = "39504E", mid = "6E8A78", horizon = "A9B98A", cloud = "8FA391", cloudShade = "4F645F", sunDisk = "C9D6A0", sun = "C4D2A8", shadow = "26453F", fog = "81997F",
-                cover = 0.9f, power = 0.8f, pitch = 36f, yaw = -30f, cloudShadow = 0.3f, near = 10f, far = 95f, max = 0.94f, exposure = 0.12f, contrast = 2f, saturation = -20f, warmth = -4f, tint = -10f, vignette = 0.38f, bloom = 0.5f },
-            new Recipe { region = "earth", top = "3F7F86", mid = "A9CF97", horizon = "FFE39A", cloud = "FFF3C8", cloudShade = "C0CF9E", sunDisk = "FFD77A", sun = "FFDC94", shadow = "2F5A3E", fog = "BCC97E",
-                cover = 0.55f, power = 1.25f, pitch = 33f, yaw = -44f, cloudShadow = 0.7f, near = 35f, far = 260f, max = 0.84f, exposure = 0.24f, contrast = 12f, saturation = 14f, warmth = 14f, tint = -6f, vignette = 0.3f, bloom = 0.5f },
-            new Recipe { region = "coral", top = "2C8FD0", mid = "7FE0DC", horizon = "FFC2B8", cloud = "FFF0EC", cloudShade = "F2B4C8", sunDisk = "FFF1D6", sun = "FFF0DA", shadow = "7A5AA8", fog = "FAD0CC",
-                cover = 0.42f, power = 1.32f, pitch = 60f, yaw = -26f, cloudShadow = 0.2f, near = 90f, far = 440f, max = 0.8f, exposure = 0.32f, contrast = 6f, saturation = 22f, warmth = 4f, tint = 8f, vignette = 0.18f, bloom = 0.5f },
-            new Recipe { region = "mount", top = "1E1A4A", mid = "5D4A9C", horizon = "E39AC8", cloud = "B79AE0", cloudShade = "4A3A86", sunDisk = "FFD2EC", sun = "E8D0F4", shadow = "332A74", fog = "8A6FB4",
-                cover = 0.6f, power = 1.1f, pitch = 30f, yaw = -38f, cloudShadow = 0.35f, near = 45f, far = 300f, max = 0.86f, exposure = 0.2f, contrast = 14f, saturation = 6f, warmth = -10f, tint = 14f, vignette = 0.36f, bloom = 0.75f },
-            new Recipe { region = "pen", top = "56688E", mid = "B99AA8", horizon = "FFAE88", cloud = "F2C6B4", cloudShade = "8C7C9C", sunDisk = "FFB48A", sun = "FFC7A2", shadow = "524A6E", fog = "C49C98",
-                cover = 0.62f, power = 1.0f, pitch = 20f, yaw = -60f, cloudShadow = 0.3f, near = 30f, far = 210f, max = 0.9f, exposure = 0.18f, contrast = 4f, saturation = -16f, warmth = 8f, tint = 4f, vignette = 0.32f, bloom = 0.45f }
+            new Recipe { region = "plain", top = "3C78CC", mid = "93C6EA", horizon = "FFE2BC", cloud = "FFFAEE", cloudShade = "A9BCDC", sunDisk = "FFE9C0", sun = "FFE8C2", shadow = "56709A", fog = "C4D4DC",
+                cover = 0.5f, power = 1.35f, pitch = 40f, yaw = -38f, cloudShadow = 0.4f, near = 60f, far = 1500f, max = 0.86f, exposure = 0.16f, contrast = 10f, saturation = 10f, vignette = 0.22f, bloom = 0.4f },
+            new Recipe { region = "lake", top = "1F6FC4", mid = "72C3EC", horizon = "DCF2F2", cloud = "FFFFFF", cloudShade = "98C0E0", sunDisk = "FFFBE8", sun = "FFF4DC", shadow = "44709E", fog = "B8DCE8",
+                cover = 0.38f, power = 1.4f, pitch = 50f, yaw = -30f, cloudShadow = 0.25f, near = 70f, far = 1600f, max = 0.84f, exposure = 0.16f, contrast = 10f, saturation = 12f, warmth = -8f, vignette = 0.18f, bloom = 0.45f },
+            new Recipe { region = "fire", top = "33181E", mid = "86332A", horizon = "FF8A42", cloud = "BC5434", cloudShade = "3C1C20", sunDisk = "FF8A48", sun = "FFA468", shadow = "5C2A34", fog = "A04A32",
+                cover = 0.86f, power = 1.35f, pitch = 27f, yaw = -52f, cloudShadow = 0.4f, near = 30f, far = 620f, max = 0.9f, exposure = 0.14f, contrast = 16f, saturation = 8f, warmth = 10f, tint = 2f, vignette = 0.34f, bloom = 0.7f },
+            new Recipe { region = "desert", top = "4E94C8", mid = "BFD6D0", horizon = "FFE6B2", cloud = "FFF6DE", cloudShade = "DDBE94", sunDisk = "FFF2C4", sun = "FFECC0", shadow = "94644E", fog = "EED2A2",
+                cover = 0.2f, power = 1.5f, pitch = 46f, yaw = -38f, cloudShadow = 0f, near = 50f, far = 950f, max = 0.88f, exposure = 0.1f, contrast = 14f, saturation = 4f, warmth = 12f, vignette = 0.2f, bloom = 0.5f },
+            new Recipe { region = "wind", top = "3288CC", mid = "8FD4E6", horizon = "F4F6DC", cloud = "FFFFFF", cloudShade = "A4CCDC", sunDisk = "FFFBE0", sun = "FFF6D6", shadow = "44808E", fog = "C0E4E0",
+                cover = 0.56f, power = 1.35f, pitch = 44f, yaw = -58f, cloudShadow = 0.6f, near = 70f, far = 1600f, max = 0.84f, exposure = 0.12f, contrast = 8f, saturation = 12f, warmth = -2f, tint = -4f, vignette = 0.18f, bloom = 0.4f },
+            new Recipe { region = "swamp", top = "3E5854", mid = "748E7C", horizon = "B4C296", cloud = "9CB09C", cloudShade = "52685F", sunDisk = "D4DEA8", sun = "D2DCAE", shadow = "2C4C46", fog = "8BA388",
+                cover = 0.95f, power = 1.0f, pitch = 38f, yaw = -30f, cloudShadow = 0.2f, near = 8f, far = 210f, max = 0.93f, exposure = 0.18f, contrast = 6f, saturation = -8f, warmth = -4f, tint = -8f, vignette = 0.34f, bloom = 0.5f },
+            new Recipe { region = "earth", top = "3F7F9E", mid = "A6CCA8", horizon = "FFE0A0", cloud = "FFF3D0", cloudShade = "AEBE9A", sunDisk = "FFD77A", sun = "FFDA92", shadow = "3C5E50", fog = "C6C48C",
+                cover = 0.5f, power = 1.45f, pitch = 34f, yaw = -44f, cloudShadow = 0.45f, near = 35f, far = 760f, max = 0.86f, exposure = 0.16f, contrast = 12f, saturation = 2f, warmth = 3f, tint = -4f, vignette = 0.28f, bloom = 0.5f },
+            new Recipe { region = "coral", top = "2584D0", mid = "7CD8E4", horizon = "FFD8C4", cloud = "FFF8F2", cloudShade = "C8BAD4", sunDisk = "FFF1D6", sun = "FFEED6", shadow = "5E74A8", fog = "D8E0E0",
+                cover = 0.44f, power = 1.4f, pitch = 48f, yaw = -26f, cloudShadow = 0.2f, near = 80f, far = 1600f, max = 0.84f, exposure = 0.14f, contrast = 10f, saturation = 14f, warmth = 4f, tint = 4f, vignette = 0.18f, bloom = 0.5f },
+            new Recipe { region = "mount", top = "28508E", mid = "86AEDC", horizon = "F6DCE0", cloud = "F6F4FC", cloudShade = "93A2CC", sunDisk = "FFEAD8", sun = "FFE8D6", shadow = "4A6098", fog = "B4C6E0",
+                cover = 0.6f, power = 1.35f, pitch = 32f, yaw = -38f, cloudShadow = 0.3f, near = 45f, far = 1000f, max = 0.88f, exposure = 0.12f, contrast = 12f, saturation = 6f, warmth = -8f, tint = 4f, vignette = 0.28f, bloom = 0.55f },
+            new Recipe { region = "pen", top = "4C6C9C", mid = "BCA8B0", horizon = "FFBC8C", cloud = "FFD6BC", cloudShade = "8A84A0", sunDisk = "FFBC90", sun = "FFC89E", shadow = "4E5676", fog = "CEB0A4",
+                cover = 0.55f, power = 1.3f, pitch = 24f, yaw = -60f, cloudShadow = 0.25f, near = 30f, far = 640f, max = 0.88f, exposure = 0.18f, contrast = 8f, saturation = -2f, warmth = 8f, tint = 2f, vignette = 0.3f, bloom = 0.45f }
         };
 
         public static RegionMood[] Build(Transform parent) => Recipes.Select((recipe, i) => BuildMood(recipe, parent, i)).ToArray();
@@ -49,6 +49,7 @@ namespace TinyWorld
             mood.region = r.region;
             mood.sky = Material($"Moods/Sky_{r.region}", "Sky", m =>
             {
+                m.SetTexture("_CloudMap", AssetDatabase.LoadAssetAtPath<Texture>($"{Root}/Nature/Textures/SkyClouds.png"));
                 m.SetColor("_TopColor", Hex(r.top));
                 m.SetColor("_MidColor", Hex(r.mid));
                 m.SetColor("_HorizonColor", Hex(r.horizon));

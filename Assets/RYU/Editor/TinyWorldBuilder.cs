@@ -216,7 +216,7 @@ namespace TinyWorld
             camera.tag = "MainCamera";
             camera.clearFlags = CameraClearFlags.Skybox;
             camera.nearClipPlane = 0.1f;
-            camera.farClipPlane = 900f;
+            camera.farClipPlane = Atmosphere.FarView;
             camera.fieldOfView = 62f;
             camera.gameObject.AddComponent<AudioListener>();
             var data = camera.GetUniversalAdditionalCameraData();
@@ -277,6 +277,7 @@ namespace TinyWorld
             RenderSettings.sun = sun;
             RenderSettings.skybox = Material("Sky", "Sky", m =>
             {
+                m.SetTexture("_CloudMap", AssetDatabase.LoadAssetAtPath<Texture>($"{Root}/Nature/Textures/SkyClouds.png"));
                 m.SetColor("_TopColor", Palette.SkyTop);
                 m.SetColor("_MidColor", Palette.SkyMid);
                 m.SetColor("_HorizonColor", Palette.Horizon);

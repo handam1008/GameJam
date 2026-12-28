@@ -10,14 +10,37 @@ namespace TinyWorld
 {
     static class FloraBuilder
     {
-        const float NearRange = 55f;
-
         static readonly Dictionary<string, (string root, string tip)> Leaves = new Dictionary<string, (string, string)>
         {
-            { "Lime", ("4f9f5e", "a4dc72") }, { "Green", ("3f8f52", "7cc46f") }, { "Teal", ("3d8f86", "84d3bb") }, { "Mint", ("4fb788", "a5ecc2") },
-            { "Pink", ("e588aa", "ffd3de") }, { "Sky", ("78b8dc", "cfeefa") }, { "Orange", ("b2542a", "f3a24c") }, { "Gold", ("a9812c", "f0d062") },
-            { "Red", ("9a2f33", "ea6a48") }, { "Swamp", ("3a6652", "7da574") }, { "Purple", ("7a5ab4", "cbb4f0") }, { "Pine", ("2c6a55", "5fae7c") },
-            { "Frost", ("4a7f78", "e4f3f5") }, { "Ember", ("93382f", "ffa25a") }
+            { "Lime", ("3c7434", "aecf56") }, { "Green", ("2a6238", "7eb24a") }, { "Teal", ("245c52", "6cb486") }, { "Mint", ("37805f", "a4da98") },
+            { "Pink", ("b4567e", "ffc4d4") }, { "White", ("b7a0b4", "fff6ee") }, { "Sky", ("5a86b8", "d4ecfa") }, { "Orange", ("96401c", "f4a044") },
+            { "Gold", ("8a661c", "efc850") }, { "Red", ("7c2026", "e8623c") }, { "Swamp", ("2c4a3a", "80995a") }, { "Purple", ("574490", "b8a2e6") },
+            { "Pine", ("1c463a", "62a066") }, { "Frost", ("35625f", "e8f4f8") }, { "Ember", ("5e2220", "f2883e") }, { "Palm", ("356f36", "b0ce58") },
+            { "Stem", ("2f6a35", "8abf52") }, { "Fern", ("6f8f78", "f2ffe0") }, { "Herb", ("7c9478", "fff8e0") }, { "Dry", ("a08058", "ffe2a8") },
+            { "Rose", ("c85a86", "ffb0c8") }, { "Blue", ("5470c8", "b0ccff") }
+        };
+
+        static readonly Dictionary<string, (string color, string cap, float amount, float edge)> Stones = new Dictionary<string, (string, string, float, float)>
+        {
+            { "Moss", ("8f8f86", "6c9640", 0.95f, 0.6f) }, { "Dark", ("5c5056", "332a30", 0.6f, 0.66f) }, { "Desert", ("cc9c68", "ecca92", 0.85f, 0.62f) },
+            { "Snow", ("878da0", "eff5ff", 1f, 0.45f) }, { "Ash", ("57494a", "2e2628", 0.6f, 0.6f) }
+        };
+
+        static readonly Dictionary<string, (string color, float moss)> Barks = new Dictionary<string, (string, float)>
+        {
+            { "Oak", ("76583f", 0.25f) }, { "Birch", ("ddd4c4", 0f) }, { "Cherry", ("6e4c48", 0f) }, { "Giant", ("7a6048", 0.8f) }, { "Pine", ("6a4836", 0.1f) },
+            { "Willow", ("5c5240", 0.6f) }, { "Palm", ("a88a64", 0f) }, { "Cactus", ("5f9150", 0f) }, { "Ash", ("463c42", 0f) }, { "Pale", ("b8a287", 0f) }
+        };
+
+        static readonly Dictionary<string, (string mesh, string picture, float foot)> Scans = new Dictionary<string, (string, string, float)>
+        {
+            { "Boulder_1", ("boulder_01_0", "boulder_01", 0.6f) }, { "Boulder_2", ("namaqualand_boulder_02_0", "namaqualand_boulder_02", 0.8f) }, { "Boulder_3", ("namaqualand_boulder_03_0", "namaqualand_boulder_03", 0.8f) },
+            { "Moss_1", ("rock_moss_set_01_0", "rock_moss_set_01", 0.8f) }, { "Moss_2", ("rock_moss_set_01_1", "rock_moss_set_01", 0.8f) }, { "Moss_3", ("rock_moss_set_01_4", "rock_moss_set_01", 0.8f) },
+            { "Stone_1", ("rock_moss_set_02_3", "rock_moss_set_02", 0.4f) }, { "Stone_2", ("rock_moss_set_02_0", "rock_moss_set_02", 0.4f) }, { "Stone_3", ("rock_moss_set_02_4", "rock_moss_set_02", 0.4f) },
+            { "Crag_1", ("rock_face_01_0", "rock_face_01", 1.8f) }, { "Crag_2", ("rock_face_02_0", "rock_face_02", 1.8f) }, { "Cliff_1", ("namaqualand_cliff_02_0", "namaqualand_cliff_02", 5f) },
+            { "Log_1", ("dead_tree_trunk_02_0", "dead_tree_trunk_02", 0.8f) }, { "Stump_1", ("tree_stump_01_0", "tree_stump_01", 0.6f) },
+            { "Fern_1", ("fern_02_0", "fern_02", 0.4f) }, { "Fern_2", ("fern_02_1", "fern_02", 0.4f) }, { "Shrub_1", ("shrub_02_0", "shrub_02", 0.4f) }, { "Shrub_2", ("shrub_02_1", "shrub_02", 0.4f) },
+            { "Herb_1", ("shrub_03_0", "shrub_03", 0.2f) }, { "Herb_2", ("shrub_03_1", "shrub_03", 0.2f) }, { "Weed_1", ("weed_plant_02_0", "weed_plant_02", 0.15f) }, { "Weed_2", ("weed_plant_02_1", "weed_plant_02", 0.15f) }
         };
 
         static Color Hex(string code)
@@ -27,86 +50,85 @@ namespace TinyWorld
         }
 
         static Texture Picture(string name) => AssetDatabase.LoadAssetAtPath<Texture>($"{Root}/Nature/Textures/{name}.png");
+        static Mesh Tree(string name) => AssetDatabase.LoadAssetAtPath<Mesh>($"{Root}/Nature/Trees/{name}.tree");
+        static Mesh Scan(string name) => AssetDatabase.LoadAssetAtPath<Mesh>($"{Root}/Nature/Scans/{name}.asset");
 
-        static Material Paint(string name, string picture, Color color, bool cutout, bool outline, System.Action<Material> more = null) => Material("Nature_" + name, "Toon", m =>
+        static Material Leaf(string picture, string look, float sway = 0.1f, float glow = 0.6f) => Material($"Flora_{picture}_{look}", "Leaf", m =>
         {
             m.SetTexture("_BaseMap", Picture(picture));
-            m.SetColor("_BaseColor", color);
-            m.SetColor("_ShadowTint", Color.Lerp(Palette.Shadow, Color.white, 0.2f));
-            m.SetColor("_OutlineColor", Palette.Outline);
-            m.SetFloat("_Rim", cutout ? 0f : 0.3f);
-            m.EnableKeyword("_NEARCUT");
-            if (cutout) m.EnableKeyword("_CUTOUT");
-            m.SetShaderPassEnabled("SRPDefaultUnlit", outline);
+            m.SetColor("_RootColor", Hex(Leaves[look].root));
+            m.SetColor("_TipColor", Hex(Leaves[look].tip));
+            m.SetFloat("_Sway", sway);
+            m.SetFloat("_Glow", glow);
             m.enableInstancing = true;
-            more?.Invoke(m);
         });
 
-        static Material Leaf(string shape, string palette, float low, float high)
+        static Material Stone(string name, string picture, Color color, Color cap, float edge) => Material("Flora_" + name, "Rock", m =>
         {
-            var (root, tip) = Leaves[palette];
-            string picture = shape == "Pine" ? "Leaf_Pine" : shape == "Common" ? "Leaves_NormalTree" : "Leaves_TwistedTree";
-            return Paint($"{shape}_{palette}", picture, Hex(root), true, false, m =>
-            {
-                m.SetColor("_TopColor", Hex(tip).Alpha(0.92f));
-                m.SetVector("_TopRange", new Vector4(low, high));
-            });
+            m.SetTexture("_BaseMap", Picture(picture));
+            m.SetTexture("_BumpMap", Picture(picture + "_Normal"));
+            m.SetColor("_BaseColor", color);
+            m.SetColor("_CapColor", cap);
+            m.SetFloat("_CapEdge", edge);
+            m.SetColor("_ShadowTint", Color.Lerp(Palette.Shadow, Color.white, 0.2f));
+            m.enableInstancing = true;
+        });
+
+        static Material Bark(string look) => Stone("Bark_" + look, "Bark", Hex(Barks[look].color), Hex("6c9640").Alpha(Barks[look].moss), 0.35f);
+
+        public static Material Rock(string picture, string look)
+        {
+            var (color, cap, amount, edge) = Stones[look];
+            return Stone(picture + "_" + look, "Scan_" + picture, Hex(color), Hex(cap).Alpha(amount), edge);
         }
 
-        static Material Bark(string name, string picture, Color color) => Paint("Bark_" + name, picture, color, false, true);
-        static Material Greens => Paint("Leaves", "Leaves", Color.white, true, false, m => m.SetFloat("_Sway", 0.12f));
-        static Material Petals => Paint("Flowers", "Flowers", Color.white, true, false, m => m.SetFloat("_Sway", 0.12f));
+        public static void Boulder(string model, string look, Transform parent, Vector3 center, Vector3 size, Vector3 euler = default)
+        {
+            var scan = Scans[model];
+            var mesh = Scan(scan.mesh);
+            var scale = new Vector3(size.x / mesh.bounds.size.x, size.y / mesh.bounds.size.y, size.z / mesh.bounds.size.z);
+            Part(mesh, parent, center - Quaternion.Euler(euler) * Vector3.Scale(scale, mesh.bounds.center), scale, Rock(scan.picture, look), euler);
+        }
 
-        static Mesh Shape(string model) => AssetDatabase.LoadAllAssetsAtPath($"{Root}/Nature/Models/{model}.fbx").OfType<Mesh>().First();
+        static WorldFlora.Kind Kind(string name, Mesh mesh, Mesh farMesh, float foot, float trunk, float range, float reach, params Material[] materials) =>
+            new WorldFlora.Kind { name = name, mesh = mesh, farMesh = farMesh, foot = foot, trunk = trunk, range = range, reach = reach, materials = materials };
 
         public static WorldFlora.Kind KindOf(string name)
         {
             if (name == "Lantern") return Built(name, 0.3f, M.Lantern, t => { });
             if (name == "Fence") return Built(name, 1.3f, null, Fence);
             string model = name.Split('/')[0], look = name.Split('/')[1], family = model.Split('_')[0];
-            var mesh = Shape(model);
-            var kind = new WorldFlora.Kind { name = name, mesh = mesh, range = NearRange };
+            Mesh mesh = Tree(model), far = Tree(model + "_Far");
             switch (family)
             {
-                case "CommonTree":
-                    kind.materials = new[] { Bark("Common", "Bark_NormalTree", Color.white), Leaf("Common", look, 2.2f, 7.5f) };
-                    kind.foot = 0.45f; kind.trunk = 0.28f; kind.farMesh = Far(model, mesh, true);
-                    break;
-                case "Pine":
-                    kind.materials = new[] { Bark("Common", "Bark_NormalTree", Color.white), Leaf("Pine", look, 1f, 9f) };
-                    kind.foot = 0.4f; kind.trunk = 0.28f; kind.farMesh = Far(model, mesh, true);
-                    break;
-                case "TwistedTree":
-                    kind.materials = new[] { Bark("Twisted", "Bark_TwistedTree", new Color(1.35f, 1.25f, 1.2f)), Leaf("Twisted", look, 5f, 16f) };
-                    kind.foot = 1f; kind.trunk = 0.75f; kind.farMesh = Far(model, mesh, true); kind.range = 70f;
-                    break;
-                case "DeadTree":
-                    kind.materials = new[] { Bark(look, "Bark_DeadTree", look == "Ash" ? new Color(1.2f, 1f, 1.25f) : new Color(2.6f, 2.2f, 1.9f)) };
-                    kind.foot = 0.6f; kind.trunk = 0.45f; kind.farMesh = Far(model, mesh, false);
-                    break;
-                case "Bush":
-                    kind.materials = mesh.subMeshCount == 2 ? new[] { Leaf("Bush", look, -0.3f, 1.3f), Petals } : new[] { Leaf("Bush", look, -0.3f, 1.3f) };
-                    kind.foot = 0.6f; kind.range = 130f;
-                    break;
-                case "Rock":
-                    kind.materials = new[] { Paint("Rock_" + look, look == "Desert" ? "Rocks_Desert_Diffuse" : "Rocks_Diffuse", look == "Dark" ? new Color(0.62f, 0.5f, 0.66f) : new Color(1.3f, 1.3f, 1.3f), false, true) };
-                    kind.foot = 1.1f; kind.rock = true; kind.farMesh = mesh;
-                    break;
-                case "Pebble":
-                    kind.materials = new[] { Paint("Path", "PathRocks_Diffuse", new Color(1.3f, 1.3f, 1.3f), false, true) };
-                    kind.foot = 0.2f;
-                    break;
-                case "Mushroom":
-                    kind.materials = new[] { Paint("Mushroom", "Mushrooms", new Color(1.15f, 1.15f, 1.15f), false, true) };
-                    kind.foot = 0.25f;
-                    break;
-                default:
-                    kind.materials = mesh.subMeshCount == 1 ? new[] { Greens } : model.StartsWith("Flower_3") ? new[] { Petals, Greens } : new[] { Greens, Petals };
-                    kind.foot = 0.35f;
-                    if (model == "Plant_1_Big") kind.range = 160f;
-                    if (model.StartsWith("Fern")) { kind.foot = 2.5f; kind.range = 80f; }
-                    break;
+                case "Oak": case "Birch": return Kind(name, mesh, far, 0.45f, 0.34f, 48f, 1600f, Bark(family), Leaf("Leaf_Broad", look));
+                case "Cherry": return Kind(name, mesh, far, 0.4f, 0.3f, 48f, 1600f, Bark(family), Leaf("Leaf_Blossom", look));
+                case "Giant": return Kind(name, mesh, far, 1.4f, 1f, 75f, 1600f, Bark(family), Leaf("Leaf_Broad", look));
+                case "Pine": return Kind(name, mesh, far, 0.4f, 0.3f, 48f, 1600f, Bark(family), Leaf("Leaf_Needle", look, 0.05f, 0.35f));
+                case "Willow": return Kind(name, mesh, far, 0.6f, 0.5f, 55f, 1600f, Bark(family), Leaf("Leaf_Strand", look, 0.16f), Leaf("Leaf_Broad", look));
+                case "Palm": return Kind(name, mesh, far, 0.3f, 0.25f, 48f, 1600f, Bark(family), Leaf("Leaf_Frond", look));
+                case "Dead": return Kind(name, mesh, far, 0.45f, 0.36f, 48f, 1600f, Bark(look));
+                case "Bush": return model == "Bush_1" ? Kind(name, mesh, far, 0.6f, 0f, 40f, 260f, Leaf("Leaf_Broad", look)) : Kind(name, mesh, far, 0.6f, 0f, 40f, 260f, Leaf("Leaf_Broad", look), Leaf("Leaf_Blossom", "White"));
+                case "Bloom": return Kind(name, mesh, null, 0.4f, 0f, 60f, 60f, Leaf("Plain", "Stem"), Leaf("Leaf_Flower", look));
+                case "Cactus": return Kind(name, mesh, far, 0.4f, model == "Cactus_2" ? 0f : 0.34f, 45f, 900f, Bark(family), Leaf("Leaf_Flower", "Rose", 0f));
+                case "Tuft": return Kind(name, mesh, null, 0.3f, 0f, 55f, 55f, Leaf("Plain", look, 0.3f));
+                case "Agave": return Kind(name, mesh, null, 0.4f, 0f, 90f, 90f, Leaf("Plain", look, 0.02f));
+                case "Reed": return Kind(name, mesh, null, 0.4f, 0f, 90f, 90f, Leaf("Plain", look, 0.3f), Bark("Oak"));
+                case "Mushroom": return Kind(name, mesh, null, 0.3f, 0f, 60f, 60f, Leaf("Plain", "White", 0f, 0.2f), Leaf("Plain", look, 0f, 0.3f), Leaf("Plain", "White", 0f, 0.2f));
+                case "Coral": return Kind(name, mesh, far, 0.3f, 0f, 35f, 110f, Leaf("Plain", look, 0f, 0.4f));
+                case "Branch": return Kind(name, mesh, null, 0.5f, 0f, 55f, 55f, Bark(look));
+                case "Lily":
+                    var lily = Kind(name, mesh, null, 0.5f, 0f, 90f, 90f, Leaf("Plain", look, 0f, 0.3f), Leaf("Leaf_Flower", "Rose", 0f));
+                    lily.floats = true;
+                    return lily;
             }
+            var scan = Scans[model];
+            mesh = Scan(scan.mesh);
+            far = Scan(scan.mesh + "_Far");
+            bool leafy = family == "Fern" || family == "Shrub" || family == "Herb" || family == "Weed";
+            if (leafy) return Kind(name, mesh, far, scan.foot, 0f, far != null ? 32f : 50f, far != null ? 110f : 50f, Leaf("Scan_" + scan.picture, look));
+            var kind = Kind(name, mesh, far, scan.foot, 0f, family == "Cliff" ? 110f : 50f, family == "Stone" ? 140f : 1600f, Rock(scan.picture, look));
+            kind.rock = true;
             return kind;
         }
 
@@ -141,77 +163,7 @@ namespace TinyWorld
                 material.enableInstancing = true;
                 EditorUtility.SetDirty(material);
             }
-            return new WorldFlora.Kind { name = name, mesh = mesh, farMesh = mesh, materials = materials, foot = foot, rock = name == "Fence", trunk = name == "Fence" ? 0f : 0.25f, range = 45f };
-        }
-
-        static Mesh Far(string model, Mesh near, bool leaves) => Mesh("Far_" + model, () =>
-        {
-            var wood = new Mesh { vertices = near.vertices, normals = near.normals, uv = near.uv, colors = near.colors };
-            wood.SetTriangles(near.GetTriangles(0), 0);
-            wood.Optimize();
-            MeshLodUtility.GenerateMeshLods(wood, 8);
-            var lods = wood.GetLods(0);
-            var lod = lods.FirstOrDefault(l => l.indexCount < 900);
-            if (lod.indexCount == 0) lod = lods[lods.Length - 1];
-
-            var vertices = new List<Vector3>();
-            var normals = new List<Vector3>();
-            var uvs = new List<Vector2>();
-            var colors = new List<Color>();
-            var kept = new Dictionary<int, int>();
-            var trunk = new List<int>();
-            var crown = new List<int>();
-            Vector3[] v = wood.vertices, n = wood.normals;
-            var u = wood.uv;
-            var c = wood.colors;
-            foreach (int i in wood.triangles.Length > 0 ? AllIndices(wood).Skip((int)lod.indexStart).Take((int)lod.indexCount) : Enumerable.Empty<int>())
-            {
-                if (!kept.TryGetValue(i, out int at))
-                {
-                    kept[i] = at = vertices.Count;
-                    vertices.Add(v[i]); normals.Add(n[i]); uvs.Add(u[i]); colors.Add(c[i]);
-                }
-                trunk.Add(at);
-            }
-            if (leaves) AddLeaves(near, vertices, normals, uvs, colors, crown);
-            var mesh = new Mesh();
-            mesh.SetVertices(vertices); mesh.SetNormals(normals); mesh.SetUVs(0, uvs); mesh.SetColors(colors);
-            mesh.subMeshCount = leaves ? 2 : 1;
-            mesh.SetTriangles(trunk, 0);
-            if (leaves) mesh.SetTriangles(crown, 1);
-            return mesh;
-        });
-
-        static int[] AllIndices(Mesh mesh)
-        {
-            using (var data = UnityEngine.Mesh.AcquireReadOnlyMeshData(mesh))
-                return data[0].indexFormat == IndexFormat.UInt16 ? data[0].GetIndexData<ushort>().Select(i => (int)i).ToArray() : data[0].GetIndexData<int>().ToArray();
-        }
-
-        static void AddLeaves(Mesh near, List<Vector3> vertices, List<Vector3> normals, List<Vector2> uvs, List<Color> colors, List<int> crown)
-        {
-            const int keepOneOf = 4;
-            const float grow = 1.75f;
-            Vector3[] v = near.vertices, n = near.normals;
-            var u = near.uv;
-            var index = near.GetTriangles(1);
-            var owner = Enumerable.Range(0, v.Length).ToArray();
-            int Find(int i) { while (owner[i] != i) i = owner[i] = owner[owner[i]]; return i; }
-            for (int i = 0; i < index.Length; i += 3) { owner[Find(index[i])] = Find(index[i + 1]); owner[Find(index[i + 2])] = Find(index[i + 1]); }
-            int card = 0;
-            foreach (var group in Enumerable.Range(0, index.Length / 3).GroupBy(t => Find(index[t * 3])))
-            {
-                if (card++ % keepOneOf != 0) continue;
-                var corners = group.SelectMany(t => new[] { index[t * 3], index[t * 3 + 1], index[t * 3 + 2] }).ToArray();
-                var distinct = corners.Distinct().ToList();
-                var center = distinct.Aggregate(Vector3.zero, (sum, i) => sum + v[i]) / distinct.Count;
-                int start = vertices.Count;
-                foreach (int i in distinct)
-                {
-                    vertices.Add(center + (v[i] - center) * grow); normals.Add(n[i]); uvs.Add(u[i]); colors.Add(Color.white);
-                }
-                crown.AddRange(corners.Select(i => start + distinct.IndexOf(i)));
-            }
+            return new WorldFlora.Kind { name = name, mesh = mesh, farMesh = mesh, materials = materials, foot = foot, rock = name == "Fence", trunk = name == "Fence" ? 0f : 0.25f, range = 45f, reach = 260f };
         }
     }
 }

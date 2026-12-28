@@ -1,0 +1,52 @@
+var folder = "Assets/RYU/Models/SnailGirl/";
+var output = "Temp/SnailGirl_preview.png";
+var size = new Vector2Int(620, 900);
+var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(folder + "SnailGirl.prefab");
+var avatar = System.Linq.Enumerable.First(System.Linq.Enumerable.OfType<Avatar>(AssetDatabase.LoadAllAssetsAtPath(folder + "SnailGirl.fbx")));
+var sheet = new Texture2D(size.x * 4, size.y, TextureFormat.RGB24, false);
+var yaw = new[] { 0f, 145f, -25f, -20f };
+var height = new[] { 1.34f, 1.34f, 1.34f, 0.5f };
+var center = new[] { 0.6f, 0.6f, 0.6f, 0.98f };
+var log = "";
+for (int i = 0; i < 4; i++)
+{
+    var preview = new PreviewRenderUtility();
+    try
+    {
+        var rotation = Quaternion.Euler(4, yaw[i] + 180, 0);
+        preview.camera.fieldOfView = 20;
+        preview.camera.nearClipPlane = 0.05f;
+        preview.camera.farClipPlane = 40;
+        preview.camera.clearFlags = CameraClearFlags.SolidColor;
+        preview.camera.backgroundColor = new Color(0.78f, 0.88f, 0.86f, 1);
+        preview.camera.transform.rotation = rotation;
+        preview.camera.transform.position = new Vector3(0, center[i], 0) - rotation * Vector3.forward * (height[i] / 2 / Mathf.Tan(10 * Mathf.Deg2Rad));
+        preview.lights[0].intensity = 1f;
+        preview.lights[0].transform.rotation = Quaternion.Euler(40, yaw[i] + 205, 0);
+        preview.lights[1].intensity = 0;
+        var girl = preview.InstantiatePrefabInScene(prefab);
+        if (i >= 2)
+        {
+            var handler = new HumanPoseHandler(avatar, girl.transform);
+            var pose = new HumanPose();
+            handler.GetHumanPose(ref pose);
+            var names = new[] { "Left Arm Down-Up", "Right Arm Down-Up", "Right Forearm Stretch", "Left Forearm Stretch", "Left Upper Leg Front-Back", "Right Upper Leg Front-Back", "Left Lower Leg Stretch", "Right Lower Leg Stretch", "Head Tilt Left-Right" };
+            var values = new[] { -0.55f, 0.35f, -0.2f, 0.8f, 0.35f, 0.62f, 0.5f, 0.95f, 0.15f };
+            for (int k = 0; k < pose.muscles.Length; k++) pose.muscles[k] = 0;
+            for (int k = 0; k < names.Length; k++) pose.muscles[System.Array.IndexOf(HumanTrait.MuscleName, names[k])] = values[k];
+            handler.SetHumanPose(ref pose);
+        }
+        if (i == 3) foreach (var skin in girl.GetComponentsInChildren<SkinnedMeshRenderer>()) log += skin.name + " shapes=" + skin.sharedMesh.blendShapeCount + " ";
+        preview.BeginStaticPreview(new Rect(0, 0, size.x, size.y));
+        preview.Render(true, false);
+        var image = preview.EndStaticPreview();
+        log += image.width + "x" + image.height + " ";
+        sheet.SetPixels(i * size.x, 0, size.x, size.y, image.GetPixels(0, 0, size.x, size.y));
+        UnityEngine.Object.DestroyImmediate(image);
+    }
+    finally { preview.Cleanup(); }
+}
+sheet.Apply();
+System.IO.File.WriteAllBytes(output, sheet.EncodeToPNG());
+UnityEngine.Object.DestroyImmediate(sheet);
+return log;
