@@ -284,7 +284,7 @@ namespace TinyWorld
             bool riding = Mount != null;
             swimBlend = Mathf.MoveTowards(swimBlend, Swimming && !riding ? Mathf.Clamp01(runBlend * 2f) : 0f, 4f * Time.deltaTime);
             float lift = (riding ? Mount.SaddleHeight - 0.35f : 0f) + swimBlend * 0.85f;
-            model.localPosition = Vector3.up * (lift + Mathf.Abs(Mathf.Sin(cycle)) * (riding ? 0.07f : 0.13f) * runBlend) + Vector3.back * (swimBlend * 0.8f);
+            model.localPosition = Vector3.up * (lift - Body.skinWidth + Mathf.Abs(Mathf.Sin(cycle)) * (riding ? 0.07f : 0.13f) * runBlend) + Vector3.back * (swimBlend * 0.8f);
             model.localRotation = Quaternion.Euler(runBlend * (riding ? 5f : 11f) + swimBlend * 62f + reach * 9f + Ease.OutCubic(1f - dodgeSpin) * 360f, reach * (swing - 0.5f) * 50f, Mathf.Sin(cycle) * 4f * runBlend);
             float press = squash * 0.18f - breathe;
             model.localScale = new Vector3(1f + press, 1f - press, 1f + press);

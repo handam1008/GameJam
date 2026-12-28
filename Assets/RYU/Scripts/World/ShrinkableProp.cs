@@ -29,6 +29,7 @@ namespace TinyWorld
         public static ShrinkableProp Spawn(PropData data, Vector3 position, System.Action onTaken)
         {
             var prop = pool.Take(data);
+            position.y = WorldLayout.Lowest(new Vector2(position.x, position.z), 0.35f * data.fieldScale) + 0.02f;
             prop.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
             prop.transform.localScale = Vector3.one * data.fieldScale;
             prop.onTaken = onTaken;

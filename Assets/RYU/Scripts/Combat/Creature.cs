@@ -82,7 +82,7 @@ namespace TinyWorld
             c.home = c.wanderPoint = position;
             c.crown.gameObject.SetActive(rank == Rank.Guardian);
             c.saddle.gameObject.SetActive(false);
-            c.model.localPosition = Vector3.zero;
+            c.model.localPosition = Vector3.down * (c.Body.skinWidth / c.size);
             c.model.localRotation = Quaternion.identity;
             Tint.Apply(c.model, null);
             c.target = null;

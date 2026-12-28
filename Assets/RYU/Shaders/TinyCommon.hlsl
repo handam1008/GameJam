@@ -30,6 +30,21 @@ float TinyFbm(float2 p)
     return TinyNoise(p) * 0.55 + TinyNoise(p * 2.1 + 7.3) * 0.3 + TinyNoise(p * 4.3 + 1.7) * 0.15;
 }
 
+TEXTURE2D_ARRAY(_DetailMap); SAMPLER(sampler_DetailMap);
+
+half3 TinyDetail(float2 uv, float layer)
+{
+    return SAMPLE_TEXTURE2D_ARRAY(_DetailMap, sampler_DetailMap, uv, layer).rgb * 2;
+}
+
+half3 TinyDetailSides(float3 p, half3 normalWS, float layer)
+{
+    half3 side = abs(normalWS);
+    side *= side * side;
+    side /= side.x + side.y + side.z;
+    return TinyDetail(p.zy, layer) * side.x + TinyDetail(p.xz, layer) * side.y + TinyDetail(p.xy, layer) * side.z;
+}
+
 half3 TinyFog(half3 color, float3 positionWS)
 {
     float d = distance(positionWS, _WorldSpaceCameraPos);

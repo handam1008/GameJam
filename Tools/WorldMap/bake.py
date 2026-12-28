@@ -341,37 +341,88 @@ wet = ((height < -.6) | underpass) & ~pool
 away = nd.distance_transform_edt(wet) / S * SCALE
 height = np.where(wet, -.6 - np.minimum(away * .6, np.maximum(-.6 - height, 2.2)), height).astype(np.float32)
 
-TREES = {'plain': [(0, 4.6, '4f9f5e', '7cc46f'), (0, 5.2, '5fae62', '97d47c'), (0, 4.2, 'ee93b1', 'ffc7d5'), (1, 4.4, '3f8a66', '66b582')],
-         'lake': [(0, 4.8, '5fae62', '97d47c'), (1, 5, '3d8f86', '63b8a5'), (0, 4.2, '8cc9e8', 'c5e8f6')],
-         'fire': [(1, 4.4, '3b3150', '584a6c'), (2, 3.4, '4a4060', '75688c'), (1, 4, 'a3432f', 'e0693f')],
-         'desert': [(3, 3.4, '5f9f62', 'c6de7a'), (2, 3.6, 'c58c55', 'e8bd86')],
-         'wind': [(0, 4.2, '4fb788', '8fe0b0'), (0, 4, 'f2a0bb', 'ffd3de'), (2, 3, '9a93a8', 'c9c3d4')],
-         'swamp': [(0, 5.4, '3f6f58', '5c8c68'), (0, 4.6, '55705a', '7b9070'), (3, 3.2, '7b4f86', 'c79bff')],
-         'earth': [(0, 6.6, '45663a', '6d8a48'), (0, 7.4, '566b35', '86934a'), (0, 6, 'a85a2c', 'd98a42'), (0, 5.6, 'b98a2e', 'e6bd50')],
-         'coral': [(1, 4.6, '3f9f6a', '7fd08a'), (3, 3.2, 'f07f8f', 'ffc4c0')],
-         'mount': [(1, 4.6, '3b7466', '5c9a82'), (1, 5.2, '4a7f78', '8fb8b0'), (2, 3.8, '8a83a0', 'bdb6cc')],
-         'pen': [(0, 5, '3c7d62', '62a87c'), (1, 5, '2f6b5a', '4f947a'), (0, 4.4, '8b6fc0', 'bda6e6')]}
-DENSITY = {'plain': .42, 'lake': .34, 'fire': .26, 'desert': .14, 'wind': .20, 'swamp': .55, 'earth': 1.0, 'coral': .4, 'mount': .6, 'pen': .75}
+DENSITY = {'plain': .62, 'lake': .55, 'fire': .55, 'desert': .5, 'wind': .5, 'swamp': .74, 'earth': 1.0, 'coral': .62, 'mount': .78, 'pen': .88}
 cluster = fbm(75, 55, 2)
 gh, gw = np.gradient(nd.zoom(height, .25, order=1), 4 * SCALE / S)
-free = up(np.hypot(gh, gw)) < .5
-free = free & land & (dl > 9) & (dv > 9) & ~pool & (dr > 13) & (rr > RIM_START + 5) & (vr > 66) & (dg > 20) & ~nd.binary_dilation(lava, iterations=int(8 * S))
-trees, cells = [], {}
-for x, y in rng.random((150000, 2)) * [W, H]:
+gentle = up(np.hypot(gh, gw))
+dry = land & (height > .1) & (dv > 6) & ~pool & (rr > RIM_START + 5) & (vr > 50) & (dg > 16) & ~nd.binary_dilation(lava, iterations=int(5 * S))
+free = (gentle < .62) & dry & (dl > 9) & (dr > 11)
+plants, names, cells = [], [], {}
+
+
+def plant(name, x, y, size, turn=None):
+    if name not in names: names.append(name)
+    plants.append((*world(x, y), names.index(name), size, float(rng.uniform(0, 360)) if turn is None else turn))
+
+
+def crowded(x, y, gap):
+    cx, cy = int(x / 14), int(y / 14)
+    return any((x - a) ** 2 + (y - b) ** 2 < max(gap, c) ** 2 for u in (-1, 0, 1) for v in (-1, 0, 1) for a, b, c in cells.get((cx + u, cy + v), []))
+
+
+for x, y in rng.random((230000, 2)) * [W, H]:
     j, i = int(y * S), int(x * S)
     if not free[j, i]: continue
-    if 85 < x < 260 and 535 < y < 610: continue
+    if 85 < x < 260 and 535 < y < 610 and rng.random() < .8: continue
     k = ids[region[j, i]]
-    if cluster[j, i] < (1 - DENSITY[k]) * .75 - .42: continue
-    if any((x - q[0]) ** 2 + (y - q[1]) ** 2 < q[2] ** 2 for q in POIS): continue
+    gap, kinds = BIG[k]
+    if cluster[j, i] < (1 - DENSITY[k]) * .75 - .42 and rng.random() < .97: continue
+    if any((x - q[0]) ** 2 + (y - q[1]) ** 2 < (q[2] - 2) ** 2 for q in POIS): continue
     if any((x - a) ** 2 + (y - b) ** 2 < (c * HABITAT / SCALE) ** 2 and rng.random() < .93 for a, b, c in WILD): continue
-    if math.hypot(x - 600, y - 470) < 40: continue
-    gap = 6 if DENSITY[k] > .5 else 7.4
-    cx, cy = int(x / 14), int(y / 14)
-    if any((x - a) ** 2 + (y - b) ** 2 < gap * gap for u in (-1, 0, 1) for v in (-1, 0, 1) for a, b in cells.get((cx + u, cy + v), [])): continue
-    cells.setdefault((cx, cy), []).append((x, y))
-    kinds = TREES[k]
-    trees.append((x, y, *kinds[min(len(kinds) - 1, int(rng.random() ** 1.4 * len(kinds)))]))
+    if math.hypot(x - 600, y - 470) < 34: continue
+    if crowded(x, y, gap): continue
+    weights = np.array([q[1] for q in kinds], float)
+    name, _, low, high = kinds[rng.choice(len(kinds), p=weights / weights.sum())]
+    wide = 11 if name.startswith('Twisted') else gap
+    if wide > gap and crowded(x, y, wide): continue
+    cells.setdefault((int(x / 14), int(y / 14)), []).append((x, y, wide))
+    plant(name, x, y, float(rng.uniform(low, high)))
+big = len(plants)
+
+meadow, choice = fbm(24, 71, 2), fbm(40, 83, 2)
+for x, y in rng.random((300000, 2)) * [W, H]:
+    j, i = int(y * S), int(x * S)
+    if not dry[j, i] or gentle[j, i] > .8 or dr[j, i] < 7.5 or rr[j, i] < RIM_START + 8: continue
+    amount, kinds = SMALL[ids[region[j, i]]]
+    if rng.random() > amount * .5 * ss(-.35, .45, float(meadow[j, i])): continue
+    if math.hypot(x - 600, y - 470) < 16: continue
+    pick = int(np.clip((choice[j, i] + .6) / 1.2 * len(kinds) + rng.normal(0, .7), 0, len(kinds) - 1))
+    name, low, high = kinds[pick]
+    plant(name, x, y, float(rng.uniform(low, high)))
+for x, y, _, kind, _ in POIS:
+    if kind != 'garden': continue
+    for n in range(90):
+        a, r = rng.uniform(0, math.tau), rng.uniform(3.6, 9.5)
+        bloom = 'Flower_3_Group/Leaves' if math.sin(a * 3) > 0 else 'Flower_4_Group/Leaves'
+        plant(bloom, x + math.cos(a) * r, y + math.sin(a) * r, float(rng.uniform(.3, .46)))
+small = len(plants)
+
+used = []
+for q in roads:
+    step = np.r_[0, np.cumsum(np.hypot(*np.diff(q, axis=0).T))]
+    side = 1
+    for s in np.arange(16, step[-1] - 10, 9.):
+        x, y = np.interp(s, step, q[:, 0]), np.interp(s, step, q[:, 1])
+        dx, dy = np.interp(s + 2, step, q[:, 0]) - x, np.interp(s + 2, step, q[:, 1]) - y
+        length = math.hypot(dx, dy)
+        if length < .1: continue
+        dx, dy = dx / length, dy / length
+        lamp = int(s / 9) % 5 == 0
+        if lamp: side = -side
+        x, y = x + dy * side * (5.4 if lamp else 6.2), y - dx * side * (5.4 if lamp else 6.2)
+        j, i = int(y * S), int(x * S)
+        if not dry[j, i] or gentle[j, i] > .5 or dr[j, i] < 3.4 or math.hypot(x - 600, y - 470) < 24: continue
+        wx, wz = world(x, y)
+        if any(math.hypot(wx - (b[0] + b[3]) / 2, wz - (b[2] + b[5]) / 2) < 24 for b in bridges): continue
+        if any((x - a) ** 2 + (y - b) ** 2 < (12 if lamp else 5) ** 2 for a, b in used): continue
+        if any((x - p[0]) ** 2 + (y - p[1]) ** 2 < 11 ** 2 for p in POIS): continue
+        turn = math.degrees(math.atan2(dy, dx))
+        k = ids[region[j, i]]
+        if lamp: plant('Lantern', x, y, 1, turn)
+        elif k in ('plain', 'wind', 'earth', 'lake', 'pen') and int(s / 9) % 5 < 3 and cluster[j, i] > -.15: plant('Fence', x, y, 1, turn)
+        else: continue
+        used.append((x, y))
+print('큰 식물', big, '작은 식물', small - big, '길가', len(plants) - small, '종류', len(names))
 
 nx, nz = int(W / CELL) + 1, int(H / CELL) + 1
 gx, gy = np.meshgrid(np.arange(nx) * CELL, np.arange(nz) * CELL)
@@ -398,6 +449,17 @@ if S >= 2.5:
     depth[face] = 255
     sy, sx = np.gradient(height, SCALE / S)
     shade = np.clip(128 - (sy + sx) * 70, 0, 255)
+    paved = path & (spiral < 6.6)
+    sandy = (R['desert'] | R['coral'] | beach | ~land) & ~road & ~shell
+    earthy = (R['fire'] & ~beach & ~road) | (road & ~paved) | edge | (R['earth'] & (f3 > .36)) | (dg < 11) | (causeway < 4)
+    stony = (R['mount'] & (f2 > .12) & ~road & ~edge & ~beach) | shell | summit
+    splat, rest = [], np.ones((h, w), np.float32)
+    for m in (paved, earthy, stony, sandy):
+        soft_mask = np.minimum(nd.gaussian_filter(m.astype(np.float32), .45 * S), rest)
+        rest = rest - soft_mask
+        splat.append(soft_mask)
+    splat = np.dstack([splat[1], splat[3], splat[0], splat[2]])
+    Image.fromarray((splat * 255).astype(np.uint8), 'RGBA').resize((1800, 1350), Image.BILINEAR).save(OUT + '/Materials/WorldSplat.png')
     swamp_water = soft['swamp'] * pool
     Image.fromarray(np.dstack([depth, swamp_water * 255, shade]).astype(np.uint8)).resize((1800, 1350), Image.BILINEAR).save(OUT + '/Materials/WorldDepth.png')
 
@@ -418,9 +480,10 @@ with open(OUT + '/Resources/WorldMap.bytes', 'wb') as f:
     for b in bridges: f.write(struct.pack('<6f', *b))
     f.write(struct.pack('<i', len(POIS)))
     for x, y, _, kind, name in POIS: f.write(text(kind) + text(name) + struct.pack('<ff', *world(x, y)))
-    f.write(struct.pack('<i', len(trees)))
-    for x, y, kind, size, a, b in trees:
-        f.write(struct.pack('<ffBf', *world(x, y), kind, size * .42 * float(rng.uniform(.85, 1.2))) + bytes.fromhex(a + b))
+    f.write(struct.pack('<i', len(names)))
+    for name in names: f.write(text(name))
+    f.write(struct.pack('<i', len(plants)))
+    for q in plants: f.write(struct.pack('<ffBff', *q))
 
 grid_walk = nd.map_coordinates(walk, at, order=1)
 gh, gw = np.gradient(grid_walk, CELL * SCALE)
@@ -429,7 +492,7 @@ stand = (grid_walk > -.6) & (slope < 42)
 labels, _ = nd.label(stand)
 row, col = int(round(ORIGIN[1] / CELL)), int(round(ORIGIN[0] / CELL))
 home = labels[row, col]
-print('grid', nx, nz, 'trees', len(trees), 'bridges', len(bridges), 'height', height.min().round(1), height.max().round(1))
+print('grid', nx, nz, 'bridges', len(bridges), 'height', height.min().round(1), height.max().round(1))
 for x, y, _, kind, name in POIS:
     r0, c0 = int(round(y / CELL)), int(round(x / CELL))
     if home not in labels[r0 - 2:r0 + 3, c0 - 2:c0 + 3]: print('못 감:', name, round(ground(x, y), 1))
@@ -453,7 +516,10 @@ if len(sys.argv) > 1:
     out[face] = rgb('25486a')
     im = Image.fromarray(out.clip(0, 255).astype(np.uint8))
     d = ImageDraw.Draw(im)
-    for x, y, kind, size, a, b in trees: d.ellipse([(x - size) * S, (y - size) * S, (x + size) * S, (y + size) * S], fill='#' + a)
+    for n, (x, z, kind, size, _) in enumerate(plants):
+        px, py = (x / SCALE + 600) * S, (470 - z / SCALE) * S
+        r, tone = (8, '#2f6b4a') if n < big else (2, '#e8a0c0') if n < small else (5, '#ffcf50')
+        d.ellipse([px - r, py - r, px + r, py + r], fill=tone)
     for ax, _, az, bx, _, bz in bridges: d.line([((ax / SCALE + 600) * S, (470 - az / SCALE) * S), ((bx / SCALE + 600) * S, (470 - bz / SCALE) * S)], fill='#7d4f35', width=int(8 * S))
 
     im.resize((1400, 1050)).save(sys.argv[1])
