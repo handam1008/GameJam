@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using static TinyWorld.TinyWorldAssets;
@@ -64,16 +65,31 @@ namespace TinyWorld
             dress(body);
         });
 
-        public static GameObject VolcanoSnail() => Snail("VolcanoSnail", Color.Lerp(Palette.StoneDark, Palette.Stone, 0.55f), t =>
+        static GameObject Sculpted(string name, string source, float lift = 0f) => Model(name, t =>
         {
-            var iron = Toon("IronShell", Color.Lerp(Palette.Ink, Palette.StoneDark, 0.5f));
-            var shell = Group("Shell", t, V(0, 0.2f, -0.12f), V(-10, 0, 0));
-            shell.localScale = V(1.12f, 1.32f, 1.12f);
-            Part("ShellTall", shell, Vector3.zero, Vector3.one, iron);
-            Part("TallSeams", shell, Vector3.zero, Vector3.one, Toon("LavaSeam", Palette.Fire, null, 0f, 0.5f, 0f, false));
+            const float scale = 1.15f;
+            var folder = new[] { "Assets/SDG/Fbx/" + source };
+            T Find<T>(string filter) where T : UnityEngine.Object => AssetDatabase.LoadAssetAtPath<T>(AssetDatabase.GUIDToAssetPath(AssetDatabase.FindAssets(filter, folder)[0]));
+            var parts = Find<GameObject>("t:Model").GetComponentsInChildren<MeshFilter>().ToLookup(f => f.name.Contains("Wings"));
+            var bounds = parts[false].First().GetComponent<Renderer>().bounds;
+            foreach (var part in parts[false]) bounds.Encapsulate(part.GetComponent<Renderer>().bounds);
+            var place = Matrix4x4.Scale(Vector3.one * scale) * Matrix4x4.Rotate(Quaternion.Euler(0, 180, 0)) * Matrix4x4.Translate(-V(bounds.center.x, bounds.min.y, bounds.center.z));
+            var paint = Toon(name + "Paint", Color.white);
+            paint.SetTexture("_BaseMap", Find<Texture2D>("BaseMap t:Texture2D"));
+            var body = Group("Body", t, V(0, lift, 0));
+            if (lift > 0f) Wobble(body, 2.4f, V(3, 0, 0), V(0, 0.06f, 0));
+            Part(Mesh(name, () => MeshFactory.Merged(parts[false], place)), body, Vector3.zero, Vector3.one, paint);
+            if (!parts[true].Any()) return;
             foreach (int s in new[] { -1, 1 })
-                for (int i = 0; i < 5; i++) Part("Ball", t, V((0.24f + 0.035f * Mathf.Min(i, 3)) * s, 0.09f, -0.6f + i * 0.27f), V(0.22f, 0.24f, 0.32f), iron, V(0, 0, 18 * s));
+            {
+                var hinge = V(0.3f * s, 0.3f, 0);
+                var wing = Group("Wing", body, hinge);
+                Wobble(wing, 5f, V(0, 0, 24 * s));
+                Part(Mesh(name + (s < 0 ? "WingL" : "WingR"), () => MeshFactory.Merged(parts[true], Matrix4x4.Translate(-hinge) * place, s)), wing, Vector3.zero, Vector3.one, paint);
+            }
         });
+
+        public static GameObject VolcanoSnail() => Sculpted("VolcanoSnail", "Volcano");
 
         public static GameObject DesertSnail() => Snail("DesertSnail", Color.Lerp(Palette.Horizon, Palette.Fire, 0.14f), t =>
         {
@@ -83,14 +99,7 @@ namespace TinyWorld
             Part("BallBand", shell, Vector3.zero, Vector3.one, Toon("DesertBand", Color.Lerp(Palette.Fire, Palette.Path, 0.4f), null, 0f, 0f, 0f, false));
         });
 
-        public static GameObject AppleSnail() => Snail("AppleSnail", Color.Lerp(Palette.Wind, Palette.Cream, 0.4f), t =>
-        {
-            var shell = Group("Shell", t, V(0, 0.77f, -0.2f));
-            shell.localScale = V(1.12f, 1.26f, 1.26f);
-            Part("Ball", shell, Vector3.zero, Vector3.one, Of(Element.Water));
-            Part("BallSpiral", shell, Vector3.zero, Vector3.one, Toon("WaterSpiral", Color.Lerp(Palette.Water, Palette.Shadow, 0.55f), null, 0f, 0f, 0f, false));
-            foreach (int s in new[] { -1, 1 }) Part("Ball", t, V(0.4f * s, 0.42f, 0.12f), V(0.1f, 0.24f, 0.44f), White, V(-28, 0, 0));
-        });
+        public static GameObject AppleSnail() => Sculpted("AppleSnail", "Nomal");
 
         public static GameObject ConeSnail() => Snail("ConeSnail", Color.Lerp(Palette.SkyMid, Palette.Cream, 0.2f), t =>
         {
@@ -114,18 +123,7 @@ namespace TinyWorld
             }
         }, 0.36f);
 
-        public static GameObject SeaButterfly() => Snail("SeaButterfly", Palette.Cream, t =>
-        {
-            Part("Ball", t, V(0, 0.74f, -0.2f), 1.12f, Toon("ButterflyShell", Color.Lerp(Palette.Wind, Palette.Cream, 0.35f), Palette.Cream, 0.6f, 0.08f, 0f, true, new Vector2(0.1f, 0.6f)));
-            Part("Ball", t, V(0.27f, 1.1f, 0.12f), V(0.2f, 0.26f, 0.08f), Glint, V(-38, 32, 30));
-            Part("Ball", t, V(0.42f, 0.87f, 0.12f), V(0.09f, 0.11f, 0.05f), Glint, V(-15, 52, 0));
-            foreach (int s in new[] { -1, 1 })
-            {
-                var wing = Group("Wing", t, V(0.3f * s, 0.24f, 0.05f));
-                Wobble(wing, 5f, V(0, 0, 24 * s));
-                Part("Ball", wing, V(0.42f * s, 0.02f, -0.04f), V(0.95f, 0.1f, 0.56f), Of(Element.Wind), V(0, 14 * s, 10 * s));
-            }
-        }, 0.5f);
+        public static GameObject SeaButterfly() => Sculpted("SeaButterfly", "Butterfly", 0.45f);
 
         public static GameObject SwingSnail() => Snail("SwingSnail", Color.Lerp(Palette.Horizon, Palette.Cream, 0.45f), t =>
         {
@@ -141,6 +139,121 @@ namespace TinyWorld
             shell.localScale = V(1.34f, 1.62f, 1.34f);
             Part("ShellLong", shell, Vector3.zero, Vector3.one, Toon("AfricanShell", Color.Lerp(Palette.Wood, Palette.WoodDark, 0.25f)));
             Part("LongStripes", shell, Vector3.zero, Vector3.one, Toon("AfricanStripe", Color.Lerp(Palette.Horizon, Palette.Cream, 0.35f), null, 0f, 0f, 0f, false));
+        });
+
+        public static GameObject FireflySnail() => Snail("FireflySnail", Color.Lerp(Palette.Fire, Palette.WoodDark, 0.45f), t =>
+        {
+            Part("Ball", t, V(0, 0.77f, -0.2f), V(1.2f, 1.24f, 1.24f), Toon("FireflyShell", Color.Lerp(Palette.WoodDark, Palette.Ink, 0.35f)));
+            var light = Toon("FireflyLight", Color.Lerp(Palette.Gold, Palette.GrassTip, 0.35f), null, 0f, 0.9f, 0f, false);
+            for (int i = 0; i < 9; i++)
+            {
+                var turn = Quaternion.Euler(-20 - i % 3 * 28, i * 40, 0);
+                var spot = Part("Ball", t, V(0, 0.77f, -0.2f) + turn * V(0, 0, 0.6f), V(0.2f, 0.2f, 0.08f), light, turn.eulerAngles);
+                Wobble(spot, 3f, default, default, V(0.25f, 0.25f, 0.25f), default, i * 0.7f);
+            }
+            var tail = Part("Ball", t, V(0, 0.24f, -0.95f), V(0.36f, 0.3f, 0.46f), light);
+            Wobble(tail, 3f, default, default, V(0.12f, 0.12f, 0.12f));
+        });
+
+        public static GameObject TurbanSnail() => Sculpted("TurbanSnail", "Tire");
+
+        public static GameObject GlaucusSnail() => Snail("GlaucusSnail", Color.Lerp(Palette.SkyTop, Palette.Cream, 0.15f), t =>
+        {
+            var stripe = Toon("GlaucusStripe", Color.Lerp(Palette.SkyTop, Palette.Shadow, 0.55f));
+            var tip = Toon("GlaucusTip", Color.Lerp(Palette.SkyMid, Palette.Cream, 0.45f), null, 0f, 0.15f);
+            Part("Ball", t, V(0, 0.44f, -0.1f), V(0.2f, 0.16f, 1.5f), stripe);
+            foreach (int s in new[] { -1, 1 })
+                for (int i = 0; i < 3; i++)
+                {
+                    var fan = Group("Fan", t, V(0.24f * s, 0.26f, 0.4f - i * 0.46f), V(0, 0, 14 * s));
+                    Wobble(fan, 2.6f, V(0, 8, 12), default, default, default, i * 0.8f + s);
+                    for (int k = -2; k <= 2; k++)
+                    {
+                        var turn = Quaternion.Euler(0, 90 * s + k * 24, 0);
+                        float length = (0.62f - i * 0.1f) * (1f - Mathf.Abs(k) * 0.12f);
+                        Part("Ball", fan, turn * V(0, 0, length * 0.5f), V(0.12f, 0.1f, length), stripe, turn.eulerAngles);
+                        Part("Ball", fan, turn * V(0, 0.01f, length), V(0.13f, 0.12f, 0.2f), tip, turn.eulerAngles);
+                    }
+                }
+        }, 0.5f);
+
+        public static GameObject SlugSnail() => Snail("SlugSnail", Color.Lerp(Palette.Earth, Palette.Cream, 0.3f), t =>
+        {
+            Part("Ball", t, V(0, 0.42f, -0.12f), V(0.62f, 0.46f, 0.95f), Toon("SlugBack", Color.Lerp(Palette.Earth, Palette.WoodDark, 0.45f)));
+            foreach (int s in new[] { -1, 1 })
+                for (int i = 0; i < 3; i++) Part("Ball", t, V(0.2f * s, 0.6f, 0.12f - i * 0.24f), V(0.14f, 0.06f, 0.16f), White, V(0, 0, -24 * s));
+            var sprout = Group("Sprout", t, V(0, 0.62f, -0.12f));
+            Wobble(sprout, 2f, V(8, 0, 6));
+            Part("Rod", sprout, V(0, 0.2f, 0), V(0.06f, 0.42f, 0.06f), Leaf);
+            foreach (int s in new[] { -1, 1 }) Part("Ball", sprout, V(0.2f * s, 0.46f, 0), V(0.42f, 0.09f, 0.26f), s > 0 ? Leaf : Foliage, V(0, 0, 24 * s));
+        });
+
+        public static GameObject Crown() => Prefab($"{Root}/Prefabs/Crown.prefab", t =>
+        {
+            Wobble(t, 1f, default, V(0, 0.03f, 0), default, V(0, 40, 0));
+            Part("Torus", t, V(0, 0.16f, 0), V(0.62f, 1.5f, 0.62f), Gold);
+            for (int i = 0; i < 5; i++)
+            {
+                var turn = Quaternion.Euler(0, i * 72, 0);
+                Part("Cone", t, turn * V(0, 0.18f, 0.27f), V(0.17f, 0.3f, 0.12f), Gold, (turn * Quaternion.Euler(12, 0, 0)).eulerAngles);
+                Part("Ball", t, turn * V(0, 0.5f, 0.34f), 0.1f, Bright(Element.Fire));
+            }
+        });
+
+        public static GameObject Saddle() => Prefab($"{Root}/Prefabs/Saddle.prefab", t =>
+        {
+            var cloth = Toon("SaddleCloth", Color.Lerp(Palette.Danger, Palette.Fire, 0.3f));
+            Part("Ball", t, V(0, -0.06f, 0), V(0.86f, 0.22f, 0.78f), cloth);
+            Part("Ball", t, V(0, 0.04f, 0), V(0.56f, 0.2f, 0.56f), Wood);
+            Part("Ball", t, V(0, 0.16f, -0.27f), V(0.46f, 0.3f, 0.14f), WoodDark, V(-18, 0, 0));
+            Part("Ball", t, V(0, 0.2f, 0.28f), V(0.12f, 0.26f, 0.12f), Gold);
+            foreach (int s in new[] { -1, 1 })
+            {
+                Part("Rod", t, V(0.42f * s, -0.24f, 0.06f), V(0.05f, 0.34f, 0.05f), WoodDark, V(0, 0, 10 * s));
+                Part("Torus", t, V(0.45f * s, -0.44f, 0.06f), V(0.18f, 0.5f, 0.18f), Gold, V(90, 0, 0));
+            }
+        });
+
+        public static GameObject Egg() => Prefab($"{Root}/Prefabs/Egg.prefab", t =>
+        {
+            Part("Ball", t, V(0, 0.5f, 0), V(0.8f, 1.04f, 0.8f), White);
+            foreach (var spot in new[] { V(20, 0, 0.2f), V(-25, 60, 0.16f), V(10, 130, 0.22f), V(-35, 190, 0.18f), V(28, 240, 0.16f), V(-8, 305, 0.2f) })
+            {
+                var turn = Quaternion.Euler(spot.x, spot.y, 0);
+                Part("Ball", t, V(0, 0.5f, 0) + Vector3.Scale(turn * Vector3.forward, V(0.39f, 0.5f, 0.39f)), V(spot.z, spot.z, 0.05f), Pink, turn.eulerAngles);
+            }
+        });
+
+        public static GameObject Berry() => Prefab($"{Root}/Prefabs/Berry.prefab", t =>
+        {
+            Part("Ball", t, V(0, 0.3f, 0), V(1f, 0.66f, 0.95f), LeafDark);
+            Part("Ball", t, V(0.26f, 0.36f, 0.1f), V(0.6f, 0.5f, 0.6f), Leaf);
+            var fruit = Toon("BerryFruit", Palette.Danger, null, 0f, 0.25f);
+            for (int i = 0; i < 8; i++)
+            {
+                var turn = Quaternion.Euler(-18 - i % 3 * 22, i * 45, 0);
+                Part("Ball", t, V(0, 0.32f, 0) + Vector3.Scale(turn * Vector3.forward, V(0.54f, 0.4f, 0.52f)), 0.2f, fruit);
+            }
+        });
+
+        public static GameObject Cake() => Prefab($"{Root}/Prefabs/Cake.prefab", t =>
+        {
+            Part("Rod", t, V(0, 0.04f, 0), V(1.2f, 0.05f, 1.2f), Leaf);
+            for (int i = 0; i < 3; i++) Part("Ball", t, Quaternion.Euler(0, i * 120, 0) * V(0, 0.26f, 0.27f), V(0.5f, 0.42f, 0.5f), White);
+            Part("Ball", t, V(0, 0.56f, 0), V(0.52f, 0.44f, 0.52f), White);
+            Part("Ball", t, V(0, 0.7f, 0), V(0.44f, 0.24f, 0.44f), Gold);
+            foreach (float a in new[] { 20f, 150f, 260f }) Part("Ball", t, Quaternion.Euler(0, a, 0) * V(0, 0.54f, 0.23f), V(0.12f, 0.3f, 0.1f), Gold);
+        });
+
+        public static GameObject Chest(bool open) => Prefab($"{Root}/Prefabs/{(open ? "ChestOpen" : "ChestClosed")}.prefab", t =>
+        {
+            Part("Box", t, V(0, 0.32f, 0), V(1.3f, 0.64f, 0.86f), Wood);
+            foreach (int s in new[] { -1, 1 }) Part("Box", t, V(0.48f * s, 0.32f, 0), V(0.14f, 0.68f, 0.9f), Gold);
+            var lid = Group("Lid", t, V(0, 0.66f, -0.42f), V(open ? -105 : 0, 0, 0));
+            Part("Rod", lid, V(0, 0, 0.42f), V(0.86f, 1.3f, 0.86f), WoodDark, V(0, 0, 90));
+            foreach (int s in new[] { -1, 1 }) Part("Rod", lid, V(0.48f * s, 0, 0.42f), V(0.92f, 0.14f, 0.92f), Gold, V(0, 0, 90));
+            if (open) { Part("Box", t, V(0, 0.6f, 0), V(1.1f, 0.1f, 0.66f), Black); return; }
+            Part("Box", lid, V(0, -0.05f, 0.86f), V(0.24f, 0.3f, 0.1f), Gold);
         });
 
         public static GameObject Prop(Element e)

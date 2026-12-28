@@ -13,6 +13,8 @@ namespace TinyWorld
         static GameDatabase database;
         static Transform field;
 
+        const float PlanScale = 0.65f;
+
         public static void Build(Transform parent, GameDatabase data)
         {
             WorldLayout.Load();
@@ -32,6 +34,9 @@ namespace TinyWorld
             });
             Restart(field.Find("Terrain").GetComponent<WorldTerrain>());
 
+            Fit("WorldGround", rect);
+            Fit("Sea", rect);
+
             var sea = Decal(field, V(0, WorldLayout.WaterLevel, 0), 1600f, Material("Sea", "Sea", m =>
             {
                 m.SetTexture("_DepthMap", Map("WorldDepth", false));
@@ -45,15 +50,27 @@ namespace TinyWorld
 
             var flora = Group("Flora", field).gameObject.AddComponent<WorldFlora>();
             flora.material = Toon("Flora", Color.white);
+            flora.material.EnableKeyword("_NEARCUT");
+            EditorUtility.SetDirty(flora.material);
             Restart(flora);
 
             var grass = Group("Grass", field).gameObject.AddComponent<GrassField>();
             grass.material = Toon("GrassBlade", Color.white, null, 0f, 0f, 1f, false);
 
+            Group("Berries", field).gameObject.AddComponent<BerryField>();
             BuildBridges();
             BuildZones();
             BuildPlaces();
             BuildWeather();
+        }
+
+        static void Fit(string name, Vector4 rect)
+        {
+            var material = AssetDatabase.LoadAssetAtPath<Material>($"{Root}/Materials/{name}.mat");
+            if (material == null) return;
+            material.SetVector("_MapRect", rect);
+            if (material.HasProperty("_Shell")) material.SetVector("_Shell", new Vector4(WorldLayout.Arena.x, WorldLayout.Arena.z, 60f));
+            EditorUtility.SetDirty(material);
         }
 
         static void Restart(Behaviour behaviour)
@@ -96,6 +113,7 @@ namespace TinyWorld
                 Vector3 along = b.to - b.from;
                 float length = along.magnitude;
                 var bridge = Group("Bridge", root, (b.from + b.to) / 2f + Vector3.up * 0.12f);
+                bridge.gameObject.AddComponent<Merged>();
                 bridge.localRotation = Quaternion.LookRotation(along);
                 Box(bridge, V(0, -0.15f, 0), V(4.6f, 0.3f, length));
                 int count = Mathf.RoundToInt(length / 0.75f);
@@ -113,37 +131,53 @@ namespace TinyWorld
         static PropData[] Props(params string[] names) => names.Select(n => database.props.First(p => p.displayName == n)).ToArray();
         static PropData[] PropsOf(Element element) => database.props.Where(p => p.element == element).ToArray();
 
-        static WildZone Zone(string region, float x, float z, float radius, int count, PropData[] props, params string[] snails)
+        static Vector2 FromPlan(float x, float y) => new Vector2((x - 600f) * PlanScale, (470f - y) * PlanScale);
+
+        static WildZone Zone(string region, float x, float y, float radius, int count, int minLevel, int maxLevel, PropData[] props, params string[] snails)
         {
-            var root = Group("Zone " + region, field, On(x, z));
+            var root = Group("Zone " + region, field, WorldLayout.OnGround(FromPlan(x, y)));
             var zone = root.gameObject.AddComponent<WildZone>();
             zone.radius = radius;
             zone.propRadius = radius * 1.4f;
             zone.creatureCount = count;
+            zone.minLevel = minLevel;
+            zone.maxLevel = maxLevel;
             zone.species = snails.Select(Snail).ToArray();
             zone.props = props;
             return zone;
         }
 
-        static void Guardian(WildZone zone, Element element, float x, float z)
+        static void Guardian(WildZone zone, Element element, int level, float x, float y)
         {
             zone.guardian = database.SpeciesOf(element);
+            zone.guardianLevel = level;
+            zone.guardianName = $"{ElementChart.Name(element)} 수호자 {zone.guardian.displayName}";
             zone.guardianPoint = Group("GuardianPoint", zone.transform);
-            zone.guardianPoint.position = On(x, z, 0.1f);
+            zone.guardianPoint.position = WorldLayout.OnGround(FromPlan(x, y), 0.1f);
             Decal(zone.transform, zone.guardianPoint.localPosition + V(0, 0.05f, 0), 9f, Glow("GuardianCircle_" + element, 3, 1.1f, ElementChart.Color(element), 0.7f));
         }
 
         static void BuildZones()
         {
-            Zone("plain", -16, -36, 15, 4, Props("덤불", "데이지", "튤립"), "Apple", "Swing");
-            Guardian(Zone("lake", 146, 68, 16, 4, PropsOf(Element.Water), "Cone"), Element.Water, 176, 71);
-            Guardian(Zone("fire", -99, 99, 17, 4, PropsOf(Element.Fire), "Volcano"), Element.Fire, -146, 148);
-            Zone("desert", -172, 20, 17, 4, Props("바위", "수정"), "Desert");
-            Guardian(Zone("wind", -132, -92, 22, 6, PropsOf(Element.Wind), "Violet", "SeaButterfly"), Element.Wind, -161.6f, -114);
-            Zone("swamp", -4, -98, 15, 4, Props("고사리", "버섯", "통나무"), "Giant", "Apple");
-            Guardian(Zone("earth", 124, -76, 20, 4, PropsOf(Element.Earth), "Swing", "Giant"), Element.Earth, 154, -92.8f);
-            Zone("coral", 204, 16, 14, 4, Props("산호", "조개"), "Cone", "SeaButterfly");
-            Zone("pen", 36, -128, 13, 2, Props("소나무", "버섯"), "Swing");
+            Zone("plain", 572, 543, 17, 5, 1, 3, Props("덤불", "데이지", "참나무"), "Apple", "Swing");
+            Zone("plain", 654, 546, 15, 4, 2, 4, Props("덤불", "튤립", "참나무"), "Slug", "Apple");
+            Guardian(Zone("lake", 896, 387, 16, 4, 4, 7, PropsOf(Element.Water), "Cone", "Turban"), Element.Water, 8, 960, 387);
+            Zone("lake", 864, 385, 16, 4, 3, 6, Props("버드나무", "부들", "연잎"), "Apple", "Cone");
+            Guardian(Zone("fire", 518, 261, 20, 5, 8, 11, PropsOf(Element.Fire), "Volcano", "Firefly"), Element.Fire, 14, 523, 310);
+            Zone("fire", 508, 353, 15, 4, 8, 11, Props("바위", "수정"), "Firefly", "Volcano");
+            Zone("desert", 181, 524, 18, 4, 6, 9, Props("바위", "선인장", "수정"), "Desert");
+            Zone("desert", 162, 632, 14, 4, 7, 10, Props("바위 아치", "선인장"), "Desert", "Firefly");
+            Guardian(Zone("wind", 305, 676, 24, 6, 5, 8, PropsOf(Element.Wind), "Violet", "SeaButterfly", "Glaucus"), Element.Wind, 10, 204, 705);
+            Zone("wind", 399, 635, 15, 4, 4, 7, Props("데이지", "튤립", "덤불"), "SeaButterfly", "Violet");
+            Zone("swamp", 599, 752, 16, 5, 5, 8, Props("고사리", "버섯", "통나무"), "Giant", "Slug", "Apple");
+            Zone("swamp", 540, 718, 13, 3, 5, 8, Props("고사리", "버섯"), "Slug");
+            Guardian(Zone("earth", 865, 608, 22, 5, 6, 9, PropsOf(Element.Earth), "Swing", "Giant"), Element.Earth, 12, 893, 729);
+            Zone("earth", 814, 493, 16, 4, 5, 8, Props("참나무", "소나무", "버섯"), "Giant", "Swing", "Slug");
+            Zone("coral", 1105, 432, 17, 4, 7, 10, Props("산호", "조개"), "Turban", "Cone", "Glaucus");
+            Zone("coral", 1082, 493, 12, 3, 7, 10, Props("산호", "조개"), "Glaucus", "SeaButterfly");
+            Zone("pen", 1044, 684, 12, 3, 8, 11, Props("소나무", "버섯"), "Swing", "Giant");
+            Zone("mount", 593, 231, 16, 4, 10, 13, Props("수정", "바위"), "Firefly", "Volcano");
+            Zone("mount", 706, 191, 15, 4, 10, 13, Props("소나무", "수정"), "Glaucus", "Swing");
         }
 
         static void BuildPlaces()
@@ -151,7 +185,9 @@ namespace TinyWorld
             var root = Group("Places", field);
             foreach (var place in WorldLayout.Places)
             {
-                var t = Group(place.name, root, WorldLayout.OnGround(place.position));
+                var spot = Group(place.name, root, WorldLayout.OnGround(place.position));
+                var t = Group("Body", spot);
+                t.gameObject.AddComponent<Merged>();
                 string region = WorldLayout.RegionAt(place.position.x, place.position.y).key;
                 switch (place.kind)
                 {
@@ -168,8 +204,8 @@ namespace TinyWorld
                     case "nest": Nest(t); break;
                     case "statue": Statue(t, region); break;
                     case "prop": Grove(t, region); break;
-                    case "alpha": Lone(t, place.name); break;
-                    default: Object.DestroyImmediate(t.gameObject); break;
+                    case "alpha": Lone(t, region, place.name); break;
+                    default: Object.DestroyImmediate(spot.gameObject); break;
                 }
             }
         }
@@ -184,7 +220,20 @@ namespace TinyWorld
             zone.props = element == Element.Fire ? Props("바위", "수정") : element == Element.Water ? Props("산호", "조개") : element == Element.Wind ? Props("데이지", "튤립") : Props("참나무", "버섯");
         }
 
-        static void Lone(Transform t, string name)
+        static int WildLevel(string region)
+        {
+            switch (region)
+            {
+                case "plain": return 3;
+                case "lake": case "wind": return 6;
+                case "swamp": case "earth": return 7;
+                case "desert": return 9;
+                case "coral": case "pen": return 10;
+                default: return 11;
+            }
+        }
+
+        static void Lone(Transform t, string region, string name)
         {
             var species = database.species.First(s => name.EndsWith(s.displayName) || s.displayName.EndsWith("왕달팽이") && name.EndsWith("왕달팽이") || name == "문지기 달팽이" && s.name == "Snail_Apple");
             var zone = t.gameObject.AddComponent<WildZone>();
@@ -192,6 +241,8 @@ namespace TinyWorld
             zone.props = new PropData[0];
             zone.creatureCount = 1;
             zone.radius = 5f;
+            zone.alphaName = name;
+            zone.minLevel = zone.maxLevel = WildLevel(region) + 2;
             Decal(t, V(0, 0.12f, 0), 5f, Glow("GuardianCircle_" + species.element, 3, 1.1f, ElementChart.Color(species.element), 0.7f));
         }
 
@@ -270,29 +321,75 @@ namespace TinyWorld
             Ambient(t, V(0, 8f, 0), V(5, 2, 5), Palette.StoneDark.Alpha(0.55f), 5f, 9f, V(0.9f, 3.2f, 0.4f), Glow("Smoke", 0, 1f, Color.white, 0.5f), 9f);
         }
 
+        static Landmark Mark(Transform t, LandmarkKind kind, Vector3 point, float reach, GameObject before, GameObject after)
+        {
+            var spot = t.parent;
+            var landmark = spot.gameObject.AddComponent<Landmark>();
+            landmark.kind = kind;
+            landmark.title = spot.name;
+            landmark.reach = reach;
+            landmark.point = Group("Point", t, point);
+            landmark.before = before;
+            landmark.after = after;
+            return landmark;
+        }
+
+        static GameObject Beside(Transform t, string name) => Group(name, t.parent, t.localPosition, t.localEulerAngles).gameObject;
+
+        static void FaceHome(Transform t) => t.localRotation = Quaternion.LookRotation(V(-t.position.x, 0, -t.position.z));
+
         static void Tower(Transform t)
         {
-            foreach (int x in new[] { -1, 1 })
-                foreach (int z in new[] { -1, 1 }) Part("Rod", t, V(1.3f * x, 4f, 1.3f * z), V(0.4f, 9f, 0.4f), M.WoodDark, V(-4 * z, 0, 4 * x));
-            for (int i = 0; i < 3; i++) Part("Box", t, V(0, 1.6f + i * 2.4f, 0), V(3.2f - i * 0.3f, 0.25f, 3.2f - i * 0.3f), M.Wood);
-            Part("Box", t, V(0, 8.4f, 0), V(4.2f, 0.4f, 4.2f), M.Wood);
-            Part("Cone", t, V(0, 10.6f, 0), V(5f, 2.6f, 5f), Toon("TowerRoof", Palette.Danger, Palette.Gold, 0.4f));
-            foreach (int x in new[] { -1, 1 }) Part("Rod", t, V(1.6f * x, 9.6f, 1.6f * x), V(0.25f, 2.4f, 0.25f), M.WoodDark);
-            Part("Ball", t, V(0, 9.3f, 0), 1f, M.Flame);
-            Box(t, V(0, 4f, 0), V(3.2f, 9f, 3.2f));
+            t.localRotation = Quaternion.LookRotation(V(t.position.x, 0, t.position.z));
+            const float top = 8.6f;
+            Part("Rod", t, V(0, 0.2f, 0), V(5.4f, 1.8f, 5.4f), M.MossStone);
+            Part("Rod", t, V(0, 4f, 0.1f), V(3.5f, 8.4f, 3.5f), M.Stone);
+            for (int i = 0; i < 3; i++) Part("Torus", t, V(0, 2.2f + i * 2.5f, 0.1f), V(3.7f, 3f, 3.7f), M.WoodDark);
+            Part("Box", t, V(0, top - 0.2f, 0.55f), V(4.8f, 0.4f, 3.9f), M.Wood);
+            foreach (int s in new[] { -1, 1 })
+            {
+                Part("Rod", t, V(0.42f * s, 4.6f, -1.72f), V(0.13f, 10.2f, 0.13f), M.WoodDark);
+                Part("Rod", t, V(2.2f * s, top + 1.7f, -1.6f), V(0.2f, 3.4f, 0.2f), M.WoodDark);
+                Part("Rod", t, V(2.2f * s, top + 1.7f, 2.3f), V(0.2f, 3.4f, 0.2f), M.WoodDark);
+                Part("Rod", t, V(2.2f * s, top + 0.9f, 0.35f), V(0.13f, 4f, 0.13f), M.Wood, V(90, 0, 0));
+                Box(t, V(2.35f * s, top + 0.6f, 0.35f), V(0.2f, 1.2f, 4.3f));
+            }
+            Part("Rod", t, V(0, top + 0.9f, 2.3f), V(0.13f, 4.4f, 0.13f), M.Wood, V(0, 0, 90));
+            Box(t, V(0, top + 0.6f, 2.45f), V(4.8f, 1.2f, 0.2f));
+            for (int i = 0; i < 19; i++) Part("Rod", t, V(0, 0.4f + i * 0.5f, -1.72f), V(0.1f, 0.84f, 0.1f), M.Wood, V(0, 0, 90));
+            Part("Cone", t, V(0, top + 3.2f, 0.35f), V(6.4f, 2.6f, 6.4f), Toon("TowerRoof", Palette.Danger, Palette.Gold, 0.4f));
+            Box(t, V(0, 3.8f, 0.1f), V(3.4f, 9.2f, 3.4f));
+            Box(t, V(0, top - 0.25f, 0.55f), V(4.8f, 0.5f, 3.9f));
+            var ladder = Group("Ladder", t, V(0, -0.3f, -1.75f)).gameObject.AddComponent<Ladder>();
+            ladder.height = top + 1f;
+            var unlit = Beside(t, "Unlit");
+            var lit = Beside(t, "Lit");
+            Part("Ball", unlit.transform, V(0, top + 0.5f, 1.3f), 0.9f, M.DarkStone);
+            Part("Ball", lit.transform, V(0, top + 0.5f, 1.3f), 0.9f, M.Flame);
+            Lamp(lit.transform, V(0, top + 1.6f, 0.6f), Palette.Gold, 16f, 7f);
+            Mark(t, LandmarkKind.Tower, V(0, top + 0.1f, 0.35f), 1.9f, unlit, lit);
+        }
+
+        static void Treasure(Transform t, Vector3 at)
+        {
+            GameObject closed = Beside(t, "Closed"), open = Beside(t, "Open");
+            Place(M.Chest(false), closed.transform, at, 1.2f, 0f);
+            Place(M.Chest(true), open.transform, at, 1.2f, 0f);
+            Mark(t, LandmarkKind.Chest, at + V(0, 0.5f, 0), 3f, closed, open);
         }
 
         static Material RockOf(string region) => region == "fire" ? M.DarkStone : region == "desert" ? Toon("SandRock", Palette.Earth, Palette.Path, 0.8f) : M.MossStone;
 
         static void Cave(Transform t, string region)
         {
-            t.localRotation = Quaternion.LookRotation(V(-t.position.x, 0, -t.position.z));
+            FaceHome(t);
             var rock = RockOf(region);
             Part("Boulder", t, V(0, 1.4f, -1.2f), V(7f, 6f, 5f), rock);
             Part("Boulder", t, V(-3f, 0.8f, 0.4f), V(3.4f, 4f, 3.4f), rock, V(0, 70, 0));
             Part("Boulder", t, V(3f, 0.8f, 0.4f), V(3.4f, 4.4f, 3.4f), rock, V(0, 200, 0));
             Part("Ball", t, V(0, 1.1f, 0.9f), V(2.8f, 3.4f, 1.4f), M.Black);
             Solid(t, V(0, 1.5f, -0.8f), 3.4f, 7f);
+            Treasure(t, V(0, 0, 3.7f));
         }
 
         static void Ruin(Transform t, string region)
@@ -306,34 +403,41 @@ namespace TinyWorld
                 Part("Rod", t, at + V(0, h / 2f, 0), V(1f, h, 1f), M.Stone, V(Next(-6, 6), 0, Next(-6, 6)));
                 Box(t, at + V(0, 1.5f, 0), V(1.2f, 3f, 1.2f));
             }
-            Part("Rod", t, V(0.6f, 0.4f, -0.4f), V(1f, 3.8f, 1f), M.Stone, V(90, 35, 0));
+            Part("Rod", t, V(1.6f, 0.4f, -1.4f), V(1f, 3.8f, 1f), M.Stone, V(90, 35, 0));
+            Treasure(t, V(-0.4f, 0, 0.6f));
         }
 
         static void Nest(Transform t)
         {
             Part("Torus", t, V(0, 0.35f, 0), V(4.4f, 3f, 4.4f), M.Wood);
             Part("Torus", t, V(0, 0.75f, 0), V(5f, 2.4f, 5f), M.WoodDark, V(0, 40, 0));
-            for (int i = 0; i < 3; i++) Part("Ball", t, Quaternion.Euler(0, i * 120, 0) * V(0, 0.8f, 0.8f), V(1f, 1.35f, 1f), i == 0 ? M.Blush : M.White, V(12, i * 120, 0));
+            var egg = Beside(t, "Egg");
+            Place(M.Egg(), egg.transform, V(0, 0.3f, 0), 1.5f);
+            Mark(t, LandmarkKind.Nest, V(0, 0.6f, 0), 4f, egg, null);
         }
 
         static void Statue(Transform t, string region)
         {
-            t.localRotation = Quaternion.LookRotation(V(-t.position.x, 0, -t.position.z));
+            FaceHome(t);
             Part("Rod", t, V(0, 0.4f, 0), V(3f, 1f, 3f), M.Stone);
             Part("SnailBody", t, V(0, 0.9f, 0), 1.5f, M.MossStone);
-            Part("Ball", t, V(0, 2.1f, -0.35f), V(1.7f, 1.9f, 1.7f), M.Of(WorldLayout.ElementOf(region)));
             Solid(t, V(0, 1.2f, 0), 1.5f, 4f);
-            Lamp(t, V(0, 3.4f, 0), ElementChart.Color(WorldLayout.ElementOf(region)), 8f, 4f);
+            var element = WorldLayout.ElementOf(region);
+            GameObject asleep = Beside(t, "Asleep"), awake = Beside(t, "Awake");
+            Part("Ball", asleep.transform, V(0, 2.1f, -0.35f), V(1.7f, 1.9f, 1.7f), M.Stone);
+            Part("Ball", awake.transform, V(0, 2.1f, -0.35f), V(1.7f, 1.9f, 1.7f), M.Bright(element));
+            Lamp(awake.transform, V(0, 3.4f, 0), ElementChart.Color(element), 10f, 6f);
+            Mark(t, LandmarkKind.Statue, V(0, 0.2f, 3f), 4f, asleep, awake);
         }
 
         static void BuildWeather()
         {
             var dot = Glow("GlowDot", 0);
-            Ambient(field, V(0, 4, 0), V(110, 7, 100), Palette.Sun.Alpha(0.7f), 26f, 0.16f, V(0.5f, 0.12f, 0.25f), dot, 8f);
-            Ambient(field, On(-135, 105, 3f), V(110, 4, 90), Palette.Fire, 34f, 0.24f, V(0.3f, 1.2f, 0.1f), dot, 6f);
-            Ambient(field, On(-125, -80, 4f), V(120, 7, 90), Color.Lerp(Palette.Wind, Palette.Cream, 0.4f), 40f, 0.22f, V(3.2f, 0.2f, 1.2f), dot, 6f);
-            Ambient(field, On(120, -60, 3f), V(100, 5, 80), Palette.Gold, 26f, 0.22f, V(0.2f, 0.1f, 0.1f), dot, 7f);
-            Ambient(field, On(0, -92, 2f), V(80, 2, 50), Color.Lerp(Palette.Magic, Palette.Wind, 0.5f), 22f, 0.26f, V(0.2f, 0.25f, 0.1f), dot, 7f);
+            Ambient(field, V(0, 4, 0), V(150, 7, 138), Palette.Sun.Alpha(0.7f), 26f, 0.16f, V(0.5f, 0.12f, 0.25f), dot, 8f);
+            Ambient(field, On(-112, 134, 3f), V(150, 4, 124), Palette.Fire, 34f, 0.24f, V(0.3f, 1.2f, 0.1f), dot, 6f);
+            Ambient(field, On(-165, -127, 4f), V(165, 7, 124), Color.Lerp(Palette.Wind, Palette.Cream, 0.4f), 40f, 0.22f, V(3.2f, 0.2f, 1.2f), dot, 6f);
+            Ambient(field, On(168, -75, 3f), V(138, 5, 110), Palette.Gold, 26f, 0.22f, V(0.2f, 0.1f, 0.1f), dot, 7f);
+            Ambient(field, On(0, -166, 2f), V(110, 2, 70), Color.Lerp(Palette.Magic, Palette.Wind, 0.5f), 22f, 0.26f, V(0.2f, 0.25f, 0.1f), dot, 7f);
         }
 
         static Vector3 OnSummit(float turn, float radius, float lift = 0f)
@@ -347,36 +451,38 @@ namespace TinyWorld
             var arena = Group("Arena");
             var center = WorldLayout.Arena;
             var brick = Toon("ArenaWall", Color.Lerp(Palette.Stone, Palette.StoneDark, 0.6f), Palette.Leaf, 0.95f, 0f, 0f, true, new Vector2(0.4f, 0.43f));
+            var scenery = Group("Scenery", arena);
+            scenery.gameObject.AddComponent<Merged>();
             const int blocks = 34;
             const float opening = 0.92f;
             for (int i = 0; i < blocks; i++)
             {
                 float turn = (i + 0.5f) / blocks * opening, h = Next(3.4f, 6f);
                 var at = OnSummit(turn, 29.6f);
-                Part("Box", arena, at + V(0, h / 2f - 0.6f, 0), V(5.6f, h, 2f), brick, V(0, turn * 360f + Next(-4, 4), Next(-2, 2)));
-                Box(arena, at + V(0, 3f, 0), V(5.6f, 10f, 1.6f), turn * 360f);
+                Part("Box", scenery, at + V(0, h / 2f - 0.6f, 0), V(5.6f, h, 2f), brick, V(0, turn * 360f + Next(-4, 4), Next(-2, 2)));
+                Box(scenery, at + V(0, 3f, 0), V(5.6f, 10f, 1.6f), turn * 360f);
             }
             for (int i = 0; i < 8; i++)
             {
                 float turn = (i + 0.5f) / 8f * opening, yaw = turn * 360f;
                 var p = OnSummit(turn, 27f);
-                Part("Box", arena, p + V(0, 0.4f, 0), V(3, 0.9f, 3), M.DarkStone, V(0, yaw, 0));
-                Part("Rod", arena, p + V(0, 3.6f, 0), V(1.7f, i % 3 == 0 ? 4f : 6.4f, 1.7f), M.Stone);
+                Part("Box", scenery, p + V(0, 0.4f, 0), V(3, 0.9f, 3), M.DarkStone, V(0, yaw, 0));
+                Part("Rod", scenery, p + V(0, 3.6f, 0), V(1.7f, i % 3 == 0 ? 4f : 6.4f, 1.7f), M.Stone);
                 if (i % 3 == 0) continue;
-                Part("Box", arena, p + V(0, 7f, 0), V(2.6f, 0.7f, 2.6f), M.MossStone, V(0, yaw, 0));
-                var flame = Part("Drop", arena, p + V(0, 7.3f, 0), V(1.2f, 1.9f, 1.2f), M.Bright(Element.None));
+                Part("Box", scenery, p + V(0, 7f, 0), V(2.6f, 0.7f, 2.6f), M.MossStone, V(0, yaw, 0));
+                var flame = Part("Drop", scenery, p + V(0, 7.3f, 0), V(1.2f, 1.9f, 1.2f), M.Bright(Element.None));
                 Wobble(flame, 8f, default, default, V(0.08f, 0.16f, 0.08f), default, i);
-                Lamp(arena, p + V(0, 7.6f, 0), Palette.Magic, 14f, 9f);
+                Lamp(scenery, p + V(0, 7.6f, 0), Palette.Magic, 14f, 9f);
             }
-            Decal(arena, center + V(0, 0.06f, 0), 46f, Glow("ArenaCircle", 3, 0.9f, Palette.Magic, 0.38f));
-            Ambient(arena, center + V(0, 2, 0), V(50, 3, 50), Palette.Magic, 24f, 0.24f, V(0, 0.6f, 0), Glow("GlowDot", 0), 6f);
+            Decal(scenery, center + V(0, 0.06f, 0), 46f, Glow("ArenaCircle", 3, 0.9f, Palette.Magic, 0.38f));
+            Ambient(scenery, center + V(0, 2, 0), V(50, 3, 50), Palette.Magic, 24f, 0.24f, V(0, 0.6f, 0), Glow("GlowDot", 0), 6f);
             for (int i = 1; i < 12; i++)
             {
                 float turn = i / 13f;
                 var p = OnSummit(turn, 34.5f);
                 p.y = WorldLayout.Height(p.x, p.z);
-                Place(M.Lantern, arena, p, 1.2f, turn * 360f);
-                Lamp(arena, p + V(0, 2.4f, 0), Palette.Gold, 9f, 5f);
+                Place(M.Lantern, scenery, p, 1.2f, turn * 360f);
+                Lamp(scenery, p + V(0, 2.4f, 0), Palette.Gold, 9f, 5f);
             }
 
             var gate = Group("Gate", arena, WorldLayout.Gate + V(0, 4, 0));

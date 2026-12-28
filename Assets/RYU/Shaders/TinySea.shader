@@ -55,6 +55,7 @@ Shader "TinyWorld/Sea"
                 half foam = step(depth + wobble * 0.12, tide) + step(abs(depth + wobble * 0.15 - tide - 0.16), 0.022);
                 color = lerp(color, _FoamColor.rgb, saturate(foam) * 0.85);
 
+                color *= saturate(Luminance(GetMainLight().color));
                 half alpha = lerp(0.5, 1, smoothstep(0.1, 2, depth));
                 alpha = max(alpha, saturate(foam) * 0.8);
                 return half4(TinyFog(color, i.positionWS), alpha);

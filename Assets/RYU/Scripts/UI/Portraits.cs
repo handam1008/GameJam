@@ -34,7 +34,7 @@ namespace TinyWorld
             go.transform.position = bounds.center + Quaternion.Euler(-14f, 28f, 0f) * Vector3.forward * distance;
             go.transform.LookAt(bounds.center);
 
-            texture = new RenderTexture(256, 256, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4, name = "Portrait " + model.name };
+            texture = new RenderTexture(384, 384, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4, name = "Portrait " + model.name };
             camera.targetTexture = texture;
             camera.Render();
             camera.targetTexture = null;

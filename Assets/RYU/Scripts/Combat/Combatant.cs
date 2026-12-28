@@ -24,7 +24,11 @@ namespace TinyWorld
 
         CharacterController body;
         protected CharacterController Body => body != null ? body : body = GetComponent<CharacterController>();
-        float fallSpeed;
+        protected const float Gravity = 25f;
+        const float RecoverSeconds = 10f;
+        protected float sinceHit;
+        protected float fallSpeed;
+        protected float gravity = Gravity;
         Vector3 push;
         protected HitFlash flash;
 
@@ -34,6 +38,7 @@ namespace TinyWorld
         public virtual void TakeDamage(float amount, Element element, Combatant source)
         {
             if (!Targetable) return;
+            sinceHit = 0f;
             float multiplier = ElementChart.Multiplier(element, Element);
             float damage = amount * multiplier;
             Hp = Mathf.Max(0f, Hp - damage);
@@ -41,6 +46,20 @@ namespace TinyWorld
             if (source != null) Push(transform.position - source.transform.position, multiplier > 1f ? 7f : 3f);
             Fx.DamageText(Center + Vector3.up, damage, multiplier);
             if (IsDown) OnDown();
+        }
+
+        protected bool Neglected()
+        {
+            sinceHit += Time.deltaTime;
+            return sinceHit >= RecoverSeconds;
+        }
+
+        protected void Recover()
+        {
+            sinceHit = 0f;
+            Hp = MaxHp;
+            Fx.Ring(transform.position, Palette.Leaf, Radius * 3f, 0.8f);
+            Fx.WorldText(Center + Vector3.up * (Radius + 1f), "체력 회복", Palette.Leaf, 0.22f);
         }
 
         protected abstract void OnDown();
@@ -64,7 +83,7 @@ namespace TinyWorld
 
         protected void Move(Vector3 velocity)
         {
-            fallSpeed = Body.isGrounded ? -2f : fallSpeed - 25f * Time.deltaTime;
+            fallSpeed = Body.isGrounded && fallSpeed <= 0f ? -2f : fallSpeed - gravity * Time.deltaTime;
             velocity += push;
             push = Vector3.Lerp(push, Vector3.zero, 9f * Time.deltaTime);
             velocity.y = fallSpeed;

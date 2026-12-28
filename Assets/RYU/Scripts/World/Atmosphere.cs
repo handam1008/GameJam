@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -8,43 +9,107 @@ namespace TinyWorld
     {
         static readonly int FogColor = Shader.PropertyToID("_TWFogColor"), FogParams = Shader.PropertyToID("_TWFogParams"),
             Cloud = Shader.PropertyToID("_TWCloud"), Sky = Shader.PropertyToID("_TWAmbientSky"),
-            Equator = Shader.PropertyToID("_TWAmbientEquator"), Ground = Shader.PropertyToID("_TWAmbientGround");
+            Equator = Shader.PropertyToID("_TWAmbientEquator"), Ground = Shader.PropertyToID("_TWAmbientGround"),
+            Shadow = Shader.PropertyToID("_TWShadowTint"), SunDirection = Shader.PropertyToID("_SunDirection");
+
+        static readonly RegionMood.Look Room = new RegionMood.Look
+        {
+            sun = new Color(1f, 0.83f, 0.62f),
+            sunIntensity = 1.15f,
+            sunAngle = new Vector2(46f, 28f),
+            fog = new Color(0.42f, 0.27f, 0.3f),
+            fogRange = new Vector3(55f, 260f, 0.75f),
+            ambientSky = new Color(0.34f, 0.3f, 0.42f),
+            ambientSide = new Color(0.3f, 0.22f, 0.24f),
+            ambientGround = new Color(0.2f, 0.12f, 0.1f)
+        };
 
         public Light sun;
         [Tooltip("비바리움을 볼 때만 켜지는 틸트시프트")] public Volume tiltShift;
+        [Tooltip("첫 번째가 시작 지역")] public RegionMood[] moods;
+        [Tooltip("지역이 바뀔 때 분위기가 넘어가는 시간(초)")] public float blendSeconds = 3f;
 
-        void OnEnable() => SetIndoor(false);
+        RegionMood current;
+        Material sky;
+        bool indoor, settled;
 
-        public void SetIndoor(bool indoor)
+        void OnEnable()
         {
             if (sun == null) return;
-            if (tiltShift != null) tiltShift.weight = indoor ? 1f : 0f;
-            if (indoor)
-            {
-                sun.color = new Color(1f, 0.83f, 0.62f);
-                sun.intensity = 1.15f;
-                sun.transform.rotation = Quaternion.Euler(46f, 28f, 0f);
-                Apply(new Color(0.42f, 0.27f, 0.3f), new Vector4(55f, 260f, 0.75f), 0f,
-                    new Color(0.34f, 0.3f, 0.42f), new Color(0.3f, 0.22f, 0.24f), new Color(0.2f, 0.12f, 0.1f));
-            }
-            else
-            {
-                sun.color = Palette.Sun;
-                sun.intensity = 1.2f;
-                sun.transform.rotation = Quaternion.Euler(43f, -38f, 0f);
-                Apply(Color.Lerp(Palette.Horizon, Palette.SkyMid, 0.35f), new Vector4(70f, 420f, 0.82f), 0.45f,
-                    new Color(0.2f, 0.27f, 0.36f), new Color(0.19f, 0.18f, 0.24f), new Color(0.2f, 0.14f, 0.12f));
-            }
+            if (Application.isPlaying) RenderSettings.skybox = sky = new Material(RenderSettings.skybox);
+            current = moods[0];
+            foreach (var mood in moods) mood.Share = 0f;
+            current.Share = 1f;
+            SetIndoor(false);
         }
 
-        static void Apply(Color fog, Vector4 fogParams, float cloud, Color sky, Color equator, Color ground)
+        void OnDisable()
         {
-            Shader.SetGlobalColor(FogColor, fog);
-            Shader.SetGlobalVector(FogParams, fogParams);
-            Shader.SetGlobalFloat(Cloud, cloud);
+            if (sky != null) Destroy(sky);
+        }
+
+        void Update()
+        {
+            if (sun != null && !indoor && !settled) Blend(Time.deltaTime / blendSeconds);
+        }
+
+        public void Enter(string region)
+        {
+            current = Array.Find(moods, m => m.region == region);
+            settled = false;
+        }
+
+        public void SetIndoor(bool value)
+        {
+            indoor = value;
+            tiltShift.weight = indoor ? 1f : 0f;
+            if (!indoor) { Blend(0f); return; }
+            foreach (var mood in moods) mood.volume.weight = 0f;
+            Apply(Room, 0f);
+        }
+
+        public void Relight(Color light, float intensity, Color sky, Color side, Color ground)
+        {
+            sun.color = light;
+            sun.intensity = intensity;
             Shader.SetGlobalColor(Sky, sky);
-            Shader.SetGlobalColor(Equator, equator);
+            Shader.SetGlobalColor(Equator, side);
             Shader.SetGlobalColor(Ground, ground);
+        }
+
+        void Blend(float step)
+        {
+            settled = true;
+            float total = 0f;
+            var look = current.look;
+            foreach (var mood in moods)
+            {
+                float goal = mood == current ? 1f : 0f;
+                mood.Share = Mathf.MoveTowards(mood.Share, goal, step);
+                if (mood.Share != goal) settled = false;
+                total += mood.Share;
+                float weight = total > 0f ? mood.Share / total : 0f;
+                mood.volume.weight = weight;
+                if (weight == 0f) continue;
+                look = RegionMood.Look.Lerp(look, mood.look, weight);
+                if (sky != null) sky.Lerp(sky, mood.sky, weight);
+            }
+            Apply(look, 1f);
+            if (sky != null) sky.SetVector(SunDirection, -sun.transform.forward);
+        }
+
+        void Apply(RegionMood.Look look, float shadowAmount)
+        {
+            sun.color = look.sun;
+            sun.intensity = look.sunIntensity;
+            sun.transform.rotation = Quaternion.Euler(look.sunAngle.x, look.sunAngle.y, 0f);
+            Shader.SetGlobalColor(Shadow, look.shadow.Alpha(shadowAmount));
+            Shader.SetGlobalColor(FogColor, look.fog);
+            Shader.SetGlobalVector(FogParams, look.fogRange);
+            Shader.SetGlobalFloat(Cloud, look.cloudShadow);
+            Shader.SetGlobalColor(Sky, look.ambientSky);
+            Shader.SetGlobalColor(Equator, look.ambientSide);
+            Shader.SetGlobalColor(Ground, look.ambientGround);
         }
     }
 }

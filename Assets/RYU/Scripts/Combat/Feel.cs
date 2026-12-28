@@ -12,12 +12,24 @@ namespace TinyWorld
 
         float trauma;
         float fovKick;
-        bool stopped;
+        bool stopped, paused;
 
-        void Awake() => instance = this;
+        void Awake()
+        {
+            instance = this;
+            ApplyTime();
+        }
 
         public static void Shake(float amount) => instance.trauma = Mathf.Min(1f, instance.trauma + amount);
         public static void Kick(float degrees) => instance.fovKick = degrees;
+
+        public static void Pause(bool value)
+        {
+            instance.paused = value;
+            instance.ApplyTime();
+        }
+
+        void ApplyTime() => Time.timeScale = paused ? 0f : stopped ? 0.05f : 1f;
 
         public static void HitStop(float seconds)
         {
@@ -27,11 +39,10 @@ namespace TinyWorld
         IEnumerator Stop(float seconds)
         {
             stopped = true;
-            float before = Time.timeScale;
-            Time.timeScale = before * 0.05f;
+            ApplyTime();
             yield return new WaitForSecondsRealtime(seconds);
-            Time.timeScale = before;
             stopped = false;
+            ApplyTime();
         }
 
         public static void Apply(Camera camera, float baseFov)

@@ -7,7 +7,7 @@ from layout import *
 
 OUT = os.environ.get('OUT') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../Assets/RYU')
 S = float(os.environ.get('PIXELS', '2.5'))
-CELL = 3.75
+CELL = 1.5 / SCALE
 W, H = SIZE
 w, h = int(W * S), int(H * S)
 rng = np.random.default_rng(5)
@@ -61,79 +61,96 @@ def blur(a, m):
 
 n1, n2 = fbm(110, 1), fbm(110, 2)
 f1, f2, f3 = fbm(60, 3, 5), fbm(26, 4, 3), fbm(9, 9, 2)
-wx, wy = X + 26 * n1 + 7 * f2, Y + 26 * n2 + 7 * f1
+del xx, yy
 
 
-def ell(cx, cy, rx, ry): return 1 - np.sqrt(((wx - cx) / rx) ** 2 + ((wy - cy) / ry) ** 2)
+# Warp a closed outline just enough to soften the shoreline without losing the horns.
+outline = Image.new('L', (w, h))
+coast = spline(COAST[-1:] + COAST + COAST[:2])[14:-14]
+ImageDraw.Draw(outline).polygon([tuple(p * S) for p in coast], fill=1)
+main = nd.map_coordinates(np.asarray(outline), [(Y + 9*n2 + 4*f2)*S, (X + 9*n1 + 4*f3)*S], order=0) > 0
 
 
-L = np.max([ell(*e) for e in MAIN], 0) + .13 * f1 + .05 * f2
-Li = np.max([ell(*e) for e in ISLANDS], 0) * .5 + .03 * f2
-land = nd.binary_opening(np.maximum(L, Li) > 0, iterations=3)
-bay = np.max([ell(*e) for e in BAY], 0) + .07 * f2 > 0
-for e in BAY_ISLANDS: bay &= ~(ell(*e) + .05 * f2 > 0)
-land &= ~bay
-dl, dsea = nd.distance_transform_edt(land) / S, nd.distance_transform_edt(~land) / S
+def islet(cx, cy, rx, ry):
+    return ((X + 4*f2 - cx)/rx)**2 + ((Y + 4*f3 - cy)/ry)**2 < 1
 
+
+islands = np.logical_or.reduce([islet(*e) for e in ISLANDS])
+bay = np.logical_or.reduce([islet(*e) for e in BAY])
+for e in BAY_ISLANDS: bay &= ~islet(*e)
+face = np.logical_or.reduce([((X - x)/rx)**2 + ((Y - y)/ry)**2 < 1 for x, y, rx, ry in FACE])
+land = (main | islands) & ~bay & ~face
 ids = list(REGIONS)
-D = []
-for k in ids:
-    _, cx, cy, g = REGIONS[k]
-    D.append(np.hypot(X + 30 * n2 + 26 * f1 + 9 * f2 - cx, Y + 30 * n1 + 24 * fbm(58, 77, 3) + 9 * f2 - cy) / g + (120 * ss(325, 365, Y + 20 * f1) if k == 'fire' else 0))
+u, v = X + 18*n2 + 9*f1, Y + 18*n1 + 9*f2
+D = [np.hypot(u - cx, v - cy) / weight for _, cx, cy, weight in REGIONS.values()]
 region = np.argmin(D, 0)
-region[(Li > 0) & (X > 1000)] = ids.index('coral')
+del D, u, v
+region[islands & (X > 1000)] = ids.index('coral')
+region[islands & (X < 380) & (Y < 300)] = ids.index('fire')
+region[(X < 295) & (Y < 625)] = ids.index('desert')
+region[islands & (Y > 800)] = ids.index('earth')
 R = {k: region == i for i, k in enumerate(ids)}
 soft = {k: blur(R[k], 14) for k in ids}
 
 roads = [spline(p) for p in ROADS]
-dr = dist(roads)
-river = np.zeros_like(land)
+spiral = dist(roads[:1])
+dr = np.minimum(dist(roads[1:]), spiral - 3)
 dv = np.full((h, w), 999, np.float32)
-river_lines = []
-for p, width in RIVERS:
+inlet_lines = []
+for p, width in INLETS:
     q = spline(p)
     q = q + np.c_[np.sin(np.arange(len(q)) * .55) * 5, np.cos(np.arange(len(q)) * .47) * 4]
-    river_lines.append(q)
+    inlet_lines.append(q)
     d = dist([q])
-    dv = np.minimum(dv, d - width / 2)
-    river |= d < width * (.62 + .1 * f2)
+    dv = np.minimum(dv, d - width * (.5 + .18 * f2 + .13 * n1))
+
 gorge_line = spline(GORGE)
 dg = dist([gorge_line])
 mx, my = MOUNTAIN
 rr = np.hypot(X - mx, Y - my) * SCALE
 turn = (np.arctan2(Y - my, X - mx) - math.pi / 2) % (2 * math.pi) / (2 * math.pi)
-river &= land & (rr > RIM_START)
-swamp_poi = np.min([np.hypot(X - q[0], Y - q[1]) for q in POIS if 470 < q[0] < 720 and q[1] > 600], 0)
+# Keep beaches around landmarks and spawn grounds as the bays widen.
+for x, y, _, *_ in POIS:
+    dv = np.maximum(dv, 14 - np.hypot(X - x, Y - y))
+for x, y, radius in WILD:
+    dv = np.maximum(dv, radius * .8 / SCALE - np.hypot(X - x, Y - y))
+inlet = land & (dv < 0) & (rr > RIM_START)
+land &= ~inlet
+dl, dsea = nd.distance_transform_edt(land) / S, nd.distance_transform_edt(~land) / S
+swamp_poi = dist([[q[:2], q[:2]] for q in POIS])
 pool = R['swamp'] & (fbm(34, 31, 2) > .17) & (swamp_poi > 17) & (dr > 7) & (dl > 14) & land
 
 vr = np.hypot(X - VOLCANO[0], Y - VOLCANO[1]) * (1 + .07 * f2 + .05 * f1)
 lava_d = dist([spline(p) for p in LAVA])
 lava = (lava_d < 3.6 + 1.2 * f2) & (vr > 10) & land | (vr < 17)
-for e in LAVA_POOLS: lava |= ell(*e) > 0
+for e in LAVA_POOLS: lava |= islet(*e) & land
+lava &= dr > 9
 
-g = .5 + 1.1 * (f1 * .6 + .4) * ss(6, 40, dl)
-g += 4.6 * soft['wind'] * ss(10, 60, dl) * (1 + .5 * f1) + 1.8 * soft['fire'] + 1.2 * soft['desert'] * (1 + .7 * f1) + .9 * soft['earth'] - .6 * soft['swamp']
+# Broad rolling terrain keeps slopes continuous across biome boundaries.
+g = 1.8 + 2.8*n1 + 1.3*f1 + 4*soft['wind'] + 2.6*soft['fire'] + 1.5*soft['earth']
+g *= 1 - .85*soft['swamp']
 for p, wd, am in RIDGES:
-    g += am * 22 * np.exp(-(dist([spline(p)]) / wd) ** 2) * (.75 + .35 * f2) * ss(4, 22, dl)
-g += 2.6 * np.exp(-((dg - 24) / 16) ** 2) * ss(4, 30, dl)
-level = blur(g, 14)
-near_road = ss(24, 7, dr)
-g = g * (1 - near_road) + np.minimum(level, 4.5) * near_road
-for x, y, clear, *_ in POIS: 
-    k = ss(clear * 1.25, clear * .6, np.hypot(X - x, Y - y))
-    j, i = min(h - 1, int(y * S)), min(w - 1, int(x * S))
-    g = g * (1 - k) + min(level[j, i], 5.5) * k
+    g += am * 22 * np.exp(-(dist([spline(p)]) / wd) ** 2) * (1 + .13*f2)
+for x, y, rx, ry, rise in HILLS:
+    r = ((X - x)/rx)**2 + ((Y - y)/ry)**2
+    g += rise * np.maximum(1 - r, 0)**2
+g += 3.5 * np.exp(-((dg - 25) / 21)**2)
+g *= ss(3, 36, dl)
+g *= ss(7, 35, dv)
+g += 2.3 * ss(34, 7, spiral) * ss(8, 27, dl) * ss(6, 28, dv)
+level = blur(g, 12)
+g += (level - g) * ss(23, 6, dr)
 for x, y, radius in WILD:
-    r = radius / SCALE
-    g = g + (level - g) * ss(r * 1.2, r * .8, np.hypot(X - x, Y - y)) * .85
-g = g * ss(60, 90, np.hypot(X - 600, Y - 470)) 
-g *= ss(RIM_START + 2, RIM_START + 16, rr)
-cone = 15 * np.clip(1.22 - vr / 62, 0, 1) 
-crater = ss(24, 15, vr) * 3
-g = np.where(vr < 80, np.maximum(g, cone - crater), g)
+    g += (level - g) * ss(radius * 1.2 / SCALE, radius * .7 / SCALE, np.hypot(X - x, Y - y)) * .8
+g = np.maximum(g, 21 * ss(78, 18, vr) - ss(20, 10, vr) * 4)
+for x, y, clear, kind, _ in POIS:
+    if kind in ('gate', 'volcano'): continue
+    pad = max(clear * .58, 12 if kind == 'guard' else 9)
+    k = ss(pad + 16, pad, np.hypot(X - x, Y - y))
+    g += (g[int(y*S), int(x*S)] - g) * k
+g *= ss(32, 75, np.hypot(X - ORIGIN[0], Y - ORIGIN[1]))
+g *= ss(RIM_START + 2, RIM_START + 18, rr)
 g = np.maximum(g, 0) * ss(-1, 9, dl) + ss(9, 0, dl) * -.55
-carve = ss(13, 1.5, dv) * (rr > RIM_START + 1)
-g = g * (1 - carve) - 1.1 * carve
 near_pool = ss(5, 0, nd.distance_transform_edt(~pool) / S)
 g = g * (1 - near_pool) - .95 * near_pool
 gk = ss(15, 3, dg) * land
@@ -141,10 +158,13 @@ g = g * (1 - gk) - .3 * gk
 near_lava = ss(4, 0, nd.distance_transform_edt(~lava) / S) * (vr > 26)
 g = g - .35 * near_lava
 
-shelf = np.minimum(dsea, dist(SHALLOWS) * 1.1)
-shelf = np.where(bay, np.minimum(shelf, 40 * ss(1040, 1120, X + 34 * f1 + 16 * f2)), shelf)
-floor = -1.15 - 3.5 * ss(17, 30, shelf)
+floor = -1.15 - 3.5 * ss(3, 14, dsea)
 g = np.where(land, g, np.maximum(-.55 - .6 * ss(0, 6, dsea), -1.15) + (floor + 1.15))
+
+# Raised stone paths link the offshore islands above sea level.
+causeway = dist(CAUSEWAYS)
+g = np.maximum(g, -4.65 + 5.1 * ss(7, 3.7, causeway))
+g[face] = -2.8
 
 rim = RIM_START - (RIM_START - RIM_END) * turn
 climb = LEDGE_START + (SUMMIT_HEIGHT - LEDGE_START) * np.clip((turn - .06) / .86, 0, 1)
@@ -158,7 +178,10 @@ in_ramp = (np.abs(X - GATE_X) * SCALE < 5.4) & (ramp_z > RIM_START - 19) & (ramp
 g = np.where(in_ramp, ramp, g)
 edge_distance = np.minimum(np.minimum(X, W - X), np.minimum(Y, H - Y))
 g = np.minimum(g, 8 * ss(10, 24, edge_distance) - 4.6 + 40 * (edge_distance > 24))
+# The routes along the two banks meet the bridges on dry ground.
+g = np.maximum(g, -4.65 + 5.05 * ss(9, 4, dr) * (rr > RIM_START + 4) * ss(19, 6, dl))
 height = nd.gaussian_filter(g.astype(np.float32), 1.1 * S)
+del g, level, near_pool, near_lava, gk, floor, ledge, wall, climb, ramp, ramp_z, edge_distance, k, r, swamp_poi, lava_d
 
 C = {'plain': ('86c26b', '9ccf76'), 'lake': ('8fd0a0', 'a5dbab'), 'fire': ('5a4d68', '6d5c74'), 'desert': ('e9c483', 'f2d597'), 'wind': ('7fd3a0', '9be0ad'),
      'swamp': ('5f8b6b', '6f9a72'), 'earth': ('7c8f45', '94994e'), 'coral': ('f3d9b0', 'a8dba0'), 'mount': ('8d86a6', 'a69fba'), 'pen': ('6fae7e', '87bd84')}
@@ -186,7 +209,7 @@ hot = ss(150, 70, np.hypot(X - VOLCANO[0] - 20, Y - VOLCANO[1] - 20) + 40 * f1) 
 paint(crack & ~hot, '43385a', .8)
 glow = crack & hot
 paint(glow, 'ff8240', .95)
-paint((height > 10) & ~R['fire'] & ~R['wind'] & (rr > RIM_START + 3) & (f2 > -.35), 'f4f0fa', .85)
+paint((height > 13) & R['mount'] & (rr > RIM_START + 3) & (f2 > -.35), 'f4f0fa', .85)
 shell = rr < rim + 2
 stripe = ((turn * 34 + rr * .12) % 2 < 1)
 paint(shell & stripe, 'f2dfc4')
@@ -204,7 +227,8 @@ paint(beach & ~R['fire'], 'f6e2b4', .9)
 paint(beach & R['fire'], '4a3f5c', .9)
 paint(~land, 'e6d3a4')
 paint(~land & (dsea > 14), 'b9c9a8')
-paint(river | (dv < 3), 'd8c79a', .9)
+paint(causeway < 6, 'b69e81')
+paint(causeway < 4, 'e8d8b3')
 paint(pool, '4a6b5c')
 paint((dg < 11) & land, '8a5a48')
 paint((dg < 5) & land, '6b4540')
@@ -215,12 +239,19 @@ paint(lava, 'ff6b3d')
 inner = nd.distance_transform_edt(lava) / S
 paint(inner > 1.7, 'ffb347')
 paint(inner > 5, 'ffe07a')
-bridge_wet = river | (dg < 9)
+bridge_wet = inlet | (dg < 9)
 road = (dr < 4.8 + .6 * f2) & ~bridge_wet & (~on_shell | in_ramp) & land & ~summit
 edge = (dr < 6.2 + .6 * f2) & ~road & ~bridge_wet & (~on_shell | in_ramp) & land & ~summit
 paint(edge, '9a7a5c', .75)
 paint(road, 'f3deaa')
 paint(road & (f3 > .45), 'dcbf85', .8)
+# Dark stone inlay makes the long spiral legible from the map and on foot.
+path = road & (spiral < 7.7)
+paint(path, 'ab906c')
+paint(path & (spiral < 6.6), '57495b')
+paint(path & (spiral < 5.6), '726578')
+paint(path & (spiral < 5.6) & (f3 > .24), '817589')
+paint(face, '25334c')
 paint(np.hypot(X - 600, Y - 470) < 23 + 2 * f2, 'f3deaa')
 emission = nd.gaussian_filter((lava | glow).astype(np.float32), .6) * 255
 
@@ -231,7 +262,7 @@ def ground(x, y): return float(height[min(h - 1, max(0, int(y * S))), min(w - 1,
 
 
 bridges = []
-wet_lines = river_lines + [gorge_line]
+wet_lines = inlet_lines + [gorge_line]
 for q in roads:
     seg = np.concatenate([np.linspace(q[i], q[i + 1], 6, endpoint=False) for i in range(len(q) - 1)])
     for n, line in enumerate(wet_lines):
@@ -240,11 +271,11 @@ for q in roads:
         if dd[i] > 2 or i < 4 or i > len(seg) - 5: continue
         along = seg[min(len(seg) - 1, i + 6)] - seg[max(0, i - 6)]
         along = along / np.hypot(*along)
-        half = 17 if n == len(wet_lines) - 1 else 13
+        half = 17 if n == len(wet_lines) - 1 else 36
         a, b = seg[i] - along * half, seg[i] + along * half
         (ax, az), (bx, bz) = world(*a), world(*b)
         if any(math.hypot((ax + bx) / 2 - (o[0] + o[3]) / 2, (az + bz) / 2 - (o[2] + o[5]) / 2) < 6 for o in bridges): continue
-        ay, by = max(ground(*a), -.15), max(ground(*b), -.15)
+        ay, by = max(ground(*a), .65), max(ground(*b), .65)
         bridges.append((ax, ay, az, bx, by, bz))
         length = 2 * half * SCALE
         t = ((X - seg[i][0]) * along[0] + (Y - seg[i][1]) * along[1]) * SCALE + length / 2
@@ -254,7 +285,7 @@ for q in roads:
         end = ss(6, 1.2, beyond) * (beyond > 0) * ss(5.5, 3, side)
         height = height * (1 - end) + deck * end
         under = (beyond <= 0) & (side < 3.2)
-        height = np.where(under, np.minimum(height, deck - .35), height)
+        height = np.where(under, deck - .25, height)
 
 GRADE = .36
 
@@ -275,16 +306,21 @@ def profile(q):
     return seg, level, fixed, run
 
 
+# Only samples near a road can be affected by grading. Reuse their nearest points.
+corridors = []
+for q in roads:
+    seg, _, fixed, _ = profile(q)
+    candidates = np.flatnonzero(dist([q]) < 16 + 4 / S)
+    away, near = cKDTree(seg).query(np.c_[X.ravel()[candidates], Y.ravel()[candidates]], workers=-1)
+    hit = (away < 16) & ~fixed[near]
+    corridors.append((candidates[hit], near[hit], ss(16, 6, away[hit])))
 for _ in range(3):
-    for q in roads:
-        seg, level, fixed, run = profile(q)
-        smooth = np.array([(level + GRADE * np.abs(run - r)).min() for r in run])
-        away, near = cKDTree(seg).query(np.c_[X.ravel(), Y.ravel()], distance_upper_bound=16, workers=-1)
-        hit = np.flatnonzero(np.isfinite(away))
-        k = ss(16, 6, away[hit]) * ~fixed[near[hit]]
-        flat = height.ravel().copy()
-        flat[hit] = flat[hit] * (1 - k) + np.minimum(flat[hit], smooth[near[hit]]) * k
-        height = flat.reshape(height.shape)
+    for q, (hit, near, k) in zip(roads, corridors):
+        _, level, _, run = profile(q)
+        smooth = np.minimum(np.minimum.accumulate(level - GRADE * run) + GRADE * run,
+                            np.minimum.accumulate((level + GRADE * run)[::-1])[::-1] - GRADE * run)
+        flat = height.ravel()
+        flat[hit] += (np.minimum(flat[hit], smooth[near]) - flat[hit]) * k
 for n, q in enumerate(roads):
     seg, level, fixed, run = profile(q)
     far = np.searchsorted(run, run + 2)
@@ -305,17 +341,20 @@ TREES = {'plain': [(0, 4.6, '4f9f5e', '7cc46f'), (0, 5.2, '5fae62', '97d47c'), (
          'pen': [(0, 5, '3c7d62', '62a87c'), (1, 5, '2f6b5a', '4f947a'), (0, 4.4, '8b6fc0', 'bda6e6')]}
 DENSITY = {'plain': .42, 'lake': .34, 'fire': .26, 'desert': .14, 'wind': .20, 'swamp': .55, 'earth': 1.0, 'coral': .4, 'mount': .6, 'pen': .75}
 cluster = fbm(75, 55, 2)
-free = land & (dl > 9) & (dv > 9) & ~pool & (dr > 13) & (rr > RIM_START + 5) & (vr > 66) & (dg > 20) & ~nd.binary_dilation(lava, iterations=int(8 * S))
+gh, gw = np.gradient(nd.zoom(height, .25, order=1), 4 * SCALE / S)
+free = up(np.hypot(gh, gw)) < .5
+free = free & land & (dl > 9) & (dv > 9) & ~pool & (dr > 13) & (rr > RIM_START + 5) & (vr > 66) & (dg > 20) & ~nd.binary_dilation(lava, iterations=int(8 * S))
 trees, cells = [], {}
 for x, y in rng.random((60000, 2)) * [W, H]:
     j, i = int(y * S), int(x * S)
     if not free[j, i]: continue
+    if 85 < x < 260 and 535 < y < 610: continue
     k = ids[region[j, i]]
     if cluster[j, i] < (1 - DENSITY[k]) * .75 - .42: continue
     if any((x - q[0]) ** 2 + (y - q[1]) ** 2 < q[2] ** 2 for q in POIS): continue
     if any((x - a) ** 2 + (y - b) ** 2 < (c / SCALE) ** 2 and rng.random() < .93 for a, b, c in WILD): continue
     if math.hypot(x - 600, y - 470) < 40: continue
-    gap = 10.5 if DENSITY[k] > .5 else 12
+    gap = 8.6 if DENSITY[k] > .5 else 10.5
     cx, cy = int(x / 14), int(y / 14)
     if any((x - a) ** 2 + (y - b) ** 2 < gap * gap for u in (-1, 0, 1) for v in (-1, 0, 1) for a, b in cells.get((cx + u, cy + v), [])): continue
     cells.setdefault((cx, cy), []).append((x, y))
@@ -330,7 +369,7 @@ near = [np.round(a).astype(int) for a in at]
 grid_region = region[near[0], near[1]]
 surface = np.zeros((h, w), np.uint8)
 surface[(dr < 7) | (np.hypot(X - 600, Y - 470) < 26)] = 1
-surface[(height < -.35) | river | pool | (dg < 12)] = 2
+surface[(height < -.35) | inlet | pool | (dg < 12)] = 2
 surface[lava | rim_lava] = 3
 surface[shell | summit] = 4
 grid_surface = surface[near[0], near[1]]
@@ -342,7 +381,11 @@ rgba = np.dstack([img[::-1].clip(0, 255), emission[::-1]]).astype(np.uint8)
 if S >= 2.5:
     Image.fromarray(rgba[::-1], 'RGBA').save(OUT + '/Materials/WorldGround.png', optimize=False)
     depth = np.clip((-.6 - height) / 4, 0, 1) * 255
-    Image.fromarray(np.dstack([depth, soft['swamp'] * 255, np.zeros_like(depth)]).astype(np.uint8)).resize((1200, 900), Image.BILINEAR).save(OUT + '/Materials/WorldDepth.png')
+    depth[face] = 255
+    sy, sx = np.gradient(height, SCALE / S)
+    shade = np.clip(128 - (sy + sx) * 70, 0, 255)
+    swamp_water = soft['swamp'] * pool
+    Image.fromarray(np.dstack([depth, swamp_water * 255, shade]).astype(np.uint8)).resize((1200, 900), Image.BILINEAR).save(OUT + '/Materials/WorldDepth.png')
 
 
 def text(s):
@@ -363,11 +406,11 @@ with open(OUT + '/Resources/WorldMap.bytes', 'wb') as f:
     for x, y, _, kind, name in POIS: f.write(text(kind) + text(name) + struct.pack('<ff', *world(x, y)))
     f.write(struct.pack('<i', len(trees)))
     for x, y, kind, size, a, b in trees:
-        f.write(struct.pack('<ffBf', *world(x, y), kind, size * SCALE * float(rng.uniform(.85, 1.2))) + bytes.fromhex(a + b))
+        f.write(struct.pack('<ffBf', *world(x, y), kind, size * .42 * float(rng.uniform(.85, 1.2))) + bytes.fromhex(a + b))
 
 gh, gw = np.gradient(grid_h, CELL * SCALE)
 slope = np.degrees(np.arctan(np.hypot(gh, gw)))
-stand = (grid_h > -1.6) & (slope < 42)
+stand = (grid_h > -.6) & (slope < 42)
 labels, _ = nd.label(stand)
 row, col = int(round(ORIGIN[1] / CELL)), int(round(ORIGIN[0] / CELL))
 home = labels[row, col]
@@ -375,12 +418,15 @@ print('grid', nx, nz, 'trees', len(trees), 'bridges', len(bridges), 'height', he
 for x, y, _, kind, name in POIS:
     r0, c0 = int(round(y / CELL)), int(round(x / CELL))
     if home not in labels[r0 - 2:r0 + 3, c0 - 2:c0 + 3]: print('못 감:', name, round(ground(x, y), 1))
+for x, y, *_ in HILLS:
+    r0, c0 = int(round(y / CELL)), int(round(x / CELL))
+    if home not in labels[r0 - 2:r0 + 3, c0 - 2:c0 + 3]: print('언덕에 못 올라감:', x, y)
 for x, y, r in WILD:
     m = np.hypot(gx - x, gy - y) * SCALE < r
     print('서식지', x, y, '설 수 있는 비율', round(float((labels[m] == home).mean()), 2), '평균 경사', round(float(slope[m].mean()), 1))
 print('정상 연결', labels[int(my / CELL), int(mx / CELL)] == home)
 gate_closed = stand.copy()
-gate_closed[(np.abs(gx - GATE_X) * SCALE < 7) & (np.abs((gy - my) * SCALE - RIM_START) < 3)] = False
+gate_closed[(np.abs(gx - GATE_X) * SCALE < 6.25) & (np.abs(gy - POIS[0][1]) * SCALE < 1)] = False
 closed, _ = nd.label(gate_closed)
 print('관문을 닫으면 정상 연결', closed[int(my / CELL), int(mx / CELL)] == closed[row, col])
 if len(sys.argv) > 1:
@@ -388,10 +434,11 @@ if len(sys.argv) > 1:
     shade = np.clip(1 + (-gy2 - gx2) * .35, .55, 1.3)[..., None]
     out = img * shade
     wet = height < -.6
-    out[wet] = out[wet] * .35 + rgb('4fa9cd') * .65
+    out[wet] = rgb('87d6cc') + (rgb('367ca8') - rgb('87d6cc')) * ss(-.6, -4.6, height[wet, None])
+    out[face] = rgb('25486a')
     im = Image.fromarray(out.clip(0, 255).astype(np.uint8))
     d = ImageDraw.Draw(im)
     for x, y, kind, size, a, b in trees: d.ellipse([(x - size) * S, (y - size) * S, (x + size) * S, (y + size) * S], fill='#' + a)
     for ax, _, az, bx, _, bz in bridges: d.line([((ax / SCALE + 600) * S, (470 - az / SCALE) * S), ((bx / SCALE + 600) * S, (470 - bz / SCALE) * S)], fill='#7d4f35', width=int(8 * S))
-    for x, y, r in WILD: d.ellipse([(x - r / SCALE) * S, (y - r / SCALE) * S, (x + r / SCALE) * S, (y + r / SCALE) * S], outline='red', width=2)
+
     im.resize((1400, 1050)).save(sys.argv[1])
