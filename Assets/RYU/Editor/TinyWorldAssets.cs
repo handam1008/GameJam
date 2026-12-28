@@ -1,0 +1,188 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace TinyWorld
+{
+    /// 에셋을 만들거나 불러온다. Overwrite가 켜지면 같은 파일(GUID)을 유지한 채 내용만 새로 쓴다.
+    static class TinyWorldAssets
+    {
+        public const string Root = "Assets/RYU";
+        static bool overwrite;
+        static readonly HashSet<string> written = new HashSet<string>();
+        public static bool Overwrite { set { overwrite = value; written.Clear(); } }
+
+        // 한 번의 빌드에서 같은 에셋은 한 번만 덮어쓴다. 다시 저장하면 이미 씬에 놓은 것의 위치가 풀린다.
+        static bool Keep(string path, Object existing) => existing != null && !(overwrite && written.Add(path));
+
+        static T Save<T>(string path, Func<T> create) where T : Object
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (Keep(path, existing)) return existing;
+            written.Add(path);
+            var asset = create();
+            asset.name = Path.GetFileNameWithoutExtension(path);
+            if (existing == null)
+            {
+                AssetDatabase.CreateAsset(asset, path);
+                return asset;
+            }
+            EditorUtility.CopySerialized(asset, existing);
+            EditorUtility.SetDirty(existing);
+            Object.DestroyImmediate(asset);
+            return existing;
+        }
+
+        public static Mesh Mesh(string name) => Save($"{Root}/Meshes/{name}.asset", MeshFactory.All[name]);
+
+        public static Material Material(string name, string shader, Action<Material> setup) => Save($"{Root}/Materials/{name}.mat", () =>
+        {
+            var material = new Material(Shader.Find("TinyWorld/" + shader));
+            setup(material);
+            return material;
+        });
+
+        public static Material Toon(string name, Color color, Color? top = null, float topAmount = 0.75f, float emission = 0f, float sway = 0f, bool outline = true, Vector2? topRange = null) => Material(name, "Toon", m =>
+        {
+            m.SetColor("_BaseColor", color);
+            m.SetColor("_ShadowTint", Color.Lerp(Palette.Shadow, Color.white, 0.2f));
+            m.SetColor("_OutlineColor", Palette.Outline);
+            if (top != null)
+            {
+                m.SetColor("_TopColor", top.Value.Alpha(topAmount));
+                m.SetVector("_TopRange", topRange ?? new Vector2(-0.1f, 0.42f));
+            }
+            m.SetColor("_EmissionColor", color.Bright(emission).Alpha(1f));
+            m.SetFloat("_Sway", sway);
+            // 풀은 법선이 모두 위를 봐서 테두리 빛을 켜면 전부 하얘진다.
+            if (sway > 0f) m.SetFloat("_Rim", 0f);
+            m.SetShaderPassEnabled("SRPDefaultUnlit", outline);
+        });
+
+        public static Material Glow(string name, int shape, float intensity = 1.3f, Color? color = null, float opacity = 1f, bool additive = false) => Material(name, "Glow", m =>
+        {
+            m.SetColor("_Color", (color ?? Color.white).Bright(intensity).Alpha(opacity));
+            m.SetFloat("_Shape", shape);
+            m.SetFloat("_DstBlend", (float)(additive ? UnityEngine.Rendering.BlendMode.One : UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha));
+        });
+
+        public static GameObject Prefab(string path, Action<Transform> build)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (Keep(path, existing)) return existing;
+            written.Add(path);
+            var go = new GameObject(Path.GetFileNameWithoutExtension(path));
+            build(go.transform);
+            var prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
+            Object.DestroyImmediate(go);
+            return prefab;
+        }
+
+        public static T Data<T>(string name, Action<T> setup) where T : ScriptableObject
+        {
+            string path = $"{Root}/Data/{name}.asset";
+            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (asset != null) return asset;
+            asset = ScriptableObject.CreateInstance<T>();
+            setup(asset);
+            AssetDatabase.CreateAsset(asset, path);
+            return asset;
+        }
+
+        public static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
+
+        public static Transform Group(string name, Transform parent = null, Vector3 position = default, Vector3 euler = default)
+        {
+            var t = new GameObject(name).transform;
+            t.SetParent(parent, false);
+            t.localPosition = position;
+            t.localRotation = Quaternion.Euler(euler);
+            return t;
+        }
+
+        public static Transform Part(string mesh, Transform parent, Vector3 position, Vector3 scale, Material material, Vector3 euler = default)
+        {
+            var t = Group(mesh, parent, position, euler);
+            t.localScale = scale;
+            t.gameObject.AddComponent<MeshFilter>().sharedMesh = Mesh(mesh);
+            t.gameObject.AddComponent<MeshRenderer>().sharedMaterial = material;
+            return t;
+        }
+
+        public static Transform Part(string mesh, Transform parent, Vector3 position, float scale, Material material, Vector3 euler = default) =>
+            Part(mesh, parent, position, Vector3.one * scale, material, euler);
+
+        /// 빛나는 평면 (고리, 마법진, 빛무리)
+        public static Transform Decal(Transform parent, Vector3 position, float size, Material material)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.name = material.name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = position;
+            go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            go.transform.localScale = Vector3.one * size;
+            var renderer = go.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return go.transform;
+        }
+
+        public static Wobble Wobble(Transform t, float speed, Vector3 rotate = default, Vector3 move = default, Vector3 scale = default, Vector3 spin = default, float phase = 0f)
+        {
+            var w = t.gameObject.AddComponent<Wobble>();
+            w.speed = speed; w.rotate = rotate; w.move = move; w.scale = scale; w.spin = spin; w.phase = phase;
+            return w;
+        }
+
+        public static void Lamp(Transform parent, Vector3 position, Color color, float range, float intensity)
+        {
+            var light = Group("Lamp", parent, position).gameObject.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = color;
+            light.range = range;
+            light.intensity = intensity;
+        }
+
+        public static void Box(Transform parent, Vector3 position, Vector3 size, float yaw = 0f) =>
+            Group("Collider", parent, position, V(0f, yaw, 0f)).gameObject.AddComponent<BoxCollider>().size = size;
+
+        /// 공중에 떠다니는 입자
+        public static void Ambient(Transform parent, Vector3 position, Vector3 area, Color color, float rate, float size, Vector3 velocity, Material material, float life = 6f)
+        {
+            var ps = Group("Ambient", parent, position).gameObject.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(life * 0.6f, life);
+            main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(size * 0.5f, size);
+            main.startColor = color;
+            main.maxParticles = 400;
+            main.prewarm = true;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var emission = ps.emission;
+            emission.rateOverTime = rate;
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = area;
+            var over = ps.velocityOverLifetime;
+            over.enabled = true;
+            over.space = ParticleSystemSimulationSpace.World;
+            over.x = velocity.x; over.y = velocity.y; over.z = velocity.z;
+            var noise = ps.noise;
+            noise.enabled = true;
+            noise.strength = 0.5f;
+            noise.frequency = 0.35f;
+            var fade = ps.colorOverLifetime;
+            fade.enabled = true;
+            var gradient = new Gradient();
+            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f) }, new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.25f), new GradientAlphaKey(1f, 0.7f), new GradientAlphaKey(0f, 1f) });
+            fade.color = gradient;
+            var renderer = ps.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+    }
+}
