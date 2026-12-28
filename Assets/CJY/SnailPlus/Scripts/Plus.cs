@@ -20,6 +20,9 @@ namespace SnailPlus
         /// 열려 있는 동안 Tab과 Esc를 대신 받는 화면
         public static System.Action Modal;
 
+        /// 기존 게임이 이번 프레임을 계산하기 전에 할 일
+        public static System.Action Early;
+
         public CreatureInstance RecallAsked { get; private set; }
 
         GameManager game;
@@ -29,6 +32,7 @@ namespace SnailPlus
             Config = config;
             Book = null;
             Modal = null;
+            Early = null;
             game = FindAnyObjectByType<GameManager>();
             game.database = Instantiate(game.database);
             game.database.species = game.database.species.Select(Renamed).ToArray();
@@ -101,6 +105,7 @@ namespace SnailPlus
         void Update()
         {
             RecallAsked = null;
+            Early?.Invoke();
             var keyboard = Keyboard.current;
             if (keyboard == null) return;
             if (Modal != null && (keyboard.tabKey.wasPressedThisFrame || keyboard.escapeKey.wasPressedThisFrame))

@@ -10,11 +10,13 @@ float4 _TWPlayerPos;
 float _TWCloud;
 half4 _TWAmbientSky, _TWAmbientEquator, _TWAmbientGround, _TWShadowTint;
 
+// Integer hash: float rounding must not change a cell's value, or the noise tears at cell borders.
 float TinyHash(float2 p)
 {
-    p = frac(p * float2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return frac(p.x * p.y);
+    uint2 q = asuint(int2(round(p))) * uint2(1597334673u, 3812015801u);
+    uint n = (q.x ^ q.y) * 1597334673u;
+    n ^= n >> 16;
+    return float((n * 2246822519u) >> 8) / 16777216.0;
 }
 
 float TinyNoise(float2 p)

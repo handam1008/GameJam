@@ -43,6 +43,12 @@ namespace SnailPlus
         [Header("놀아 주기 공")]
         public Material ballMaterial;
 
+        [Header("돌보기 배경")]
+        public Material careBackdrop;
+
+        [Header("돌보기 대사")]
+        public SnailLines lines;
+
         public SpeciesRule EntryOf(SpeciesData data) => Array.Find(species, s => s.species == data.name);
         public Rarity RarityOf(SpeciesData data) => EntryOf(data)?.rarity ?? Rarity.Normal;
 

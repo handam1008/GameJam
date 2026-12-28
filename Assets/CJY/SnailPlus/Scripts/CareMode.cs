@@ -9,7 +9,7 @@ using UnityEngine.UI;
 
 namespace SnailPlus
 {
-    /// 돌보기: 달팽이 한 마리를 앞에 두고 쓰다듬고, 먹이고, 씻기고, 놀아 준다.
+    /// 돌보기: 달팽이 한 마리를 빈 유리 상자에 따로 두고 쓰다듬고, 먹이고, 씻기고, 놀아 준다.
     public class CareMode
     {
         enum Act { None, Pet, Eat, Wash, Play, Refuse }
@@ -24,9 +24,12 @@ namespace SnailPlus
         const float WantSeconds = 9f, PlayRest = 5f;
         const float Full = 95f, Low = 50f;
         const float PotentialGift = 0.03f;
+        const float SunSide = 25f, FadeSeconds = 0.35f;
 
         readonly GameManager game;
         readonly TankCamera camera;
+        CareStage stage;
+        readonly Image fade;
         readonly Action left;
         readonly RectTransform root, bubble;
         readonly CanvasGroup bubbleGroup;
@@ -39,7 +42,11 @@ namespace SnailPlus
 
         CreatureInstance snail;
         SnailRecord record;
-        Vector3 anchor, stand;
+        Vector3 home;
+        Quaternion homeTurn, facing;
+        bool away;
+        float top, chat;
+        string chatter;
         float yaw, time, actTime, actLength, petted, petHold, wantLeft, playLeft, sayLeft, splash;
         string said;
         Act act;
@@ -92,6 +99,11 @@ namespace SnailPlus
             hand = PlusUi.Picture("Hand", root, Vector2.zero, Vector2.zero, Vector2.one * 58f, config.hand, Palette.Cream);
             hand.rectTransform.pivot = Vector2.one * 0.5f;
             root.gameObject.SetActive(false);
+            fade = PlusUi.Screen("CareFade", panel.parent).gameObject.AddComponent<Image>();
+            fade.transform.SetSiblingIndex(root.GetSiblingIndex() + 1);
+            fade.raycastTarget = false;
+            fade.enabled = false;
+            Plus.Early += GoHome;
         }
 
         Gauge MakeGauge(string name, Sprite icon, int row)
@@ -122,11 +134,14 @@ namespace SnailPlus
             Open = true;
             snail = creature;
             record = Plus.Book.Of(creature);
-            stand = Body.localPosition;
-            anchor = OpenSpot();
-            Body.localPosition = anchor;
-            yaw = OpenYaw();
-            Body.localPosition = stand;
+            yaw = game.atmosphere.sun.transform.eulerAngles.y - game.tank.transform.eulerAngles.y - SunSide;
+            facing = Quaternion.Euler(0f, yaw + 180f - 28f, 0f);
+            stage = stage ?? new CareStage(game.tank);
+            top = Body.GetComponentsInChildren<Renderer>().Max(r => r.bounds.max.y) - Body.position.y;
+            stage.Show(Height, yaw);
+            BrightLight();
+            GoStage();
+            Cover();
             act = Act.None;
             petted = petHold = splash = playLeft = time = 0f;
             food.shown = record.food;
@@ -135,7 +150,8 @@ namespace SnailPlus
             root.gameObject.SetActive(true);
             want = Want.None;
             wantLeft = 2.5f;
-            Say(record.food < 35f ? "배고파…" : "안녕!");
+            if (record.food < 35f) { Say("배고파…"); chat = Plus.Config.lines.restSeconds; }
+            else Chat();
             Sfx.Play(Sound.Page, 0.5f, 0f, 1.4f);
         }
 
@@ -149,79 +165,62 @@ namespace SnailPlus
             root.gameObject.SetActive(false);
             Cursor.visible = true;
             Plus.Book.Touch();
-            if (game.VivariumOpen) ShowOthers(true);
+            GoHome();
+            stage.Hide();
+            if (game.VivariumOpen) { game.tank.Mood.Light(); Cover(); }
             left();
+            camera.Skip();
         }
 
-        /// 다른 달팽이가 앞을 가리지 않게 잠시 비켜 둔다.
-        void ShowOthers(bool show)
+        /// 게임이 달팽이를 움직이는 동안은 비바리움에, 화면에 그릴 때만 유리 상자에 둔다.
+        void GoStage()
         {
-            foreach (var other in Home.Residents)
-            {
-                var view = other == snail ? null : game.tank.ViewOf(other);
-                if (view != null) view.gameObject.SetActive(show);
-            }
+            home = Body.localPosition;
+            homeTurn = Body.localRotation;
+            Body.localPosition = CareStage.Spot;
+            away = true;
         }
 
-        float Reach => 0.7f + Height * 3.3f;
-        Vector3 Eye(float angle) => Center + Quaternion.Euler(18f, angle, 0f) * Vector3.back * Reach;
+        void GoHome()
+        {
+            if (!away) return;
+            away = false;
+            if (Body == null) return;
+            Body.localPosition = home;
+            Body.localRotation = homeTurn;
+        }
+
+        /// 비바리움 조명이 달밤이어도 낮처럼 밝게 비춘다.
+        void BrightLight() => game.atmosphere.Relight(Palette.Sun, 1.2f, new Color(0.2f, 0.27f, 0.36f), new Color(0.19f, 0.18f, 0.24f), new Color(0.2f, 0.14f, 0.12f));
+
+        void Cover()
+        {
+            camera.Skip();
+            fade.color = Palette.Cream;
+            fade.enabled = true;
+        }
+
+        void Uncover()
+        {
+            if (!fade.enabled) return;
+            float alpha = fade.color.a - Time.unscaledDeltaTime / FadeSeconds;
+            fade.color = Palette.Cream.Alpha(alpha);
+            fade.enabled = alpha > 0f;
+        }
+
+        Vector3 Eye => Center + Quaternion.Euler(9f, yaw, 0f) * Vector3.back * (Height * 4.6f);
         Vector3 Center => Body.localPosition + Vector3.up * (Height * 0.5f);
-
-        /// 물에 잠기거나 풀에 파묻히지 않는 가까운 자리를 고른다.
-        Vector3 OpenSpot()
-        {
-            var sim = game.tank.Sim;
-            float edge = game.tank.Inner - 0.4f, step = edge / 8f;
-            var spots = Enumerable.Range(0, 17 * 17).Select(i => new Vector3((i % 17 - 8) * step, 0f, (i / 17 - 8) * step)).Append(stand);
-            var best = spots.OrderBy(p => Crowded(p) + Flat(p - stand) * 0.12f).First();
-            best.y = sim.Surface(best.x, best.z);
-            return best;
-        }
-
-        float Crowded(Vector3 p)
-        {
-            var sim = game.tank.Sim;
-            float score = snail.species.swims ? 0f : Mathf.Min(1f, sim.WaterDepth(p.x, p.z) * 8f) * 2f;
-            score += sim.grass[sim.Index(p.x, p.z)];
-            foreach (var prop in Home.Props) score += Mathf.Max(0f, 1.4f - Flat(p - game.tank.ViewOf(prop).localPosition)) * 1.5f;
-            return score;
-        }
-
-        /// 나무나 언덕, 벽에 가리지 않는 방향을 고른다.
-        float OpenYaw()
-        {
-            float now = camera.Camera.transform.eulerAngles.y;
-            return Enumerable.Range(0, 24).Select(i => now + i * 15f).OrderBy(angle => Hidden(angle) + Mathf.Abs(Mathf.DeltaAngle(now, angle)) * 0.002f).First();
-        }
-
-        float Hidden(float angle)
-        {
-            Vector3 from = Center, eye = Eye(angle);
-            float score = Mathf.Max(0f, Mathf.Max(Mathf.Abs(eye.x), Mathf.Abs(eye.z)) - game.tank.Inner) * 0.3f;
-            for (float t = 0.2f; t <= 1f; t += 0.1f)
-            {
-                var p = Vector3.Lerp(from, eye, t);
-                if (Mathf.Abs(p.x) < game.tank.Half && Mathf.Abs(p.z) < game.tank.Half && game.tank.Sim.Surface(p.x, p.z) > p.y - 0.05f) score += 1f;
-                if (Mathf.Abs(p.x) < game.tank.Half && Mathf.Abs(p.z) < game.tank.Half) score += game.tank.Sim.grass[game.tank.Sim.Index(p.x, p.z)] * t * 0.6f;
-                score += Home.Props.Count(prop => Flat(p - game.tank.ViewOf(prop).localPosition) < (prop.data.tree ? 0.7f : 0.35f) * prop.Size) * 1.5f;
-            }
-            return score;
-        }
-
-        static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
 
         public void Tick()
         {
+            Uncover();
             if (!Open) return;
             if (Body == null) { Exit(); return; }
-            ShowOthers(false);
+            if (!away) GoStage();
             float dt = Time.deltaTime;
             time += dt;
             playLeft = Mathf.Max(0f, playLeft - dt);
-            var at = Body.localPosition;
-            stand = Vector3.Lerp(stand, anchor, 1f - Mathf.Exp(-6f * dt));
-            Body.localPosition = new Vector3(stand.x, at.y, stand.z);
-            camera.Drive(Eye(yaw), Center + Vector3.up * (Height * 0.12f));
+            camera.Drive(Eye, Center + Vector3.up * (Height * 0.12f));
             TouchSnail();
             Perform(dt);
             Wish(dt);
@@ -442,7 +441,8 @@ namespace SnailPlus
                 if (actTime >= actLength) Finish();
             }
 
-            body.localRotation = Quaternion.Slerp(body.localRotation, Quaternion.Euler(0f, turn, 0f), 1f - Mathf.Exp(-12f * dt));
+            facing = Quaternion.Slerp(facing, Quaternion.Euler(0f, turn, 0f), 1f - Mathf.Exp(-12f * dt));
+            body.localRotation = facing;
             if (snail.Fainted) return;
             model.localPosition += Vector3.up * (hop * Height / scale);
             model.localRotation *= Quaternion.Euler(nod, 0f, roll);
@@ -454,15 +454,24 @@ namespace SnailPlus
         void Wish(float dt)
         {
             sayLeft -= dt;
+            if (act == Act.None && sayLeft <= 0f && (chat -= dt) <= 0f) Chat();
             if (want != Want.None || act != Act.None || (wantLeft -= dt) > 0f) return;
             want = record.food < Low ? Want.Food : record.clean < Low ? Want.Wash : record.mood < Low ? Want.Play
                 : UnityEngine.Random.value < 0.6f ? Want.Pet : playLeft <= 0f ? Want.Play : Want.Pet;
         }
 
-        void Say(string line)
+        /// 아기나 성체에 맞는 말을 아무거나 하나 한다.
+        void Chat()
+        {
+            chatter = Plus.Config.lines.Pick(snail, chatter);
+            if (chatter != "") Say(chatter, 3f);
+            chat = Plus.Config.lines.restSeconds;
+        }
+
+        void Say(string line, float seconds = 2f)
         {
             said = line;
-            sayLeft = 2f;
+            sayLeft = seconds;
         }
 
         static string Ask(Want want)
@@ -507,7 +516,7 @@ namespace SnailPlus
                 bubble.sizeDelta = new Vector2(bubbleText.preferredWidth + 56f, 74f);
             }
             bubbleGroup.alpha = Mathf.MoveTowards(bubbleGroup.alpha, speaking ? 1f : 0f, 6f * dt);
-            if (PlusUi.Project(camera.Camera, root, World(Center + Vector3.up * (Height * 0.62f)), out var above))
+            if (PlusUi.Project(camera.Camera, root, World(Body.localPosition + Vector3.up * (top + Height * 0.08f)), out var above))
                 bubble.anchoredPosition = above + Vector2.up * (10f + Mathf.Sin(time * 3f) * 4f);
             FlyHearts(dt);
         }
