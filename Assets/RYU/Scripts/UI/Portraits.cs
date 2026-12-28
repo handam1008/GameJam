@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace TinyWorld
 {
-    /// 모델 프리팹을 찍어 UI용 초상화를 만든다. 모델을 바꾸면 초상화도 저절로 바뀐다.
     public static class Portraits
     {
         static readonly Dictionary<GameObject, RenderTexture> cache = new Dictionary<GameObject, RenderTexture>();

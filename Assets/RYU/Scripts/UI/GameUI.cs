@@ -1,11 +1,9 @@
 using System.Collections;
-using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace TinyWorld
 {
-    /// 하이어라키의 UI 캔버스에 값을 넣고 움직인다. 모양, 위치, 글꼴은 UI 오브젝트에서 직접 고친다.
     [DefaultExecutionOrder(-90)]
     public class GameUI : MonoBehaviour
     {
@@ -40,7 +38,6 @@ namespace TinyWorld
 
         [Header("알림")]
         public GameObject prompt;
-        public GameObject fieldHelp, roomHelp;
         public Text promptKey;
         public Text promptText;
         public CanvasGroup toastGroup;
@@ -62,31 +59,22 @@ namespace TinyWorld
         public RectTransform titleLogo;
         public Button startButton;
 
-        [Header("비바리움 메뉴")]
-        public RectTransform menu;
-        public JarTab[] jarTabs;
-        public Text menuEffect;
-        public CardView[] cards;
-        public Button[] breedButtons;
-        public Button enterButton;
-        public Button carryButton;
-        public Button closeButton;
+        [Header("비바리움")]
+        public VivariumPanel vivarium;
 
         [Header("엔딩")]
         public RectTransform ending;
         public Text endingCreatures;
         public Text endingProps;
         public Text endingBirths;
-        public Text endingJars;
+        public Text endingLevel;
         public Text endingTime;
         public Button restartButton;
 
-        Vivarium shownJar;
         Coroutine bannerRoutine, captureRoutine;
         Vector2 captureHome, endingHome, skillSize, crosshairSize;
         float toastLeft, hurtAmount;
 
-        // 편집할 때 무엇을 켜고 껐든 게임은 늘 타이틀에서 시작한다.
         void Awake()
         {
             Instance = this;
@@ -97,7 +85,7 @@ namespace TinyWorld
 
             title.gameObject.SetActive(true);
             hud.SetActive(false);
-            menu.gameObject.SetActive(false);
+            vivarium.gameObject.SetActive(false);
             ending.gameObject.SetActive(false);
             captureCard.gameObject.SetActive(false);
             bannerGroup.alpha = 0f;
@@ -105,12 +93,7 @@ namespace TinyWorld
 
             startButton.onClick.AddListener(() => GameManager.Instance.StartGame());
             restartButton.onClick.AddListener(() => GameManager.Instance.Restart());
-            enterButton.onClick.AddListener(() => GameManager.Instance.EnterVivarium(shownJar));
-            carryButton.onClick.AddListener(() => GameManager.Instance.Carry(shownJar));
-            closeButton.onClick.AddListener(() => GameManager.Instance.CloseMenu());
         }
-
-        // ── 갱신 ─────────────────────────────────────────
 
         void Update()
         {
@@ -131,17 +114,14 @@ namespace TinyWorld
             playerBar.fill.color = Color.Lerp(Palette.Danger, Palette.Heal, game.player.HpRatio * 1.6f - 0.3f);
             playerBar.Set(game.player.HpRatio, $"{Mathf.CeilToInt(game.player.Hp)} / {game.player.MaxHp:0}");
             UpdatePrompt(game.Prompt);
-            fieldHelp.SetActive(!game.InsideVivarium);
-            roomHelp.SetActive(game.InsideVivarium);
             UpdateAlly(game.Ally);
-            var jar = game.InsideVivarium ? game.room.Current : game.Carried;
-            jarName.text = $"{jar.Name}   {jar.Used}/{Vivarium.Capacity}";
-            for (int i = 0; i < slots.Length; i++) slots[i].Show(jar, i, game.Ally != null ? game.Ally.Instance : null);
+            var home = game.Vivarium;
+            jarName.text = $"비바리움 Lv.{home.Level + 1}   달팽이 {home.Creatures.Count}마리" + (home.Breeding != null ? $"   알 {Mathf.CeilToInt(home.BreedLeft)}초" : "");
+            for (int i = 0; i < slots.Length; i++) slots[i].Show(home.Quick[i], i, home.Out);
             UpdateEnemyBars(game);
             UpdateMarker(game);
         }
 
-        // 안내 문구는 "키  설명" 형식이다.
         void UpdatePrompt(string message)
         {
             prompt.SetActive(!string.IsNullOrEmpty(message));
@@ -178,7 +158,7 @@ namespace TinyWorld
                 shieldBar.Set(boss.ShieldRatio, $"{ElementChart.Name(boss.ShieldElement)} 보호막   {ElementChart.Name(ElementChart.CounterOf(boss.ShieldElement))} 달팽이로 파괴");
             }
 
-            var target = game.InsideVivarium || !game.CanControl ? null : game.player.AimedEnemy();
+            var target = !game.CanControl ? null : game.player.AimedEnemy();
             crosshair.color = target != null ? Palette.Danger : Palette.Cream;
             crosshair.rectTransform.sizeDelta = crosshairSize * (target != null ? 1.55f : 1f);
             bool show = target != null && !(target is Boss);
@@ -190,7 +170,6 @@ namespace TinyWorld
             targetTag.text = capturable ? "지금 우클릭으로 잡으세요!" : $"{ElementChart.Name(target.Element)} 속성   약점 {ElementChart.Name(ElementChart.CounterOf(target.Element))}";
         }
 
-        /// 목표 방향 표시. 화면 밖이면 가장자리에 붙는다.
         void UpdateMarker(GameManager game)
         {
             Vector3? point = game.CanControl ? game.ObjectivePoint : null;
@@ -206,8 +185,6 @@ namespace TinyWorld
             markerText.text = $"{Vector3.Distance(point.Value, game.player.transform.position):0}m";
         }
 
-        // ── 알림 ─────────────────────────────────────────
-
         public void HurtFlash() => hurtAmount = 1f;
 
         public void Toast(string message)
@@ -216,7 +193,6 @@ namespace TinyWorld
             toastLeft = 3.5f;
         }
 
-        /// 큰 사건: 수호자 처치, 관문, 보호막 파괴
         public void Banner(string heading, string subtitle)
         {
             if (bannerRoutine != null) StopCoroutine(bannerRoutine);
@@ -233,7 +209,6 @@ namespace TinyWorld
             yield return Ease.Tween(0.3f, t => bannerGroup.alpha = 1f - t);
         }
 
-        /// 포획 카드가 오른쪽에서 들어왔다 나간다.
         public void ShowCapture(CreatureInstance creature)
         {
             if (captureRoutine != null) StopCoroutine(captureRoutine);
@@ -283,70 +258,11 @@ namespace TinyWorld
             endingCreatures.text = game.CreaturesCaught.ToString();
             endingProps.text = game.PropsCaught.ToString();
             endingBirths.text = game.Births.ToString();
-            endingJars.text = game.Jars.Count.ToString();
+            endingLevel.text = $"Lv.{game.Vivarium.Level + 1}";
             endingTime.text = $"{(int)game.PlayTime / 60}:{(int)game.PlayTime % 60:00}";
             ending.gameObject.SetActive(true);
             Vector2 hidden = endingHome + Vector2.down * (ending.sizeDelta.y + 80f);
             StartCoroutine(Ease.Tween(0.6f, t => ending.anchoredPosition = Vector2.LerpUnclamped(hidden, endingHome, Ease.OutBack(t))));
-        }
-
-        // ── 비바리움 관리 ─────────────────────────────────
-
-        public void OpenMenu(Vivarium jar)
-        {
-            shownJar = jar;
-            menu.gameObject.SetActive(true);
-            RefreshMenu();
-            StartCoroutine(Ease.Tween(0.22f, t => menu.localScale = Vector3.one * Mathf.LerpUnclamped(0.85f, 1f, Ease.OutBack(t))));
-        }
-
-        public void CloseMenu() => menu.gameObject.SetActive(false);
-
-        public void RefreshMenu()
-        {
-            if (!menu.gameObject.activeSelf) return;
-            var game = GameManager.Instance;
-
-            for (int i = 0; i < jarTabs.Length; i++)
-            {
-                bool used = i < game.Jars.Count;
-                jarTabs[i].gameObject.SetActive(used);
-                if (!used) continue;
-                var jar = game.Jars[i];
-                jarTabs[i].Show(jar, jar == shownJar, jar == game.Carried);
-                jarTabs[i].button.onClick.RemoveAllListeners();
-                jarTabs[i].button.onClick.AddListener(() => { shownJar = jar; RefreshMenu(); });
-            }
-            menuEffect.text = shownJar.Theme == Element.None ? "환경물을 넣어 같은 속성 달팽이를 강화하세요" : $"{ElementChart.Name(shownJar.Theme)} 달팽이의 체력과 공격 +{Vivarium.ThemeBonus * 100f:0}%";
-
-            int cell = 0;
-            foreach (var c in shownJar.Creatures)
-            {
-                float bonus = (shownJar.BonusFor(c.species.element) - 1f) * 100f;
-                cards[cell++].Show(c.species.model, c.species.element, c.Label,
-                    $"공격 {shownJar.AttackOf(c):0}   체력 {shownJar.MaxHpOf(c) * c.hpRatio:0}/{shownJar.MaxHpOf(c):0}\n잠재력 {c.potential:0.00}   환경 +{bonus:0}%",
-                    shownJar, to => game.MoveCreature(c, shownJar, to), () => game.Release(c, shownJar));
-            }
-            foreach (var p in shownJar.Props)
-                cards[cell++].Show(p.model, p.element, p.displayName, $"{ElementChart.Name(p.element)} 달팽이\n체력과 공격 +{p.bonus * 100f:0}%",
-                    shownJar, to => game.MoveProp(p, shownJar, to), () => game.Release(p, shownJar));
-            if (shownJar.Breeding != null)
-                cards[cell++].Show(shownJar.Breeding.model, shownJar.Breeding.element, shownJar.Breeding.displayName + "의 알", "곧 태어납니다", shownJar, null, null);
-            while (cell < cards.Length) cards[cell++].ShowEmpty();
-
-            var breedable = shownJar.Creatures.Select(c => c.species).Distinct().Where(shownJar.CanBreed).ToList();
-            for (int i = 0; i < breedButtons.Length; i++)
-            {
-                breedButtons[i].gameObject.SetActive(i < breedable.Count);
-                if (i >= breedable.Count) continue;
-                var species = breedable[i];
-                breedButtons[i].GetComponentInChildren<Text>().text = $"번식  {species.displayName}";
-                breedButtons[i].onClick.RemoveAllListeners();
-                breedButtons[i].onClick.AddListener(() => { shownJar.StartBreeding(species); RefreshMenu(); });
-            }
-            enterButton.gameObject.SetActive(!game.InsideVivarium);
-            carryButton.gameObject.SetActive(!game.InsideVivarium);
-            carryButton.interactable = shownJar != game.Carried;
         }
     }
 }

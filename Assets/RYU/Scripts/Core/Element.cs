@@ -4,13 +4,11 @@ namespace TinyWorld
 {
     public enum Element { None, Fire, Water, Wind, Earth }
 
-    /// 상성: 물 > 불 > 바람 > 땅 > 물
     public static class ElementChart
     {
         public const float Strong = 2f;
         public const float Weak = 0.5f;
 
-        /// e를 이기는 속성
         public static Element CounterOf(Element e)
         {
             switch (e)

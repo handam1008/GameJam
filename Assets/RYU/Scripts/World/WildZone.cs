@@ -3,32 +3,31 @@ using UnityEngine;
 
 namespace TinyWorld
 {
-    /// 한 속성 지역. 생물과 환경물을 채우고, 잡아가면 시간이 지나 다시 채운다.
     public class WildZone : MonoBehaviour
     {
-        public Element element;
+        public SpeciesData[] species;
+        public PropData[] props;
         public float radius = 19f;
+        public float propRadius = 26f;
         public int creatureCount = 4;
-        public int propCount = 5;
         public float respawnSeconds = 20f;
+        public SpeciesData guardian;
         public Transform guardianPoint;
 
         void Start()
         {
-            // 같은 속성의 종을 번갈아 채워 모든 종이 나오게 한다.
-            var species = GameManager.Instance.database.AllSpeciesOf(element);
             for (int i = 0; i < creatureCount; i++) SpawnCreature(species[i % species.Length]);
-            for (int i = 0; i < propCount; i++) SpawnProp();
-            Creature.SpawnWild(GameManager.Instance.database.SpeciesOf(element), guardianPoint.position, true, null);
+            foreach (var prop in props)
+                for (int i = 0; i < prop.population; i++) SpawnProp(prop);
+            if (guardian != null) Creature.SpawnWild(guardian, guardianPoint.position, true, null);
         }
 
         void SpawnCreature(SpeciesData species) =>
-            Creature.SpawnWild(species, RandomPoint(), false,
+            Creature.SpawnWild(species, RandomPoint(radius), false,
                 (creature, captured) => StartCoroutine(After(respawnSeconds, () => SpawnCreature(species))));
 
-        void SpawnProp() =>
-            ShrinkableProp.Spawn(GameManager.Instance.database.PropOf(element), RandomPoint(),
-                () => StartCoroutine(After(respawnSeconds, SpawnProp)));
+        void SpawnProp(PropData prop) =>
+            ShrinkableProp.Spawn(prop, RandomPoint(propRadius), () => StartCoroutine(After(respawnSeconds, () => SpawnProp(prop))));
 
         static IEnumerator After(float seconds, System.Action action)
         {
@@ -36,10 +35,17 @@ namespace TinyWorld
             action();
         }
 
-        Vector3 RandomPoint()
+        Vector3 RandomPoint(float range)
         {
-            Vector2 offset = Random.insideUnitCircle * radius;
-            return transform.position + new Vector3(offset.x, 0.05f, offset.y);
+            for (int i = 0; i < 40; i++)
+            {
+                Vector2 offset = Random.insideUnitCircle * range;
+                float x = transform.position.x + offset.x, z = transform.position.z + offset.y;
+                var surface = WorldLayout.SurfaceAt(x, z);
+                if (surface == Surface.Road || surface == Surface.Lava || !WorldLayout.CanStand(x, z)) continue;
+                return WorldLayout.OnGround(new Vector2(x, z), 0.05f);
+            }
+            return transform.position + Vector3.up * 0.05f;
         }
     }
 }

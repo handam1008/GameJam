@@ -2,10 +2,9 @@ using UnityEngine;
 
 namespace TinyWorld
 {
-    /// 야생 생물, 함께 싸우는 생물, 비바리움 안에서 사는 생물이 모두 이 컴포넌트를 쓴다.
     public class Creature : Combatant, IShrinkable
     {
-        enum Mode { Wild, Ally, Resident }
+        enum Mode { Wild, Ally }
 
         public const float CaptureHpRatio = 0.35f;
         public const float SkillCooldown = 8f;
@@ -31,7 +30,7 @@ namespace TinyWorld
         float punch;
         float stepLeft;
         bool alerted;
-        System.Action<Creature, bool> onRemoved; // bool: 포획되었는지
+        System.Action<Creature, bool> onRemoved;
 
         static Creature Create(SpeciesData species, Vector3 position, float scale, string name)
         {
@@ -66,29 +65,16 @@ namespace TinyWorld
             return c;
         }
 
-        public static Creature SpawnAlly(CreatureInstance instance, Vivarium jar, Vector3 position)
+        public static Creature SpawnAlly(CreatureInstance instance, Vivarium vivarium, Vector3 position)
         {
             var c = Create(instance.species, position, 1f, "Ally " + instance.species.name);
             c.mode = Mode.Ally;
             c.Team = Team.Player;
             c.Instance = instance;
             c.Label = instance.Label;
-            c.MaxHp = jar.MaxHpOf(instance);
-            c.Hp = c.MaxHp * instance.hpRatio;
-            c.attack = jar.AttackOf(instance);
-            return c;
-        }
-
-        public static Creature SpawnResident(CreatureInstance instance, Vector3 center, Vector3 position, float radius)
-        {
-            var c = Create(instance.species, position, instance.generation > 0 ? 0.75f : 1f, "Resident " + instance.species.name);
-            c.mode = Mode.Resident;
-            c.Team = Team.Neutral;
-            c.Instance = instance;
-            c.Label = instance.Label;
-            c.home = center;
-            c.wanderRadius = radius;
-            c.MaxHp = c.Hp = 1f;
+            c.MaxHp = vivarium.MaxHpOf(instance);
+            c.Hp = c.MaxHp * instance.HpRatio;
+            c.attack = vivarium.AttackOf(instance);
             return c;
         }
 
@@ -97,17 +83,11 @@ namespace TinyWorld
             attackLeft -= Time.deltaTime;
             SkillLeft = Mathf.Max(0f, SkillLeft - Time.deltaTime);
             punch = Mathf.MoveTowards(punch, 0f, 4f * Time.deltaTime);
-            // 숨쉬기와 공격할 때의 찌그러짐
             float breathe = Mathf.Sin(Time.time * 2.6f + home.x) * 0.025f;
             model.localScale = new Vector3(1f + punch * 0.22f - breathe, 1f - punch * 0.16f + breathe, 1f + punch * 0.22f - breathe);
 
             if (IsDown) { UpdateFainted(); return; }
-            switch (mode)
-            {
-                case Mode.Wild: UpdateWild(); break;
-                case Mode.Ally: UpdateAlly(); break;
-                case Mode.Resident: Wander(1.2f); break;
-            }
+            if (mode == Mode.Wild) UpdateWild(); else UpdateAlly();
         }
 
         void UpdateFainted()
@@ -127,7 +107,6 @@ namespace TinyWorld
             if (target != null && (!target.Targetable || tooFar)) target = null;
             if (tooFar)
             {
-                // 쫓다가 너무 멀어지면 포기하고 회복하며 돌아간다.
                 Hp = MaxHp;
                 wanderPoint = home;
             }
@@ -177,7 +156,6 @@ namespace TinyWorld
             Projectile.Launch(this, Center + transform.forward * Radius, enemy.Center - Center, 14f, attack, Element, mode == Mode.Ally ? enemy : null);
         }
 
-        /// 플레이어가 지시하는 범위 기술 (R)
         public bool UseSkill()
         {
             if (mode != Mode.Ally || IsDown || SkillLeft > 0f || target == null || !target.Targetable) return false;
@@ -209,7 +187,6 @@ namespace TinyWorld
             to.y = 0f;
             Face(to);
             Move(to.normalized * speed);
-            // 달팽이처럼 늘었다 줄었다 하며 미끄러진다.
             float stretch = Mathf.Sin(Time.time * speed * 1.7f + home.z);
             model.localScale = Vector3.Scale(model.localScale, new Vector3(1f - stretch * 0.05f, 1f - stretch * 0.05f, 1f + stretch * 0.12f));
             model.localRotation = Quaternion.identity;
@@ -219,15 +196,15 @@ namespace TinyWorld
                 stepLeft = 0.3f;
                 Fx.Dust(transform.position, IsGuardian ? 5 : 1);
             }
-            // 막혀서 못 가는 배회 지점은 버린다.
             if (target == null && mode != Mode.Ally && Body.velocity.magnitude < speed * 0.2f) wanderPoint = transform.position;
         }
 
         public override void TakeDamage(float amount, Element element, Combatant source)
         {
+            if (mode == Mode.Ally && !GameManager.Instance.CanTakeDamage) return;
             base.TakeDamage(amount, element, source);
             punch = 0.7f;
-            if (mode == Mode.Ally) Instance.hpRatio = HpRatio;
+            if (mode == Mode.Ally) Instance.HpRatio = HpRatio;
             if (mode == Mode.Wild && source != null && source.Targetable) target = source;
         }
 
@@ -246,7 +223,6 @@ namespace TinyWorld
             reason = null;
             if (mode != Mode.Wild) reason = "야생 달팽이가 아닙니다";
             else if (HpRatio > CaptureHpRatio) reason = $"아직 너무 강합니다 (체력 {CaptureHpRatio * 100f:0}% 이하로)";
-            else if (GameManager.Instance.Carried.IsFull) reason = "비바리움이 가득 찼습니다. 거점에서 정리하세요";
             return reason == null;
         }
 
@@ -257,7 +233,7 @@ namespace TinyWorld
             {
                 species = Species,
                 potential = IsGuardian ? 1.4f : Random.Range(0.9f, 1.15f),
-                hpRatio = Mathf.Max(0.35f, HpRatio)
+                HpRatio = Mathf.Max(0.35f, HpRatio)
             };
             GameManager.Instance.Capture(caught);
             onRemoved?.Invoke(this, true);

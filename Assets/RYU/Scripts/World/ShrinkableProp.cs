@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace TinyWorld
 {
-    /// 필드에 놓인 나무, 바위 등. 그물로 바로 담을 수 있다.
     public class ShrinkableProp : MonoBehaviour, IShrinkable
     {
         public static readonly List<ShrinkableProp> All = new List<ShrinkableProp>();
@@ -17,6 +16,7 @@ namespace TinyWorld
         public static void Spawn(PropData data, Vector3 position, System.Action onTaken)
         {
             var go = Instantiate(data.model, position, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+            go.transform.localScale = Vector3.one * data.fieldScale;
             go.name = "Prop " + data.name;
             var prop = go.AddComponent<ShrinkableProp>();
             prop.data = data;
@@ -28,13 +28,13 @@ namespace TinyWorld
 
         public bool CanShrink(out string reason)
         {
-            reason = GameManager.Instance.Carried.IsFull ? "비바리움이 가득 찼습니다. 거점에서 정리하세요" : null;
-            return reason == null;
+            reason = null;
+            return true;
         }
 
         public void Shrink()
         {
-            GameManager.Instance.Capture(data);
+            GameManager.Instance.Capture(data, Center);
             onTaken?.Invoke();
             enabled = false;
             foreach (var c in GetComponentsInChildren<Collider>()) c.enabled = false;

@@ -1,81 +1,131 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
 namespace TinyWorld
 {
-    /// 잡은 생물 한 마리의 상태. 체력은 비율로 저장해 비바리움을 옮겨도 그대로 유지된다.
     public class CreatureInstance
     {
         public SpeciesData species;
         public float potential = 1f;
         public int generation;
-        public float hpRatio = 1f;
+        float hpRatio = 1f;
 
-        public bool Fainted => hpRatio <= 0f;
+        public float HpRatio
+        {
+            get => hpRatio;
+            set
+            {
+                hpRatio = Mathf.Clamp01(value);
+                if (hpRatio <= 0f) Fainted = true;
+                else if (hpRatio >= Vivarium.ReviveRatio) Fainted = false;
+            }
+        }
+
+        public bool Fainted { get; private set; }
         public string Label => generation > 0 ? $"{species.displayName} ({generation + 1}세대)" : species.displayName;
     }
 
-    /// 비바리움 하나의 규칙: 칸, 강화, 회복, 번식.
+    public class PlacedProp
+    {
+        public PropData data;
+        public float x, z, yaw, scale = 1f, growth = 1f;
+
+        public PlacedProp Copy() => (PlacedProp)MemberwiseClone();
+        public float Size => scale * data.tankScale * (data.grows ? Mathf.Lerp(0.45f, 1f, growth) : 1f);
+    }
+
+    public struct TankStats
+    {
+        public float grass, wet, water, sand;
+        public int trees, flowers, rocks;
+
+        public float Of(Habitat habitat)
+        {
+            switch (habitat)
+            {
+                case Habitat.Grass: return grass;
+                case Habitat.Flowers: return flowers;
+                case Habitat.WetSoil: return wet;
+                case Habitat.Trees: return trees;
+                case Habitat.Water: return water;
+                case Habitat.Sand: return sand;
+                default: return rocks;
+            }
+        }
+    }
+
     public class Vivarium
     {
-        public const int Capacity = 6;
-        public const float ThemeBonus = 0.3f;
+        public const int QuickSlots = 6;
+        public const float GuardianBonus = 0.3f;
+        public const float MaxPropBonus = 0.5f;
         public const float BreedSeconds = 25f;
         public const float MaxPotential = 2f;
+        public const float HealPerSecond = 0.035f;
+        public const float ReviveRatio = 0.3f;
+        public const float GatherSeconds = 12f;
+        static readonly int[] LevelCounts = { 0, 3, 6, 10, 15, 21 };
 
-        public readonly string Name;
-        public readonly Element Theme;
         public readonly List<CreatureInstance> Creatures = new List<CreatureInstance>();
-        public readonly List<PropData> Props = new List<PropData>();
-        public readonly Terrarium Land = new Terrarium();
+        public readonly CreatureInstance[] Quick = new CreatureInstance[QuickSlots];
+        public readonly List<PlacedProp> Props = new List<PlacedProp>();
+        public readonly HashSet<Element> Blessings = new HashSet<Element>();
+        public readonly float[] Mats = new float[Materials.Count];
+        readonly Dictionary<PropData, int> bag = new Dictionary<PropData, int>();
+
+        public CreatureInstance Out;
+        public TankStats Stats;
 
         public SpeciesData Breeding { get; private set; }
         public float BreedLeft { get; private set; }
 
-        public Vivarium(string name, Element theme)
-        {
-            Name = name;
-            Theme = theme;
-        }
+        public int Level => Array.FindLastIndex(LevelCounts, n => Creatures.Count >= n);
+        public int ToNextLevel => Level + 1 < LevelCounts.Length ? LevelCounts[Level + 1] - Creatures.Count : 0;
 
-        // 알도 한 칸을 차지한다.
-        public int Used => Creatures.Count + Props.Count + (Breeding != null ? 1 : 0);
-        public bool IsFull => Used >= Capacity;
-
-        public bool TryAdd(CreatureInstance creature)
+        public void Add(CreatureInstance creature)
         {
-            if (IsFull) return false;
             Creatures.Add(creature);
-            return true;
+            int free = Array.IndexOf(Quick, null);
+            if (free >= 0) Quick[free] = creature;
         }
 
-        public bool TryAdd(PropData prop)
+        public void AssignQuick(int slot, CreatureInstance creature)
         {
-            if (IsFull) return false;
-            Props.Add(prop);
-            return true;
+            int old = Array.IndexOf(Quick, creature);
+            if (old >= 0) Quick[old] = Quick[slot];
+            Quick[slot] = creature;
         }
+
+        public int CountOf(PropData prop) =>
+            prop.fromMaterial ? Mathf.FloorToInt(Mats[(int)prop.material] + 0.001f) : bag.TryGetValue(prop, out int n) ? n : 0;
+
+        public void Give(PropData prop, int count)
+        {
+            if (prop.fromMaterial) Give(prop.material, count);
+            else bag[prop] = CountOf(prop) + count;
+        }
+
+        public void Give(Mat mat, float amount) => Mats[(int)mat] = Mathf.Max(0f, Mats[(int)mat] + amount);
 
         public float BonusFor(Element element)
         {
-            float bonus = 1f;
-            if (Theme != Element.None && Theme == element) bonus += ThemeBonus;
-            foreach (var prop in Props)
-                if (prop.element == element) bonus += prop.bonus;
-            return bonus;
+            float placed = Props.Where(p => p.data.element == element).Sum(p => p.data.bonus);
+            return 1f + Mathf.Min(MaxPropBonus, placed) + (Blessings.Contains(element) ? GuardianBonus : 0f);
         }
 
         public float MaxHpOf(CreatureInstance c) => c.species.maxHp * c.potential * BonusFor(c.species.element);
         public float AttackOf(CreatureInstance c) => c.species.attack * c.potential * BonusFor(c.species.element);
+        public float Comfort(SpeciesData s) => Mathf.Clamp01(Stats.Of(s.habitat) / s.habitatNeed);
 
-        public void Heal(float ratio)
+        public void Heal(float seconds)
         {
-            foreach (var c in Creatures) c.hpRatio = Mathf.Min(1f, c.hpRatio + ratio);
+            foreach (var c in Creatures)
+                if (c != Out) c.HpRatio += HealPerSecond * seconds;
         }
 
-        public bool CanBreed(SpeciesData species) =>
-            Breeding == null && !IsFull && Creatures.Count(c => c.species == species) >= 2;
+        public bool CanBreed(SpeciesData species) => Breeding == null && Creatures.Count(c => c.species == species) >= 2;
 
         public bool StartBreeding(SpeciesData species)
         {
@@ -85,7 +135,6 @@ namespace TinyWorld
             return true;
         }
 
-        /// 새끼가 태어난 순간에만 그 개체를 돌려준다.
         public CreatureInstance TickBreeding(float deltaTime)
         {
             if (Breeding == null) return null;
@@ -95,15 +144,13 @@ namespace TinyWorld
             var species = Breeding;
             Breeding = null;
             var parents = Creatures.Where(c => c.species == species).OrderByDescending(c => c.potential).Take(2).ToList();
-            if (parents.Count < 2) return null; // 부모를 옮기면 번식은 취소된다.
-
             var child = new CreatureInstance
             {
                 species = species,
                 potential = Mathf.Min(MaxPotential, parents[0].potential * 1.1f),
                 generation = parents.Max(p => p.generation) + 1
             };
-            Creatures.Add(child);
+            Add(child);
             return child;
         }
     }

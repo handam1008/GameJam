@@ -7,7 +7,6 @@ using Object = UnityEngine.Object;
 
 namespace TinyWorld
 {
-    /// 에셋을 만들거나 불러온다. Overwrite가 켜지면 같은 파일(GUID)을 유지한 채 내용만 새로 쓴다.
     static class TinyWorldAssets
     {
         public const string Root = "Assets/RYU";
@@ -15,7 +14,6 @@ namespace TinyWorld
         static readonly HashSet<string> written = new HashSet<string>();
         public static bool Overwrite { set { overwrite = value; written.Clear(); } }
 
-        // 한 번의 빌드에서 같은 에셋은 한 번만 덮어쓴다. 다시 저장하면 이미 씬에 놓은 것의 위치가 풀린다.
         static bool Keep(string path, Object existing) => existing != null && !(overwrite && written.Add(path));
 
         static T Save<T>(string path, Func<T> create) where T : Object
@@ -57,7 +55,6 @@ namespace TinyWorld
             }
             m.SetColor("_EmissionColor", color.Bright(emission).Alpha(1f));
             m.SetFloat("_Sway", sway);
-            // 풀은 법선이 모두 위를 봐서 테두리 빛을 켜면 전부 하얘진다.
             if (sway > 0f) m.SetFloat("_Rim", 0f);
             m.SetShaderPassEnabled("SRPDefaultUnlit", outline);
         });
@@ -115,7 +112,6 @@ namespace TinyWorld
         public static Transform Part(string mesh, Transform parent, Vector3 position, float scale, Material material, Vector3 euler = default) =>
             Part(mesh, parent, position, Vector3.one * scale, material, euler);
 
-        /// 빛나는 평면 (고리, 마법진, 빛무리)
         public static Transform Decal(Transform parent, Vector3 position, float size, Material material)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
@@ -150,7 +146,6 @@ namespace TinyWorld
         public static void Box(Transform parent, Vector3 position, Vector3 size, float yaw = 0f) =>
             Group("Collider", parent, position, V(0f, yaw, 0f)).gameObject.AddComponent<BoxCollider>().size = size;
 
-        /// 공중에 떠다니는 입자
         public static void Ambient(Transform parent, Vector3 position, Vector3 area, Color color, float rate, float size, Vector3 velocity, Material material, float life = 6f)
         {
             var ps = Group("Ambient", parent, position).gameObject.AddComponent<ParticleSystem>();

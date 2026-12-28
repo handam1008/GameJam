@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace TinyWorld
 {
-    /// 임시 모델용 도형. 외곽선이 갈라지지 않도록 평균 법선을 UV3에 넣는다. 크기는 대략 1이다.
     public static class MeshFactory
     {
         public static readonly Dictionary<string, Func<Mesh>> All = new Dictionary<string, Func<Mesh>>
@@ -16,17 +15,13 @@ namespace TinyWorld
             { "Rod", () => Lathe(18, P(0, -0.5f), P(0.42f, -0.5f), P(0.49f, -0.47f), P(0.5f, -0.42f), P(0.5f, 0.42f), P(0.49f, 0.47f), P(0.42f, 0.5f), P(0, 0.5f)) },
             { "Dome", () => Lathe(28, P(0, 0), P(0.4f, 0), P(0.485f, 0.015f), P(0.5f, 0.06f), P(0.47f, 0.18f), P(0.38f, 0.33f), P(0.24f, 0.44f), P(0.1f, 0.49f), P(0, 0.5f)) },
             { "Robe", () => Lathe(24, P(0, 0), P(0.44f, 0), P(0.5f, 0.04f), P(0.47f, 0.12f), P(0.36f, 0.4f), P(0.3f, 0.62f), P(0.31f, 0.78f), P(0.24f, 0.93f), P(0.1f, 1f), P(0, 1f)) },
-            { "Hat", () => Bend(Lathe(28, P(0, 0.02f), P(0.3f, 0.02f), P(0.72f, -0.05f), P(0.78f, -0.03f), P(0.76f, 0.01f), P(0.34f, 0.08f), P(0.31f, 0.14f), P(0.23f, 0.45f), P(0.13f, 0.75f), P(0.06f, 0.96f), P(0.02f, 1f), P(0, 1f)), 0.42f) },
             { "Volcano", () => Lathe(9, P(0, 0), P(0.5f, 0), P(0.46f, 0.12f), P(0.34f, 0.42f), P(0.25f, 0.8f), P(0.2f, 0.86f), P(0.16f, 0.8f), P(0, 0.78f)) },
             { "Jar", () => Lathe(32, P(0.3f, 0), P(0.46f, 0.01f), P(0.52f, 0.06f), P(0.53f, 0.2f), P(0.53f, 0.72f), P(0.49f, 0.86f), P(0.39f, 0.95f), P(0.38f, 1.02f), P(0.42f, 1.05f)) },
-            { "Tube", () => Lathe(64, P(0.5f, 0), P(0.5f, 0.5f), P(0.5f, 1f)) },
-            { "Peak", Peak },
             { "Torus", Torus },
             { "Box", RoundBox },
             { "Rock", () => Rock(3) },
             { "Boulder", () => Rock(8) },
             { "Crystal", Crystal },
-            { "Terrain", Terrain },
             { "SnailBody", SnailBody },
             { "ShellTall", () => Lathe(24, Tall) },
             { "ShellCone", () => Lathe(28, Cone) },
@@ -43,7 +38,6 @@ namespace TinyWorld
         static Vector2[] Arc(int steps, Func<float, Vector2> f) =>
             Enumerable.Range(0, steps + 1).Select(i => { var p = f(i * Mathf.PI / steps); return new Vector2(i == 0 || i == steps ? 0f : p.x, p.y); }).ToArray();
 
-        /// 옆모습(반지름, 높이)을 아래에서 위로 주면 돌려서 입체로 만든다.
         static Mesh Lathe(int segments, params Vector2[] profile)
         {
             var vertices = new List<Vector3>();
@@ -67,7 +61,6 @@ namespace TinyWorld
             return Finish(mesh, true);
         }
 
-        // 달팽이 껍데기의 옆모습 (반지름, 높이)
         static readonly Vector2[] Tall = { P(0, 0), P(0.3f, 0.001f), P(0.46f, 0.06f), P(0.5f, 0.16f), P(0.48f, 0.27f), P(0.42f, 0.33f), P(0.43f, 0.38f), P(0.42f, 0.48f), P(0.33f, 0.575f), P(0.33f, 0.62f), P(0.3f, 0.71f), P(0.21f, 0.785f), P(0.21f, 0.83f), P(0.17f, 0.92f), P(0.08f, 0.98f), P(0, 1) };
         static readonly Vector2[] Cone = { P(0, 0), P(0.22f, 0.001f), P(0.4f, 0.06f), P(0.49f, 0.16f), P(0.5f, 0.24f), P(0.46f, 0.36f), P(0.38f, 0.52f), P(0.28f, 0.7f), P(0.17f, 0.87f), P(0.09f, 0.96f), P(0.04f, 0.99f), P(0, 1) };
         static readonly Vector2[] Long = { P(0, 0), P(0.2f, 0.001f), P(0.35f, 0.06f), P(0.42f, 0.17f), P(0.42f, 0.3f), P(0.36f, 0.44f), P(0.32f, 0.5f), P(0.33f, 0.55f), P(0.3f, 0.65f), P(0.22f, 0.75f), P(0.22f, 0.79f), P(0.18f, 0.88f), P(0.09f, 0.97f), P(0, 1) };
@@ -83,7 +76,6 @@ namespace TinyWorld
         static Vector3 OnBall(float around, float up) =>
             new Vector3(Mathf.Cos(around) * Mathf.Cos(up), Mathf.Sin(up), Mathf.Sin(around) * Mathf.Cos(up)) * 0.5f;
 
-        /// 껍데기 위에 도톰하게 얹는 띠. at(몇 번째 띠, 길이 0~1, 너비 -1~1)은 껍데기 표면의 점이다.
         static Mesh Ribbons(int count, int steps, float lift, bool upright, Func<int, float, float, Vector3> at)
         {
             const int across = 6;
@@ -104,10 +96,8 @@ namespace TinyWorld
             return FromFaces(faces, upright ? Vector3.up * 0.4f : Vector3.zero, true);
         }
 
-        /// 달팽이 몸. 꼬리(-Z)에서 머리(+Z)로 단면을 이어 붙인다.
         static Mesh SnailBody()
         {
-            // z, 반너비, 바닥, 윗면
             var cut = new[] { new Vector4(-0.94f, 0.001f, 0.23f, 0.24f), new Vector4(-0.88f, 0.08f, 0.13f, 0.27f), new Vector4(-0.7f, 0.2f, 0.01f, 0.27f), new Vector4(-0.3f, 0.33f, 0, 0.38f), new Vector4(0.1f, 0.38f, 0, 0.52f), new Vector4(0.45f, 0.38f, 0.01f, 0.66f), new Vector4(0.72f, 0.34f, 0.05f, 0.68f), new Vector4(0.88f, 0.23f, 0.13f, 0.59f), new Vector4(0.95f, 0.1f, 0.24f, 0.46f), new Vector4(0.965f, 0.001f, 0.34f, 0.35f) };
             const int rings = 45, segments = 22;
             var vertices = new List<Vector3>();
@@ -132,12 +122,6 @@ namespace TinyWorld
             var mesh = new Mesh();
             mesh.SetVertices(vertices);
             mesh.SetTriangles(triangles, 0);
-            return Finish(mesh, true);
-        }
-
-        static Mesh Bend(Mesh mesh, float amount)
-        {
-            mesh.vertices = mesh.vertices.Select(v => v + new Vector3(0.25f, -0.18f, -1f) * (amount * Mathf.Pow(Mathf.Max(0f, v.y), 2.6f))).ToArray();
             return Finish(mesh, true);
         }
 
@@ -220,48 +204,6 @@ namespace TinyWorld
             return FromFaces(faces, Vector3.up * 0.5f, false);
         }
 
-        static Mesh Peak()
-        {
-            var faces = new List<Vector3>();
-            float[] heights = { 0f, 0.3f, 0.62f, 1f }, radii = { 0.5f, 0.34f, 0.15f, 0f };
-            Vector3 At(int ring, int i)
-            {
-                i %= 10;
-                float jag = 0.78f + 0.44f * Mathf.PerlinNoise(i * 1.37f + 0.4f, ring * 2.1f + 0.7f);
-                float a = (i + ring * 0.5f) * Mathf.PI / 5f;
-                return new Vector3(Mathf.Cos(a) * radii[ring] * jag, heights[ring] * (ring == 3 ? 1f : 0.9f + 0.25f * (jag - 1f)), Mathf.Sin(a) * radii[ring] * jag);
-            }
-            for (int ring = 0; ring < 3; ring++)
-                for (int i = 0; i < 10; i++)
-                {
-                    faces.AddRange(new[] { At(ring, i), At(ring, i + 1), At(ring + 1, i) });
-                    if (ring < 2) faces.AddRange(new[] { At(ring, i + 1), At(ring + 1, i + 1), At(ring + 1, i) });
-                }
-            return FromFaces(faces, Vector3.up * 0.2f, false);
-        }
-
-        static Mesh Terrain()
-        {
-            const float step = 4f;
-            const int nx = 74, nz = 84;
-            var vertices = new List<Vector3>();
-            var triangles = new List<int>();
-            for (int z = 0; z <= nz; z++)
-                for (int x = 0; x <= nx; x++)
-                {
-                    float px = -148f + x * step, pz = -138f + z * step;
-                    vertices.Add(new Vector3(px, WorldLayout.Height(px, pz), pz));
-                    if (x == nx || z == nz) continue;
-                    int a = z * (nx + 1) + x, b = a + 1, c = a + nx + 1, d = c + 1;
-                    triangles.AddRange(new[] { a, c, b, b, c, d });
-                }
-            var mesh = new Mesh();
-            mesh.SetVertices(vertices);
-            mesh.SetTriangles(triangles, 0);
-            return Finish(mesh, true);
-        }
-
-        /// 삼각형 꼭짓점 목록으로 만든다. 바깥을 향하도록 방향을 맞춘다.
         static Mesh FromFaces(List<Vector3> points, Vector3 center, bool smooth)
         {
             var triangles = new List<int>();
@@ -296,7 +238,6 @@ namespace TinyWorld
                 sums[Key(vertices[i])] = sum + normals[i];
             }
             var smooth = vertices.Select(v => sums[Key(v)].normalized).ToList();
-            // 돌린 도형의 꼭대기처럼 한 점에 모인 꼭짓점도 매끈하게 한다.
             if (shared) mesh.SetNormals(smooth);
             mesh.SetUVs(3, smooth);
             mesh.RecalculateBounds();

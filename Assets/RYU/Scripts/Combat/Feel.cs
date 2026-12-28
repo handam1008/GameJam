@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace TinyWorld
 {
-    /// 화면 흔들림, 순간 정지, 시야각 튕김. 효과끼리 충돌하지 않게 여기서만 다룬다.
     public class Feel : MonoBehaviour
     {
         static Feel instance;
@@ -35,7 +34,6 @@ namespace TinyWorld
             stopped = false;
         }
 
-        /// 카메라가 자기 위치를 정한 뒤 마지막에 부른다.
         public static void Apply(Camera camera, float baseFov)
         {
             var f = instance;

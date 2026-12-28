@@ -12,11 +12,18 @@ namespace TinyWorld
             return s;
         }
 
-        static PropData Prop(Element e)
+        static PlacedProp Prop(Element e)
         {
             var p = ScriptableObject.CreateInstance<PropData>();
             p.element = e; p.bonus = 0.25f;
-            return p;
+            return new PlacedProp { data = p };
+        }
+
+        static Vivarium With(params CreatureInstance[] creatures)
+        {
+            var v = new Vivarium();
+            foreach (var c in creatures) v.Add(c);
+            return v;
         }
 
         [TestCase(Element.Water, Element.Fire)]
@@ -33,54 +40,84 @@ namespace TinyWorld
         public void NeutralAttack_IsAlwaysNormal() => Assert.AreEqual(1f, ElementChart.Multiplier(Element.None, Element.Fire));
 
         [Test]
-        public void ThemeAndProps_StrengthenOnlyMatchingElement()
+        public void GuardianAndProps_StrengthenOnlyMatchingElement()
         {
-            var jar = new Vivarium("불", Element.Fire);
-            jar.TryAdd(Prop(Element.Fire));
             var fire = new CreatureInstance { species = Species(Element.Fire) };
             var water = new CreatureInstance { species = Species(Element.Water) };
-            Assert.AreEqual(15.5f, jar.AttackOf(fire), 0.001f);
-            Assert.AreEqual(10f, jar.AttackOf(water), 0.001f);
+            var v = With(fire, water);
+            v.Blessings.Add(Element.Fire);
+            v.Props.Add(Prop(Element.Fire));
+            Assert.AreEqual(15.5f, v.AttackOf(fire), 0.001f);
+            Assert.AreEqual(10f, v.AttackOf(water), 0.001f);
         }
 
         [Test]
-        public void CreaturesAndProps_ShareSixSlots()
+        public void PropBonus_StopsAtLimit()
         {
-            var jar = new Vivarium("병", Element.None);
-            for (int i = 0; i < 3; i++) Assert.IsTrue(jar.TryAdd(Prop(Element.Fire)));
-            for (int i = 0; i < 3; i++) Assert.IsTrue(jar.TryAdd(new CreatureInstance { species = Species(Element.Fire) }));
-            Assert.IsFalse(jar.TryAdd(Prop(Element.Fire)));
-            Assert.IsFalse(jar.TryAdd(new CreatureInstance { species = Species(Element.Fire) }));
+            var v = new Vivarium();
+            for (int i = 0; i < 5; i++) v.Props.Add(Prop(Element.Wind));
+            Assert.AreEqual(1.5f, v.BonusFor(Element.Wind), 0.001f);
+        }
+
+        [TestCase(0, 0)]
+        [TestCase(2, 0)]
+        [TestCase(3, 1)]
+        [TestCase(10, 3)]
+        [TestCase(40, 5)]
+        public void Level_GrowsWithCreatures(int creatures, int level)
+        {
+            var v = new Vivarium();
+            var s = Species(Element.Fire);
+            for (int i = 0; i < creatures; i++) v.Add(new CreatureInstance { species = s });
+            Assert.AreEqual(level, v.Level);
+        }
+
+        [Test]
+        public void AssignQuick_SwapsInsteadOfDuplicating()
+        {
+            var a = new CreatureInstance { species = Species(Element.Fire) };
+            var b = new CreatureInstance { species = Species(Element.Water) };
+            var v = With(a, b);
+            v.AssignQuick(0, b);
+            Assert.AreSame(b, v.Quick[0]);
+            Assert.AreSame(a, v.Quick[1]);
+        }
+
+        [Test]
+        public void Fainted_RevivesOnlyAfterEnoughHealing()
+        {
+            var c = new CreatureInstance { species = Species(Element.Fire) };
+            var v = With(c);
+            c.HpRatio = 0f;
+            v.Heal(5f);
+            Assert.IsTrue(c.Fainted);
+            v.Heal(5f);
+            Assert.IsFalse(c.Fainted);
+        }
+
+        [Test]
+        public void Heal_SkipsCreatureThatIsOut()
+        {
+            var c = new CreatureInstance { species = Species(Element.Fire), HpRatio = 0.5f };
+            var v = With(c);
+            v.Out = c;
+            v.Heal(5f);
+            Assert.AreEqual(0.5f, c.HpRatio, 0.001f);
         }
 
         [Test]
         public void Breeding_ChildIsStrongerThanBestParent()
         {
             var s = Species(Element.Wind);
-            var jar = new Vivarium("병", Element.None);
-            jar.TryAdd(new CreatureInstance { species = s, potential = 1f });
-            Assert.IsFalse(jar.StartBreeding(s));
-            jar.TryAdd(new CreatureInstance { species = s, potential = 1.2f });
-            Assert.IsTrue(jar.StartBreeding(s));
-            Assert.AreEqual(3, jar.Used);
-            Assert.IsNull(jar.TickBreeding(Vivarium.BreedSeconds - 1f));
-            var child = jar.TickBreeding(2f);
+            var v = With(new CreatureInstance { species = s, potential = 1f });
+            Assert.IsFalse(v.StartBreeding(s));
+            v.Add(new CreatureInstance { species = s, potential = 1.2f });
+            Assert.IsTrue(v.StartBreeding(s));
+            Assert.IsNull(v.TickBreeding(Vivarium.BreedSeconds - 1f));
+            var child = v.TickBreeding(2f);
             Assert.AreEqual(1.32f, child.potential, 0.001f);
             Assert.AreEqual(1, child.generation);
-            Assert.AreEqual(3, jar.Used);
-        }
-
-        [Test]
-        public void Breeding_CancelsWhenParentLeaves()
-        {
-            var s = Species(Element.Wind);
-            var jar = new Vivarium("병", Element.None);
-            jar.TryAdd(new CreatureInstance { species = s });
-            jar.TryAdd(new CreatureInstance { species = s });
-            jar.StartBreeding(s);
-            jar.Creatures.RemoveAt(0);
-            Assert.IsNull(jar.TickBreeding(Vivarium.BreedSeconds + 1f));
-            Assert.AreEqual(1, jar.Used);
+            Assert.AreEqual(3, v.Creatures.Count);
         }
     }
 }

@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace TinyWorld
 {
-    /// 던진 그물. 약해진 생물이나 환경물에 닿으면 덮어서 잡고, 아니면 튕겨 나온다.
     public class ThrownNet : MonoBehaviour
     {
         const float Speed = 26f;
@@ -26,7 +25,6 @@ namespace TinyWorld
             transform.Rotate(0f, 540f * Time.deltaTime, 0f);
             Fx.Trail(transform.position, Palette.Cream, 0.18f);
 
-            // 이미 잡힌 대상은 꺼져 있다.
             if (target != null && target.enabled)
             {
                 life = Mathf.Max(life, 0.05f);
@@ -52,7 +50,6 @@ namespace TinyWorld
                 Destroy(gameObject);
                 return;
             }
-            // 대상과 함께 작아지다가 함께 사라진다.
             float size = caught is Combatant c ? c.Radius * 3.4f : 3.2f;
             transform.position = caught.Center;
             transform.localScale = Vector3.one * size;

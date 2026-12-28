@@ -1,6 +1,5 @@
 Shader "TinyWorld/Glass"
 {
-    // 유리병과 보스 보호막. 가장자리가 빛나고 줄무늬 반사가 있다.
     Properties
     {
         _BaseColor("Body (A = opacity)", Color) = (0.8,0.95,1,0.06)

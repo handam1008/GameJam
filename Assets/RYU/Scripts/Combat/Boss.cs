@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace TinyWorld
 {
-    /// 최종 보스. 보호막은 상성이 맞는 생물의 공격으로만 깎인다.
     public class Boss : Combatant, IShrinkable
     {
         public const float CaptureHpRatio = 0.15f;
@@ -32,7 +31,7 @@ namespace TinyWorld
         Vector3 spawn;
         Transform flapL, flapR;
         Quaternion restL, restR;
-        float raise;      // 날개막을 펼친 정도 (내려치기 예고)
+        float raise;
         float kneel;
         float shieldHit;
         float stepLeft;
@@ -46,7 +45,6 @@ namespace TinyWorld
             shieldBlock = new MaterialPropertyBlock();
             flash = gameObject.AddComponent<HitFlash>();
             flash.Bind(model);
-            // 모델에 FlapL, FlapR이 있으면 펄럭인다. 없어도 동작한다.
             foreach (var t in model.GetComponentsInChildren<Transform>())
             {
                 if (t.name == "FlapL") { flapL = t; restL = t.localRotation; }
@@ -85,7 +83,7 @@ namespace TinyWorld
             shieldHintLeft -= Time.deltaTime;
             Animate();
             var player = GameManager.Instance.player;
-            bool playerInside = !GameManager.Instance.InsideVivarium
+            bool playerInside = !GameManager.Instance.VivariumOpen
                 && Vector3.Distance(player.transform.position, arenaCenter.position) < arenaRadius;
 
             if (!Engaged)
@@ -143,7 +141,6 @@ namespace TinyWorld
             float open = lift * 55f + idle * 9f;
             if (flapL != null) flapL.localRotation = restL * Quaternion.Euler(0f, 0f, open);
             if (flapR != null) flapR.localRotation = restR * Quaternion.Euler(0f, 0f, -open);
-            // 내려치기 전에는 몸을 세우고, 지치면 옆으로 늘어진다.
             model.localPosition = new Vector3(0f, lift * 0.8f, 0f);
             model.localRotation = Quaternion.Euler(lift * -16f, 0f, kneel * 10f + (Weakened ? Mathf.Sin(Time.time * 5f) * 2.5f : 0f));
             model.localScale = new Vector3(1f, 1f - kneel * 0.18f + idle * 0.02f, 1f);
@@ -168,7 +165,7 @@ namespace TinyWorld
             Vector3 from = transform.position + Vector3.up;
             raise = 0.45f;
             Fx.Ring(from, ElementChart.Color(Element), 8f, 0.5f);
-            Fx.Burst(Center + Vector3.up * 1.5f, Palette.Magic, 40, 9f); // 먹물
+            Fx.Burst(Center + Vector3.up * 1.5f, Palette.Magic, 40, 9f);
             Sfx.Play(Sfx.Of(Element), 0.8f);
             Feel.Shake(0.3f);
             for (int i = 0; i < 16; i++)
@@ -225,7 +222,6 @@ namespace TinyWorld
                 return;
             }
 
-            // 그물로만 끝낼 수 있도록 체력은 1 아래로 내려가지 않는다.
             float before = Hp;
             float dealt = amount * ElementChart.Multiplier(element, Element);
             ShowHit(element, ElementChart.Multiplier(element, Element));

@@ -9,7 +9,6 @@ namespace TinyWorld
         Fire, Water, Wind, Earth, ShieldBlock, ShieldBreak, Warning, Slam, Roar, Gate, Birth, EnterJar, Fanfare
     }
 
-    /// 효과음과 배경음악 재생. MusicVolume과 SfxVolume이 전체 음량이다.
     public class Sfx : MonoBehaviour
     {
         public enum Track { Field, Vivarium, Boss }
@@ -98,7 +97,6 @@ namespace TinyWorld
 
         public static void Play(Sound sound, float volume = 1f, float pitchRange = 0.08f)
         {
-            // 같은 소리가 한 프레임에 겹쳐 찢어지는 것을 막는다.
             if (instance.lastPlayed.TryGetValue(sound, out float last) && Time.unscaledTime - last < 0.04f) return;
             instance.lastPlayed[sound] = Time.unscaledTime;
             var voice = instance.voices[instance.nextVoice++ % instance.voices.Length];

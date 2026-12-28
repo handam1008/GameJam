@@ -7,7 +7,6 @@ using UnityEngine.SceneManagement;
 
 namespace TinyWorld
 {
-    /// 게임 전체 흐름: 타이틀 → 필드 ↔ 비바리움 → 보스 → 엔딩
     [DefaultExecutionOrder(-100)]
     public class GameManager : MonoBehaviour
     {
@@ -18,75 +17,66 @@ namespace TinyWorld
         public GameDatabase database;
         public PlayerController player;
         public ThirdPersonCamera view;
-        public VivariumRoom room;
+        public VivariumTank tank;
         public Boss boss;
         public Transform basePoint;
-        public Transform table;
-        public JarView[] tableJars;
         public Transform gate;
         public Atmosphere atmosphere;
         public WorldLabel gateLabel;
         public int guardiansNeeded = 2;
 
-        public readonly List<Vivarium> Jars = new List<Vivarium>();
-        public Vivarium Carried { get; private set; }
+        public readonly Vivarium Vivarium = new Vivarium();
         public Creature Ally { get; private set; }
         public int CreaturesCaught { get; private set; }
         public int PropsCaught { get; private set; }
         public int Births { get; private set; }
-        public int GuardiansDefeated => Jars.Count - 1;
+        public int GuardiansDefeated => Vivarium.Blessings.Count;
         public float PlayTime { get; private set; }
 
         State state = State.Title;
-        bool menuOpen;
-        bool visitedVivarium;
+        bool openedVivarium;
+        bool placedProp;
 
         public bool InTitle => state == State.Title;
-        public bool InsideVivarium => state == State.Vivarium;
-        public bool CanControl => (state == State.Field || state == State.Vivarium) && !menuOpen;
+        public bool VivariumOpen => state == State.Vivarium;
+        public bool WatchingTank => state == State.Vivarium || state == State.Ending;
+        public bool CanControl => state == State.Field;
         public bool CanTakeDamage => state == State.Field;
-        public bool IsCinematic => state == State.Ending;
-        public bool ShowHud => state != State.Title && state != State.Ending;
-        public bool NearTable => state == State.Field && Vector3.Distance(player.transform.position, table.position) < 5.5f;
-        bool NearExit => state == State.Vivarium && Vector3.Distance(player.transform.position, room.exit.position) < 3.5f;
+        public bool ShowHud => state == State.Field || state == State.Busy;
+        bool AtBase => state == State.Field && Vector3.Distance(player.transform.position, basePoint.position) < WorldLayout.BaseRadius;
+        bool InBattle => boss != null && boss.Engaged || Combatant.All.OfType<Creature>().Any(c => c.IsGuardian && c.IsAggressive);
 
         void Awake()
         {
             Instance = this;
-            Carried = new Vivarium("첫 비바리움", Element.None);
-            Jars.Add(Carried);
+            Vivarium.Give(Mat.Soil, 15);
+            Vivarium.Give(Mat.Water, 15);
+            Vivarium.Give(Mat.Sand, 8);
+            Vivarium.Give(Mat.Fiber, 4);
         }
 
         void Start()
         {
-            RefreshJars();
+            tank.Build(Vivarium, database);
             UpdateGateLabel();
         }
 
         void Update()
         {
-            Sfx.PlayMusic(boss != null && boss.Engaged ? Sfx.Track.Boss : InsideVivarium || IsCinematic ? Sfx.Track.Vivarium : Sfx.Track.Field);
+            Sfx.PlayMusic(boss != null && boss.Engaged ? Sfx.Track.Boss : WatchingTank ? Sfx.Track.Vivarium : Sfx.Track.Field);
             Shader.SetGlobalVector("_TWPlayerPos", player.transform.position);
 
-            foreach (var jar in Jars)
-            {
-                var child = jar.TickBreeding(Time.deltaTime);
-                if (child != null) OnBorn(jar, child);
-                // 거점에 둔 비바리움은 천천히, 안에 들어가 돌보는 비바리움은 빠르게 회복한다.
-                if (jar != Carried && !InsideVivarium) jar.Heal(0.04f * Time.deltaTime);
-            }
-            if (InsideVivarium)
-            {
-                room.Current.Heal(0.2f * Time.deltaTime);
-                player.Heal(0.2f * Time.deltaTime);
-            }
-            if (ShowHud) PlayTime += Time.deltaTime;
+            var child = Vivarium.TickBreeding(Time.deltaTime);
+            if (child != null) OnBorn(child);
+            Vivarium.Heal(Time.deltaTime);
+            if (AtBase) player.Heal(0.2f * Time.deltaTime);
+            if (ShowHud || VivariumOpen) PlayTime += Time.deltaTime;
 
             var keyboard = Keyboard.current;
             if (keyboard != null)
             {
-                if (menuOpen && keyboard.escapeKey.wasPressedThisFrame) CloseMenu();
-                else if (InsideVivarium && keyboard.tabKey.wasPressedThisFrame) { if (menuOpen) CloseMenu(); else OpenMenu(); }
+                if (keyboard.tabKey.wasPressedThisFrame) ToggleVivarium();
+                else if (VivariumOpen && keyboard.escapeKey.wasPressedThisFrame) CloseVivarium();
             }
 
             Cursor.lockState = CanControl ? CursorLockMode.Locked : CursorLockMode.None;
@@ -97,16 +87,15 @@ namespace TinyWorld
         {
             get
             {
-                if (InsideVivarium) return "흙을 쌓고 물을 부어 나만의 작은 세계를 꾸며 보세요";
                 if (CreaturesCaught == 0) return "잠자리채로 달팽이를 약하게 만들고 우클릭으로 그물을 던지세요";
-                if (PropsCaught == 0) return "나무나 바위에도 그물을 던져 담으세요. 같은 속성 달팽이가 강해집니다";
-                if (!visitedVivarium) return "거점 책상(E)에서 비바리움 안으로 들어가 보세요";
-                if (GuardiansDefeated < guardiansNeeded) return $"지역 수호자를 쓰러뜨려 테마 비바리움을 얻으세요 ({GuardiansDefeated}/{guardiansNeeded})";
+                if (PropsCaught == 0) return "나무나 바위에도 그물을 던져 담으세요. 비바리움을 꾸밀 수 있습니다";
+                if (!openedVivarium) return "Tab을 눌러 등에 멘 비바리움을 펼쳐 보세요";
+                if (!placedProp) return "Tab을 누르고 담아 온 환경물을 비바리움에 놓아 보세요";
+                if (GuardiansDefeated < guardiansNeeded) return $"지역 수호자를 쓰러뜨리세요. 그 속성 달팽이가 +{Vivarium.GuardianBonus * 100f:0}% 강해집니다 ({GuardiansDefeated}/{guardiansNeeded})";
                 return "북쪽 관문의 거대 군소를 잡으세요! 보호막: 불 → 땅 (물, 바람 달팽이 필요)";
             }
         }
 
-        /// 목표가 있는 곳. 화면의 길잡이 표시가 가리킨다.
         public Vector3? ObjectivePoint
         {
             get
@@ -114,7 +103,7 @@ namespace TinyWorld
                 if (state != State.Field) return null;
                 if (CreaturesCaught == 0) return Closest(Combatant.All.OfType<Creature>().Where(c => c.Team == Team.Wild && !c.IsGuardian).Select(c => c.Center));
                 if (PropsCaught == 0) return Closest(ShrinkableProp.All.Select(p => p.Center));
-                if (!visitedVivarium) return table.position + Vector3.up * 2f;
+                if (!openedVivarium || !placedProp) return null;
                 if (GuardiansDefeated < guardiansNeeded) return Closest(Combatant.All.OfType<Creature>().Where(c => c.IsGuardian && !c.IsDown).Select(c => c.Center));
                 return boss != null ? boss.Center : (Vector3?)null;
             }
@@ -133,15 +122,10 @@ namespace TinyWorld
             get
             {
                 if (!CanControl) return null;
-                if (NearTable) return "E  비바리움 관리 / 들어가기";
-                if (NearExit) return "E  밖으로 나가기";
-                if (InsideVivarium) return "Tab  비바리움 정리, 번식    빛나는 돌에서 E 나가기";
                 var target = player.AimedShrinkable();
                 return target != null && target.CanShrink(out _) ? $"우클릭  {target.Label} 잡기!" : null;
             }
         }
-
-        // ── 흐름 ─────────────────────────────────────────
 
         public void StartGame()
         {
@@ -151,60 +135,30 @@ namespace TinyWorld
 
         public void Restart() => SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
 
-        public void Interact()
+        public void ToggleVivarium()
         {
-            if (NearTable) OpenMenu();
-            else if (NearExit) LeaveVivarium();
+            if (VivariumOpen) CloseVivarium();
+            else if (state == State.Field) OpenVivarium();
         }
 
-        public void OpenMenu()
+        public void OpenVivarium()
         {
-            menuOpen = true;
-            RecallAlly();
-            GameUI.Instance.OpenMenu(InsideVivarium ? room.Current : Carried);
-        }
-
-        public void CloseMenu()
-        {
-            menuOpen = false;
-            GameUI.Instance.CloseMenu();
-        }
-
-        public void EnterVivarium(Vivarium jar)
-        {
-            CloseMenu();
-            StartCoroutine(EnterRoutine(jar));
-        }
-
-        IEnumerator EnterRoutine(Vivarium jar)
-        {
-            state = State.Busy;
-            RecallAlly();
-            Sfx.Play(Sound.EnterJar);
-            Fx.Circle(player.transform.position, Palette.Magic, 2.2f, 1f);
-            Fx.Burst(player.Center, Palette.Magic, 40);
-            Feel.Kick(-14f);
-            for (float t = 0f; t < 0.6f; t += Time.deltaTime)
-            {
-                player.transform.localScale = Vector3.one * Mathf.Lerp(1f, 0.08f, Ease.OutCubic(t / 0.6f));
-                yield return null;
-            }
-            yield return GameUI.Instance.Fade(1f);
-            player.transform.localScale = Vector3.one;
-            player.Teleport(room.entry.position);
-            view.Yaw = room.entry.eulerAngles.y;
-            view.Pitch = 10f;
-            atmosphere.SetIndoor(true);
-            room.Show(jar);
-            visitedVivarium = true;
+            if (InBattle) { GameUI.Instance.Toast("전투 중에는 비바리움을 펼칠 수 없습니다"); return; }
             state = State.Vivarium;
-            yield return GameUI.Instance.Fade(0f);
+            openedVivarium = true;
+            Sfx.Play(Sound.EnterJar);
+            atmosphere.SetIndoor(true);
+            tank.PlaceOnTable();
+            tank.Editor.ResetView();
+            GameUI.Instance.vivarium.gameObject.SetActive(true);
         }
 
-        public void LeaveVivarium()
+        public void CloseVivarium()
         {
-            if (!InsideVivarium) return;
-            StartCoroutine(ReturnToBase());
+            state = State.Field;
+            atmosphere.SetIndoor(false);
+            tank.Wear();
+            GameUI.Instance.vivarium.gameObject.SetActive(false);
         }
 
         IEnumerator ReturnToBase()
@@ -214,9 +168,7 @@ namespace TinyWorld
             yield return GameUI.Instance.Fade(1f);
             player.Teleport(basePoint.position);
             view.Yaw = basePoint.eulerAngles.y;
-            atmosphere.SetIndoor(false);
             state = State.Field;
-            RefreshJars(); // 꾸민 모습을 등에 멘 병에도 보여준다
             yield return GameUI.Instance.Fade(0f);
         }
 
@@ -246,15 +198,11 @@ namespace TinyWorld
             yield return GameUI.Instance.Fade(1f);
             state = State.Ending;
             atmosphere.SetIndoor(true);
-            room.Show(Carried);
-            room.exit.gameObject.SetActive(false);
-            var tinyBoss = room.AddBoss(database.bossModel);
-            Vector3 beside = room.transform.position + new Vector3(3f, 0f, -2f);
-            player.Teleport(new Vector3(beside.x, room.land.HeightAt(beside) + 0.05f, beside.z));
+            tank.PlaceOnTable();
+            var tinyBoss = tank.AddTinyBoss(database.bossModel);
 
-            // 작아진 군소 앞에서 시작해 유리병 밖, 책상 전체가 보이는 곳까지 물러난다.
-            Vector3 center = room.transform.position;
-            Vector3 nearPosition = center + new Vector3(1.2f, 4.2f, -7f);
+            Vector3 center = tank.transform.position;
+            Vector3 nearPosition = center + new Vector3(1.5f, 4.6f, -tank.Half - 3.5f);
             Vector3 farPosition = center + new Vector3(20f, 27f, -58f);
             var cam = view.transform;
             StartCoroutine(GameUI.Instance.Fade(0f));
@@ -264,39 +212,80 @@ namespace TinyWorld
                 if (t > 2f && t - Time.deltaTime <= 2f) Fx.Confetti(center + Vector3.up * 2f, 50);
                 float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 2f) / (duration - 2f)));
                 cam.position = Vector3.Lerp(nearPosition, farPosition, k);
-                cam.LookAt(Vector3.Lerp(tinyBoss.position + Vector3.up * 1.6f, center + Vector3.up * 7f, k));
+                cam.LookAt(Vector3.Lerp(tinyBoss.position + Vector3.up * 0.7f, center + Vector3.up * 3f, k));
                 yield return null;
             }
             Sfx.Play(Sound.Fanfare, 1f, 0f);
             GameUI.Instance.ShowEnding();
         }
 
-        // ── 비바리움과 생물 ───────────────────────────────
-
         public void Capture(CreatureInstance creature)
         {
-            Carried.TryAdd(creature);
             CreaturesCaught++;
-            RefreshJars();
+            Vivarium.Add(creature);
+            tank.Sync();
         }
 
-        public void Capture(PropData prop)
+        public void Capture(PropData prop, Vector3 at)
         {
-            Carried.TryAdd(prop);
             PropsCaught++;
-            GameUI.Instance.Toast($"{prop.displayName}을(를) 담았다! {ElementChart.Name(prop.element)} 달팽이 +{prop.bonus * 100f:0}%");
-            RefreshJars();
+            Vivarium.Give(prop, 1);
+            Fx.WorldText(at, "+1 " + prop.displayName, Palette.Cream, 0.11f);
+            if (prop.giftCount > 0) Gather(prop.gift, prop.giftCount, at + Vector3.up * 0.7f);
         }
 
-        public void Summon(int index)
+        void Gather(Mat mat, int count, Vector3 at)
         {
-            if (index >= Carried.Creatures.Count) return;
-            var creature = Carried.Creatures[index];
-            if (Ally != null && Ally.Instance == creature) return;
-            if (creature.Fainted) { GameUI.Instance.Toast("기절한 달팽이는 비바리움 안에서 회복해야 합니다"); return; }
+            Vivarium.Give(mat, count);
+            Fx.WorldText(at, $"+{count} {Materials.Name(mat)}", Materials.Color(mat), 0.1f);
+        }
+
+        public void Scoop(Vector3 at)
+        {
+            var element = WorldLayout.ElementAt(at);
+            var mat = element == Element.Water || WorldLayout.SurfaceAt(at.x, at.z) == Surface.Water ? Mat.Water : element == Element.Fire ? Mat.Sand : Mat.Soil;
+            Gather(mat, mat == Mat.Water ? 5 : 3, at + Vector3.up);
+            Fx.Burst(at, Materials.Color(mat), 8, 3f);
+            Sfx.Play(Sound.Recall, 0.4f);
+        }
+
+        public void OnGathered(SpeciesData species, Vector3 at)
+        {
+            if (state == State.Ending) return;
+            if (Random.value < 0.1f)
+            {
+                var finds = System.Array.FindAll(database.props, p => p.element == species.element && p.bonus == 0f);
+                var found = finds[Random.Range(0, finds.Length)];
+                Vivarium.Give(found, 1);
+                GameUI.Instance.Toast($"{species.displayName}의 선물: {found.displayName}");
+                return;
+            }
+            var mat = species.gathers[Random.Range(0, species.gathers.Length)];
+            int count = mat <= Mat.Water ? 2 : 1;
+            if (VivariumOpen) Gather(mat, count, at);
+            else Vivarium.Give(mat, count);
+        }
+
+        public void OnPropPlaced(PropData prop)
+        {
+            placedProp = true;
+            if (prop.bonus > 0f) GameUI.Instance.Toast($"{ElementChart.Name(prop.element)} 달팽이의 체력과 공격 +{(Vivarium.BonusFor(prop.element) - 1f) * 100f:0}%");
+        }
+
+        public void SummonQuick(int index)
+        {
+            if (Vivarium.Quick[index] != null) Summon(Vivarium.Quick[index]);
+        }
+
+        public void Summon(CreatureInstance creature)
+        {
+            if (Vivarium.Out == creature) return;
+            if (creature.Fainted) { GameUI.Instance.Toast($"기절한 달팽이는 체력이 {Vivarium.ReviveRatio * 100f:0}%까지 회복되어야 나올 수 있습니다"); return; }
             RecallAlly();
             Vector3 position = player.transform.position + player.transform.right * 1.8f;
-            Ally = Creature.SpawnAlly(creature, Carried, position);
+            Ally = Creature.SpawnAlly(creature, Vivarium, position);
+            Vivarium.Out = creature;
+            tank.Sync();
             Fx.Circle(position, ElementChart.Color(creature.species.element), 1.8f, 0.9f);
             Fx.Flash(position + Vector3.up, ElementChart.Color(creature.species.element), 4f, 0.25f);
             Fx.Burst(position + Vector3.up, ElementChart.Color(creature.species.element), 25);
@@ -310,6 +299,8 @@ namespace TinyWorld
             Sfx.Play(Sound.Recall, 0.6f);
             Destroy(Ally.gameObject);
             Ally = null;
+            Vivarium.Out = null;
+            tank.Sync();
         }
 
         public void UseAllySkill()
@@ -319,17 +310,16 @@ namespace TinyWorld
 
         public void OnAllyFainted(Creature ally)
         {
-            GameUI.Instance.Toast($"{ally.Label}이(가) 기절했다! 비바리움에서 회복하세요");
+            GameUI.Instance.Toast($"{ally.Label}이(가) 기절했다! 비바리움 안에서 회복합니다");
             RecallAlly();
         }
 
         public void OnGuardianDefeated(Element element)
         {
-            Jars.Add(new Vivarium(ElementChart.Name(element) + " 비바리움", element));
-            GameUI.Instance.Banner($"{ElementChart.Name(element)} 비바리움 획득!", $"{ElementChart.Name(element)} 달팽이의 체력과 공격 +{Vivarium.ThemeBonus * 100f:0}%");
+            Vivarium.Blessings.Add(element);
+            GameUI.Instance.Banner($"{ElementChart.Name(element)}의 힘을 얻었다!", $"{ElementChart.Name(element)} 달팽이의 체력과 공격 +{Vivarium.GuardianBonus * 100f:0}%");
             Sfx.Play(Sound.Fanfare, 0.9f, 0f);
             Fx.Confetti(player.Center, 40);
-            RefreshJars();
             UpdateGateLabel();
             if (GuardiansDefeated == guardiansNeeded) StartCoroutine(OpenGate());
         }
@@ -353,59 +343,12 @@ namespace TinyWorld
             gate.gameObject.SetActive(false);
         }
 
-        public void Carry(Vivarium jar)
-        {
-            Carried = jar;
-            RefreshJars();
-        }
-
-        public bool MoveCreature(CreatureInstance creature, Vivarium from, Vivarium to)
-        {
-            if (!to.TryAdd(creature)) return false;
-            from.Creatures.Remove(creature);
-            RefreshJars();
-            return true;
-        }
-
-        public bool MoveProp(PropData prop, Vivarium from, Vivarium to)
-        {
-            if (!to.TryAdd(prop)) return false;
-            from.Props.Remove(prop);
-            RefreshJars();
-            return true;
-        }
-
-        public void Release(CreatureInstance creature, Vivarium jar)
-        {
-            jar.Creatures.Remove(creature);
-            RefreshJars();
-        }
-
-        public void Release(PropData prop, Vivarium jar)
-        {
-            jar.Props.Remove(prop);
-            RefreshJars();
-        }
-
-        void OnBorn(Vivarium jar, CreatureInstance child)
+        void OnBorn(CreatureInstance child)
         {
             Births++;
             Sfx.Play(Sound.Birth, 0.9f, 0f);
-            GameUI.Instance.Toast($"{jar.Name}에서 {child.Label}이(가) 태어났다! 잠재력 {child.potential:0.00}");
-            RefreshJars();
-        }
-
-        void RefreshJars()
-        {
-            player.backJar.Show(Carried);
-            for (int i = 0; i < tableJars.Length; i++)
-            {
-                bool visible = i < Jars.Count && Jars[i] != Carried;
-                tableJars[i].gameObject.SetActive(visible);
-                if (visible) tableJars[i].Show(Jars[i]);
-            }
-            if (InsideVivarium) room.Show(room.Current);
-            GameUI.Instance.RefreshMenu();
+            GameUI.Instance.Toast($"{child.Label}이(가) 태어났다! 잠재력 {child.potential:0.00}");
+            tank.Sync();
         }
     }
 }

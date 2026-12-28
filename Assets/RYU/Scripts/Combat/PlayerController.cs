@@ -13,22 +13,18 @@ namespace TinyWorld
         public float swingReach = 3.4f;
         public float netRange = 13f;
         public float netInterval = 0.8f;
+        public float scoopInterval = 0.4f;
         public Transform model;
         public Transform netTip;
-        public JarView backJar;
         public ThirdPersonCamera view;
 
         const float DodgeSeconds = 0.28f;
         const float SwingSeconds = 0.32f;
         const float SwingHalfAngle = 75f;
 
-        /// 최근에 공격했거나 조준 중인 적. 함께 싸우는 생물이 이 적을 노린다.
         public Combatant FocusTarget { get; private set; }
 
-        /// 비바리움 안에서 흙과 물을 부을 자리
-        public Vector3? BrushPoint { get; private set; }
-
-        float swingLeft, hitLeft, dodgeLeft, dodgeCooldown, netLeft;
+        float swingLeft, hitLeft, dodgeLeft, dodgeCooldown, netLeft, scoopLeft;
         Vector3 dodgeDirection;
         float swing, stepLeft, runBlend, dodgeSpin;
         Transform net;
@@ -41,7 +37,6 @@ namespace TinyWorld
             MaxHp = Hp = maxHp;
             flash = gameObject.AddComponent<HitFlash>();
             flash.Bind(model);
-            // 모델에 Net이 있으면 휘두를 때 움직인다. 없어도 동작한다.
             foreach (var t in model.GetComponentsInChildren<Transform>())
                 if (t.name == "Net") net = t;
             if (net != null) netRest = net.localRotation;
@@ -55,7 +50,7 @@ namespace TinyWorld
             swingLeft -= Time.deltaTime;
             dodgeCooldown -= Time.deltaTime;
             netLeft -= Time.deltaTime;
-            BrushPoint = null;
+            scoopLeft -= Time.deltaTime;
             Animate();
             if (hitLeft > 0f && (hitLeft -= Time.deltaTime) <= 0f) SwingHit();
 
@@ -68,19 +63,13 @@ namespace TinyWorld
             }
 
             UpdateMovement(keyboard);
-            if (keyboard.eKey.wasPressedThisFrame) { GameManager.Instance.Interact(); return; }
-            if (GameManager.Instance.InsideVivarium)
-            {
-                Decorate(mouse.leftButton.isPressed, mouse.rightButton.isPressed, keyboard.shiftKey.isPressed);
-                return;
-            }
-
+            if (keyboard.eKey.isPressed) Scoop();
             if (mouse.leftButton.isPressed) Swing();
             if (mouse.rightButton.wasPressedThisFrame) ThrowNet();
             if (keyboard.rKey.wasPressedThisFrame) GameManager.Instance.UseAllySkill();
             if (keyboard.qKey.wasPressedThisFrame) GameManager.Instance.RecallAlly();
-            for (int i = 0; i < Vivarium.Capacity; i++)
-                if (keyboard[Key.Digit1 + i].wasPressedThisFrame) GameManager.Instance.Summon(i);
+            for (int i = 0; i < Vivarium.QuickSlots; i++)
+                if (keyboard[Key.Digit1 + i].wasPressedThisFrame) GameManager.Instance.SummonQuick(i);
         }
 
         void UpdateMovement(Keyboard keyboard)
@@ -113,7 +102,6 @@ namespace TinyWorld
             Move(direction * moveSpeed);
         }
 
-        /// 달리기, 숨쉬기, 잠자리채 휘두르기, 구르기. 전용 애니메이션이 생기면 이 함수만 바꾸면 된다.
         void Animate()
         {
             Vector3 velocity = Body.velocity;
@@ -134,7 +122,6 @@ namespace TinyWorld
             Fx.Dust(transform.position, 2);
         }
 
-        /// 잠자리채를 휘두른다. 앞에 있는 적을 한꺼번에 때린다.
         public void Swing()
         {
             if (swingLeft > 0f) return;
@@ -164,17 +151,14 @@ namespace TinyWorld
             }
         }
 
-        /// 비바리움 안: 흙을 쌓거나 파고, 물을 붓거나 뺀다.
-        public void Decorate(bool soil, bool water, bool reverse)
+        public void Scoop()
         {
-            var land = GameManager.Instance.room.land;
-            if (!land.Aim(view.transform, out Vector3 point)) return;
-            BrushPoint = point;
-            if (soil) land.Soil(point, reverse);
-            else if (water) land.Water(point, reverse);
+            if (scoopLeft > 0f) return;
+            scoopLeft = scoopInterval;
+            swing = Mathf.Max(swing, 0.6f);
+            GameManager.Instance.Scoop(transform.position + transform.forward * 0.8f + Vector3.up * 0.4f);
         }
 
-        /// 화면 중앙에 가장 가까운 적
         public Combatant AimedEnemy()
         {
             Combatant best = null;
@@ -191,7 +175,6 @@ namespace TinyWorld
             return best;
         }
 
-        /// 그물이 향할 대상. 잡을 수 있는 것을 먼저 고른다.
         public IShrinkable AimedShrinkable()
         {
             IShrinkable best = null;

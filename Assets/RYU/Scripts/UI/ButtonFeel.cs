@@ -4,7 +4,6 @@ using UnityEngine.UI;
 
 namespace TinyWorld
 {
-    /// 버튼 공통 반응: 마우스를 올리면 살짝 커지고, 누르면 소리가 나고, 쓸 수 없으면 흐려진다.
     [RequireComponent(typeof(Button), typeof(CanvasGroup))]
     public class ButtonFeel : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
     {

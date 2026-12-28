@@ -19,7 +19,7 @@ namespace TinyWorld
 
         Camera cam;
         float currentDistance;
-        float introBlend;   // 0 타이틀 궤도, 1 플레이 시점
+        float introBlend;
 
         void Awake()
         {
@@ -30,8 +30,8 @@ namespace TinyWorld
         void LateUpdate()
         {
             var game = GameManager.Instance;
-            if (!game.IsCinematic) Follow(game);
-            Feel.Apply(cam, game.IsCinematic ? 42f : fieldOfView);
+            if (!game.WatchingTank) Follow(game);
+            Feel.Apply(cam, game.WatchingTank ? 42f : fieldOfView);
         }
 
         void Follow(GameManager game)
@@ -57,7 +57,6 @@ namespace TinyWorld
             introBlend = Mathf.MoveTowards(introBlend, game.InTitle ? 0f : 1f, Time.deltaTime / 1.8f);
             if (introBlend < 1f)
             {
-                // 타이틀에서는 거점을 천천히 돌고, 시작하면 플레이어 뒤로 내려온다.
                 float angle = Time.time * 5f + 205f;
                 Vector3 orbit = Quaternion.Euler(0f, angle, 0f) * new Vector3(0f, 5.6f, -15.5f);
                 Quaternion look = Quaternion.LookRotation(new Vector3(0f, 3.2f, 0f) - orbit);

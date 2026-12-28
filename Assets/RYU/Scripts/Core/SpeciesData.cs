@@ -2,6 +2,8 @@ using UnityEngine;
 
 namespace TinyWorld
 {
+    public enum Habitat { Grass, Flowers, WetSoil, Trees, Water, Sand, Rocks }
+
     [CreateAssetMenu(menuName = "TinyWorld/생물")]
     public class SpeciesData : ScriptableObject
     {
@@ -15,5 +17,11 @@ namespace TinyWorld
         public float attackInterval = 1.3f;
         public float radius = 0.6f;
         public float height = 1.4f;
+
+        [Header("비바리움")]
+        public Habitat habitat;
+        [Tooltip("만족도가 100%가 되는 넓이(0~1) 또는 개수")] public float habitatNeed = 0.25f;
+        [Tooltip("모아 오는 재료")] public Mat[] gathers = new Mat[0];
+        [Tooltip("물속에서 산다")] public bool swims;
     }
 }

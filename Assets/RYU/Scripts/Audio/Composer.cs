@@ -1,6 +1,5 @@
 namespace TinyWorld
 {
-    /// 짧게 반복되는 배경음악 세 곡
     public static class Composer
     {
         const Synth.Wave Tri = Synth.Wave.Triangle, Bell = Synth.Wave.Bell, Square = Synth.Wave.Square;
@@ -17,7 +16,6 @@ namespace TinyWorld
         static void Pluck(Synth s, float at, int note, float volume, float decay = 4f, Synth.Wave wave = Bell) =>
             s.Tone(at, 1.1f, Synth.Note(note), Synth.Note(note), volume, decay, wave);
 
-        /// 들판: 밝고 느긋한 모험
         public static float[] Field()
         {
             const float beat = 60f / 104f;
@@ -43,7 +41,6 @@ namespace TinyWorld
             return s.Finish(0.7f);
         }
 
-        /// 비바리움: 오르골 왈츠
         public static float[] Vivarium()
         {
             const float beat = 60f / 92f;
@@ -66,7 +63,6 @@ namespace TinyWorld
             return s.Finish(0.6f);
         }
 
-        /// 거인: 몰아치는 전투
         public static float[] Boss()
         {
             const float beat = 60f / 144f;

@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace TinyWorld
 {
-    /// 음원 파일 없이 소리를 합성한다. 실제 음원이 생기면 Sfx의 클립만 바꾸면 된다.
     public class Synth
     {
         public const int Rate = 22050;
@@ -13,7 +12,6 @@ namespace TinyWorld
 
         public Synth(float seconds) => Data = new float[(int)(seconds * Rate)];
 
-        // 스레드에서도 쓸 수 있게 UnityEngine.Random을 쓰지 않는다.
         float Noise()
         {
             noise ^= noise << 13; noise ^= noise >> 17; noise ^= noise << 5;
@@ -50,7 +48,6 @@ namespace TinyWorld
                 float t = i / (float)Rate;
                 float frequency = Mathf.Lerp(from, to, t / duration) * (1f + vibrato * Mathf.Sin(t * 38f));
                 phase += frequency / Rate;
-                // 끝을 넘는 소리는 앞으로 이어 붙여 반복 재생이 자연스럽다.
                 Data[index % Data.Length] += Sample(wave, phase) * volume * Envelope(t, duration, attack, decay);
             }
             return this;

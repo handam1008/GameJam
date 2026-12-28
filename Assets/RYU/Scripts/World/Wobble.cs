@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace TinyWorld
 {
-    /// 모델 부품을 사인파로 흔든다. 숨쉬기, 날갯짓, 꼬리 흔들기, 떠다니기에 쓴다.
     public class Wobble : MonoBehaviour
     {
         public Vector3 rotate;

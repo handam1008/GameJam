@@ -13,7 +13,6 @@ namespace TinyWorld
             return 1f + (c + 1f) * Mathf.Pow(t - 1f, 3f) + c * Mathf.Pow(t - 1f, 2f);
         }
 
-        /// 화면 연출용. 시간이 느려지거나 멈춰도 계속 움직인다.
         public static IEnumerator Tween(float duration, System.Action<float> apply)
         {
             for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / duration)

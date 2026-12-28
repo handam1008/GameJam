@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace TinyWorld
 {
-    /// 맞은 순간 모델 전체를 하얗게 번쩍인다.
     public class HitFlash : MonoBehaviour
     {
         static readonly int FlashId = Shader.PropertyToID("_Flash");

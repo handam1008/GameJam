@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace TinyWorld
 {
-    /// 시각 효과 모음. 입자 시스템을 종류별로 하나씩만 두고 Emit으로 재사용한다.
     public class Fx : MonoBehaviour
     {
         static Fx instance;
@@ -79,8 +78,6 @@ namespace TinyWorld
         static void Emit(ParticleSystem ps, Vector3 position, Vector3 velocity, Color color, float size, float life) =>
             ps.Emit(new ParticleSystem.EmitParams { position = position, velocity = velocity, startColor = color, startSize = size, startLifetime = life }, 1);
 
-        // ── 기본 효과 ─────────────────────────────────────
-
         public static void Burst(Vector3 position, Color color, int count, float speed = 6f)
         {
             for (int i = 0; i < count; i++)
@@ -125,8 +122,6 @@ namespace TinyWorld
 
         public static void Trail(Vector3 position, Color color, float size = 0.35f) =>
             Emit(instance.dots, position + Random.insideUnitSphere * 0.15f, Random.insideUnitSphere * 0.5f, color, size, 0.45f);
-
-        // ── 속성 기술 ─────────────────────────────────────
 
         public static void Skill(Element element, Vector3 center, float radius)
         {
@@ -201,8 +196,6 @@ namespace TinyWorld
             }
         }
 
-        // ── 글자 ─────────────────────────────────────────
-
         public static void DamageText(Vector3 position, float amount, float multiplier)
         {
             Color color = multiplier > 1f ? Palette.Gold : multiplier < 1f ? Palette.Stone : Palette.Cream;
@@ -240,16 +233,13 @@ namespace TinyWorld
             Destroy(t.gameObject);
         }
 
-        // ── 잡아서 작게 만들기 ─────────────────────────────────────
-
-        /// 그물에 덮인 대상이 버둥대다가, 작아져 소용돌이치며 병으로 들어간다. 끝나면 대상을 없앤다.
         public static void ShrinkInto(Transform target, Vector3 center, float radius, System.Action onDone = null) =>
             instance.StartCoroutine(instance.ShrinkRoutine(target, center, radius, onDone));
 
         IEnumerator ShrinkRoutine(Transform target, Vector3 center, float radius, System.Action onDone)
         {
-            var player = GameManager.Instance.player;
-            var jar = player.backJar.transform;
+            var tank = GameManager.Instance.tank;
+            var jar = tank.transform;
             Vector3 startScale = target.localScale;
             Vector3 ground = target.position;
             Color magic = Palette.Magic;
@@ -284,7 +274,7 @@ namespace TinyWorld
                 Trail(path, magic, 0.45f);
                 yield return null;
             }
-            player.backJar.Pulse();
+            tank.Pulse();
             Burst(jar.position + Vector3.up * 0.5f, Palette.Gold, 22, 5f);
             Flash(jar.position + Vector3.up * 0.4f, Palette.Gold, 2.2f, 0.25f);
             Sfx.Play(Sound.Capture, 1f, 0f);

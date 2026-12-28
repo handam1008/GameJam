@@ -1,6 +1,5 @@
 Shader "TinyWorld/Water"
 {
-    // 물웅덩이와 용암 겸용. 셀 무늬가 흐른다.
     Properties
     {
         _BaseColor("Deep", Color) = (0.2,0.5,0.9,1)

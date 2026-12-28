@@ -1,25 +1,14 @@
 Shader "TinyWorld/Ground"
 {
-    // 풀밭 위에 길, 속성 지역, 거점, 투기장을 노이즈로 자연스럽게 섞어 칠한다.
     Properties
     {
-        _BaseColor("Grass", Color) = (0.5,0.7,0.4,1)
-        _DarkColor("Grass Dark", Color) = (0.3,0.55,0.4,1)
-        _PathColor("Path", Color) = (0.9,0.8,0.6,1)
+        _GroundMap("Ground (A = lava)", 2D) = "white" {}
+        _MapRect("Map Rect (origin, size)", Vector) = (-240,-172,480,360)
         _ShadowTint("Shadow Tint", Color) = (0.35,0.3,0.6,1)
-        _HillColor("Hill", Color) = (0.6,0.57,0.65,1)
-        _ArenaColor("Arena", Color) = (0.4,0.36,0.5,1)
-        _Zone0("Zone0 (xz, radius)", Vector) = (0,0,0,0)
-        _Zone1("Zone1", Vector) = (0,0,0,0)
-        _Zone2("Zone2", Vector) = (0,0,0,0)
-        _Zone3("Zone3", Vector) = (0,0,0,0)
-        _ZoneColor0("Zone Color0", Color) = (1,0,0,1)
-        _ZoneColor1("Zone Color1", Color) = (0,0,1,1)
-        _ZoneColor2("Zone Color2", Color) = (0,1,0,1)
-        _ZoneColor3("Zone Color3", Color) = (1,1,0,1)
-        _Arena("Arena (xz, radius)", Vector) = (0,109,27,0)
-        _BaseRadius("Base Radius", Float) = 8
-        _PathWidth("Path Width", Float) = 1.9
+        _RockColor("Rock", Color) = (0.6,0.57,0.65,1)
+        [HDR] _LavaColor("Lava Glow", Color) = (1,0.5,0.2,1)
+        _Shell("Shell Mountain (xz, radius)", Vector) = (0,116.8,60,0)
+        _WaterLevel("Water Level", Float) = -0.6
     }
     SubShader
     {
@@ -27,11 +16,11 @@ Shader "TinyWorld/Ground"
         HLSLINCLUDE
         #include "TinyCommon.hlsl"
         CBUFFER_START(UnityPerMaterial)
-            half4 _BaseColor, _DarkColor, _PathColor, _ShadowTint, _HillColor, _ArenaColor;
-            float4 _Zone0, _Zone1, _Zone2, _Zone3, _Arena;
-            half4 _ZoneColor0, _ZoneColor1, _ZoneColor2, _ZoneColor3;
-            float _BaseRadius, _PathWidth;
+            float4 _MapRect, _Shell;
+            half4 _ShadowTint, _RockColor, _LavaColor;
+            float _WaterLevel;
         CBUFFER_END
+        TEXTURE2D(_GroundMap); SAMPLER(sampler_GroundMap);
         struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
         struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; half3 normalWS : TEXCOORD1; };
         Varyings Vert(Attributes v)
@@ -56,50 +45,25 @@ Shader "TinyWorld/Ground"
             #pragma multi_compile_fragment _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
 
-            float Segment(float2 p, float2 a, float2 b)
-            {
-                float2 ab = b - a;
-                return distance(p, a + ab * saturate(dot(p - a, ab) / dot(ab, ab)));
-            }
-
-            half3 Zone(half3 color, float2 p, float4 zone, half3 zoneColor, float wobble, float patches)
-            {
-                float d = distance(p, zone.xy) + wobble * 5;
-                half3 c = zoneColor * lerp(0.82, 1.08, patches);
-                color = lerp(color, zoneColor * 0.72, smoothstep(zone.z + 1.6, zone.z + 1.2, d));
-                return lerp(color, c, smoothstep(zone.z + 0.4, zone.z, d));
-            }
-
             half4 Frag(Varyings i) : SV_Target
             {
                 float2 p = i.positionWS.xz;
+                half3 normal = normalize(i.normalWS);
+                half4 map = SAMPLE_TEXTURE2D(_GroundMap, sampler_GroundMap, (p - _MapRect.xy) / _MapRect.zw);
+                float patches = smoothstep(0.45, 0.52, TinyFbm(p * 0.3 + 3.1)) * 0.6 + smoothstep(0.55, 0.6, TinyFbm(p * 1.1)) * 0.4;
+                half3 color = map.rgb * lerp(0.93, 1.05, patches);
+
                 float wobble = TinyFbm(p * 0.35) - 0.5;
-                float patches = smoothstep(0.45, 0.52, TinyFbm(p * 0.11 + 3.1)) * 0.6 + smoothstep(0.55, 0.6, TinyFbm(p * 0.6)) * 0.4;
-                half3 color = lerp(_DarkColor.rgb, _BaseColor.rgb, 0.35 + patches * 0.65);
+                half outsideShell = smoothstep(_Shell.z, _Shell.z + 2, distance(p, _Shell.xy));
+                half steep = smoothstep(0.8, 0.74, normal.y + wobble * 0.12) * outsideShell;
+                half layers = lerp(0.88, 1.06, smoothstep(0.45, 0.55, frac(i.positionWS.y * 0.42 + wobble)));
+                color = lerp(color, lerp(map.rgb, _RockColor.rgb, 0.6) * layers, steep);
+                color *= lerp(0.8, 1, smoothstep(_WaterLevel + 0.05, _WaterLevel + 0.3, i.positionWS.y + wobble * 0.2));
 
-                float path = min(min(Segment(p, 0, _Zone0.xy), Segment(p, 0, _Zone1.xy)), min(Segment(p, 0, _Zone2.xy), Segment(p, 0, _Zone3.xy)));
-                path = min(path, Segment(p, 0, float2(0, 78)));
-                path = min(path - _PathWidth, length(p) - _BaseRadius) + wobble * 2.6;
-                half3 pathColor = _PathColor.rgb * lerp(0.9, 1.04, smoothstep(0.5, 0.55, TinyFbm(p * 1.3)));
-
-                color = Zone(color, p, _Zone0, _ZoneColor0.rgb, wobble, patches);
-                color = Zone(color, p, _Zone1, _ZoneColor1.rgb, wobble, patches);
-                color = Zone(color, p, _Zone2, _ZoneColor2.rgb, wobble, patches);
-                color = Zone(color, p, _Zone3, _ZoneColor3.rgb, wobble, patches);
-                color = lerp(color, _PathColor.rgb * 0.74, smoothstep(0.42, 0.3, path));
-                color = lerp(color, pathColor, smoothstep(0.1, 0.0, path));
-
-                // 투기장: 동심원 문양이 새겨진 돌바닥
-                float a = distance(p, _Arena.xy);
-                float2 toArena = p - _Arena.xy;
-                float spokes = abs(frac(atan2(toArena.y, toArena.x) / 6.28318 * 12) - 0.5);
-                float rings = abs(frac(a / 5.4) - 0.5);
-                half3 stone = _ArenaColor.rgb * lerp(0.92, 1.08, smoothstep(0.5, 0.55, TinyFbm(p * 0.8)));
-                stone *= lerp(0.72, 1, saturate(smoothstep(0.02, 0.035, 0.5 - rings) * smoothstep(0.1, 0.16, (0.5 - spokes) * a * 0.4)));
-                color = lerp(color, stone, step(77, p.y) * step(abs(p.x), 31));
-
-                color = lerp(color, _HillColor.rgb * lerp(0.9, 1.05, patches), smoothstep(5, 13, i.positionWS.y + wobble * 6));
-                return half4(TinyFog(TinyToon(color, _ShadowTint.rgb, i.positionWS, normalize(i.normalWS), i.positionCS, 0), i.positionWS), 1);
+                half3 lit = TinyToon(color, _ShadowTint.rgb, i.positionWS, normal, i.positionCS, 0);
+                half pulse = 0.75 + 0.25 * sin(_Time.y * 1.3 + TinyFbm(p * 0.4) * 12);
+                lit += map.a * map.rgb * _LavaColor.rgb * pulse;
+                return half4(TinyFog(lit, i.positionWS), 1);
             }
             ENDHLSL
         }

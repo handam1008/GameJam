@@ -4,11 +4,10 @@
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
-// Atmosphere.cs가 채우는 전역 값
 float4 _TWFogColor;
-float4 _TWFogParams;   // x 시작, y 끝, z 최대 농도
-float4 _TWPlayerPos;   // 풀이 비켜나는 위치
-float _TWCloud;        // 구름 그림자 세기
+float4 _TWFogParams;
+float4 _TWPlayerPos;
+float _TWCloud;
 half4 _TWAmbientSky, _TWAmbientEquator, _TWAmbientGround;
 
 float TinyHash(float2 p)
@@ -38,7 +37,6 @@ half3 TinyFog(half3 color, float3 positionWS)
     return lerp(color, _TWFogColor.rgb, f * f * (3 - 2 * f) * _TWFogParams.z);
 }
 
-// 부드러운 2단 툰 명암. 그늘은 검정이 아니라 shadowTint 색이 된다.
 half3 TinyToon(half3 albedo, half3 shadowTint, float3 positionWS, half3 normalWS, float4 positionCS, half rimStrength)
 {
     Light light = GetMainLight(TransformWorldToShadowCoord(positionWS));

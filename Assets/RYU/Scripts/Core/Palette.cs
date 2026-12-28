@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace TinyWorld
 {
-    /// 게임의 모든 색은 여기서 가져온다.
     public static class Palette
     {
         public static readonly Color Grass = Hex("7DB86A");

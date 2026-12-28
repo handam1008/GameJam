@@ -3,7 +3,6 @@ using UnityEngine.UI;
 
 namespace TinyWorld
 {
-    /// 부드럽게 줄고, 잃은 만큼이 잠시 하얗게 남는 막대. 꽉 찬 길이는 Fill에 정해 둔 너비다.
     public class UiBar : MonoBehaviour
     {
         public Image fill;

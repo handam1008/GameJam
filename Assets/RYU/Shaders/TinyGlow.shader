@@ -1,6 +1,5 @@
 Shader "TinyWorld/Glow"
 {
-    // 텍스처 없이 그리는 빛 효과. 입자, 궤적, 고리, 마법진에 쓴다.
     Properties
     {
         [HDR] _Color("Color", Color) = (1,1,1,1)

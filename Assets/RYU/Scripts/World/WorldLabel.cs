@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace TinyWorld
 {
-    /// 월드에 떠 있는 안내 글자. 항상 카메라를 본다.
     public class WorldLabel : MonoBehaviour
     {
         [TextArea] public string text;

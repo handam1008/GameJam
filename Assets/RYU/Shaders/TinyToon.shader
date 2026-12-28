@@ -119,7 +119,6 @@ Shader "TinyWorld/Toon"
                 float3 normalCS = mul((float3x3)UNITY_MATRIX_VP, TransformObjectToWorldNormal(n));
                 float2 dir = normalize(normalCS.xy + 1e-5);
                 dir.x *= _ScreenParams.y / _ScreenParams.x;
-                // 멀어지면 가늘어져 배경이 지저분해지지 않는다.
                 float fade = saturate(1.15 - o.positionCS.w / 80);
                 o.positionCS.xy += dir * (_OutlineWidth * fade * 2 / 1080) * o.positionCS.w;
                 return o;

@@ -4,14 +4,13 @@ using UnityEngine.Rendering;
 
 namespace TinyWorld
 {
-    /// 시작할 때 풀과 꽃을 구역별 메시로 만든다. 에셋으로 저장하지 않아 저장소가 커지지 않는다.
     public class GrassField : MonoBehaviour
     {
         public Material material;
         [Tooltip("1제곱미터당 풀 포기 수")] public float density = 2.2f;
-        [Tooltip("0보다 크면 필드 대신 이 자리의 원판에만 심는다 (비바리움 안)")] public float discRadius;
 
-        const float ChunkSize = 18f;
+        const float ChunkSize = 20f;
+        const float ViewDistance = 85f;
         static readonly Color[] Flowers = { Palette.Gold, Palette.Cream, Palette.Magic, Palette.Fire };
 
         static readonly Color SoftTip = Color.Lerp(Palette.Grass, Palette.GrassTip, 0.6f);
@@ -20,6 +19,8 @@ namespace TinyWorld
         readonly List<Vector3> normals = new List<Vector3>();
         readonly List<Color> colors = new List<Color>();
         readonly List<int> triangles = new List<int>();
+        readonly List<Vector2> waiting = new List<Vector2>();
+        readonly List<(Vector2 center, GameObject chunk)> planted = new List<(Vector2, GameObject)>();
         System.Random random;
 
         float Next(float min, float max) => min + (float)random.NextDouble() * (max - min);
@@ -27,14 +28,70 @@ namespace TinyWorld
         void Start()
         {
             random = new System.Random(11);
-            if (discRadius > 0f)
+            for (float x = WorldLayout.Origin.x; x < WorldLayout.Origin.x + WorldLayout.Size.x; x += ChunkSize)
+                for (float z = WorldLayout.Origin.y; z < WorldLayout.Origin.y + WorldLayout.Size.y; z += ChunkSize)
+                    waiting.Add(new Vector2(x, z));
+            while (BuildNearest()) { }
+        }
+
+        void Update()
+        {
+            BuildNearest();
+            foreach (var (center, chunk) in planted) chunk.SetActive(Vector2.Distance(center, PlayerPoint) < ViewDistance + ChunkSize);
+        }
+
+        static Vector2 PlayerPoint
+        {
+            get
             {
-                BuildDisc();
-                return;
+                var position = GameManager.Instance.player.transform.position;
+                return new Vector2(position.x, position.z);
             }
-            for (float x = -90f; x < 90f; x += ChunkSize)
-                for (float z = -80f; z < WorldLayout.GateZ; z += ChunkSize)
-                    BuildChunk(x, z);
+        }
+
+        bool BuildNearest()
+        {
+            int best = -1;
+            float bestDistance = ViewDistance;
+            for (int i = 0; i < waiting.Count; i++)
+            {
+                float distance = Vector2.Distance(waiting[i] + Vector2.one * ChunkSize * 0.5f, PlayerPoint);
+                if (distance >= bestDistance) continue;
+                bestDistance = distance;
+                best = i;
+            }
+            if (best < 0) return false;
+            var corner = waiting[best];
+            waiting.RemoveAt(best);
+            BuildChunk(corner.x, corner.y);
+            return true;
+        }
+
+        static float Cover(string region)
+        {
+            switch (region)
+            {
+                case "plain": return 1f;
+                case "wind": return 1.1f;
+                case "lake": case "pen": return 0.75f;
+                case "earth": case "swamp": return 0.5f;
+                case "coral": case "mount": return 0.35f;
+                default: return 0.04f;
+            }
+        }
+
+        static Color Tint(string region)
+        {
+            switch (region)
+            {
+                case "wind": return Palette.Wind;
+                case "lake": case "coral": return Color.Lerp(Palette.Wind, Palette.Grass, 0.5f);
+                case "earth": return Palette.Earth;
+                case "swamp": case "pen": return Palette.GrassDark;
+                case "mount": return Palette.Magic;
+                case "fire": return Palette.Fire;
+                default: return Palette.Grass;
+            }
         }
 
         void BuildChunk(float x0, float z0)
@@ -44,45 +101,28 @@ namespace TinyWorld
             for (int i = 0; i < count; i++)
             {
                 var p = new Vector2(x0 + Next(0f, ChunkSize), z0 + Next(0f, ChunkSize));
-                if (p.y > WorldLayout.GateZ - 3f || WorldLayout.PathDistance(p) < 0.7f) continue;
+                if (WorldLayout.SurfaceAt(p.x, p.y) != Surface.Ground || !WorldLayout.CanStand(p.x, p.y)) continue;
                 float height = WorldLayout.Height(p.x, p.y);
-                if (height > 7f) continue;
+                if (height < WorldLayout.WaterLevel + 0.45f) continue;
                 float patch = Mathf.PerlinNoise(p.x * 0.09f + 40f, p.y * 0.09f + 40f);
-                if (Next(0f, 1f) > patch * 1.7f) continue;
+                string region = WorldLayout.RegionAt(p.x, p.y).key;
+                if (Next(0f, 1f) > patch * 1.7f * Cover(region)) continue;
 
                 Color root = Palette.GrassDark, tip = SoftTip;
-                float size = Next(0.35f, 0.75f) * (0.6f + patch * 0.7f);
-                for (int zone = 0; zone < 4; zone++)
+                if (region != "plain")
                 {
-                    if (Vector2.Distance(p, WorldLayout.Zones[zone]) > WorldLayout.ZoneRadius - 1f) continue;
-                    var element = WorldLayout.Elements[zone];
-                    if (element == Element.Fire && Next(0f, 1f) < 0.75f) { size = 0f; break; }
-                    root = Color.Lerp(ElementChart.Color(element), Palette.Ink, 0.35f);
-                    tip = Color.Lerp(ElementChart.Color(element), Palette.Cream, 0.2f);
+                    root = Color.Lerp(Tint(region), Palette.Ink, 0.35f);
+                    tip = Color.Lerp(Tint(region), Palette.Cream, 0.2f);
                 }
-                if (size <= 0f) continue;
-
+                float size = Next(0.35f, 0.75f) * (0.6f + patch * 0.7f);
                 var origin = new Vector3(p.x, height, p.y);
                 AddTuft(origin, size, root, tip);
                 if (Next(0f, 1f) < 0.035f) AddFlower(origin, size + 0.15f, Flowers[random.Next(Flowers.Length)]);
             }
-            Commit();
+            Commit(new Vector2(x0, z0) + Vector2.one * ChunkSize * 0.5f);
         }
 
-        void BuildDisc()
-        {
-            for (int i = 0; i < 520; i++)
-            {
-                float angle = Next(0f, Mathf.PI * 2f), distance = Mathf.Sqrt(Next(0.02f, 1f)) * discRadius;
-                var origin = new Vector3(Mathf.Cos(angle) * distance, 0f, Mathf.Sin(angle) * distance);
-                float size = Next(0.25f, 0.6f);
-                AddTuft(origin, size, Palette.GrassDark, SoftTip);
-                if (i % 9 == 0) AddFlower(origin, size + 0.15f, Flowers[random.Next(Flowers.Length)]);
-            }
-            Commit();
-        }
-
-        void Commit()
+        void Commit(Vector2 center)
         {
             if (vertices.Count == 0) return;
             var mesh = new Mesh { indexFormat = IndexFormat.UInt32, name = "Grass" };
@@ -97,6 +137,7 @@ namespace TinyWorld
             var renderer = go.GetComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
+            planted.Add((center, go));
         }
 
         void AddTuft(Vector3 origin, float size, Color root, Color tip)
@@ -129,7 +170,6 @@ namespace TinyWorld
         {
             int i = vertices.Count;
             vertices.Add(a); vertices.Add(b); vertices.Add(tip);
-            // 법선을 위로 두면 땅과 같은 밝기가 되어 자연스럽게 이어진다.
             for (int k = 0; k < 3; k++) normals.Add(Vector3.up);
             colors.Add(root); colors.Add(root); colors.Add(tipColor);
             triangles.Add(i); triangles.Add(i + 1); triangles.Add(i + 2);
