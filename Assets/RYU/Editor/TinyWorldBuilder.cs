@@ -394,15 +394,11 @@ namespace TinyWorld
             var root = Group("Vivarium", back);
             var tank = root.gameObject.AddComponent<VivariumTank>();
             tank.back = back;
-            tank.terrainMaterial = Material("TankTerrain", "TankTerrain", m => m.SetColor("_ShadowTint", Color.Lerp(Palette.Shadow, Color.white, 0.2f)));
-            tank.grassMaterial = Material("TankGrass", "TankTerrain", m =>
-            {
-                m.SetColor("_ShadowTint", Color.Lerp(Palette.Shadow, Color.white, 0.2f));
-                m.SetFloat("_Cull", 0f);
-                m.SetFloat("_Grain", 0f);
-                m.SetFloat("_Sway", 1f);
-            });
-            tank.waterMaterial = Material("TankWater", "TankLiquid", m => { });
+            Material Natural(string name) => AssetDatabase.LoadAssetAtPath<Material>($"Assets/CJY/VivariumPlus/Materials/{name}.mat");
+            tank.terrainMaterial = Natural("PlusTerrain");
+            tank.grassMaterial = Natural("PlusGrass");
+            tank.waterMaterial = Natural("PlusWater");
+            root.gameObject.AddComponent<TankMood>().backdrop = Natural("PlusBackdrop");
             tank.honeyMaterial = Material("TankHoney", "TankLiquid", m =>
             {
                 m.SetColor("_Deep", Color.Lerp(Palette.Gold, Palette.Wood, 0.6f).Alpha(0.97f));
@@ -449,10 +445,10 @@ namespace TinyWorld
             var root = Group("VivariumStudio", null, V(1000, 0, 0));
             manager.tank.table = Group("Table", root, V(0, -2.19f, 0));
             Ambient(root, V(0, 3, 0), V(24, 8, 24), Palette.Gold, 12f, 0.14f, V(0, 0.2f, 0), Glow("GlowDot", 0), 7f);
-            BuildDesk(root);
+            manager.tank.GetComponent<TankMood>().candle = BuildDesk(root);
         }
 
-        static void BuildDesk(Transform root)
+        static Light BuildDesk(Transform root)
         {
             var desk = Group("GiantDesk", root);
             for (int i = -3; i <= 3; i++) Part("Box", desk, V(0, -4.8f, i * 24f), V(320, 4.2f, 23.7f), i % 2 == 0 ? M.Wood : Toon("WoodLight", Color.Lerp(Palette.Wood, Palette.Path, 0.25f)));
@@ -485,7 +481,7 @@ namespace TinyWorld
             Wobble(flame, 7f, V(3, 0, 3), default, V(0.05f, 0.12f, 0.05f));
             Part("Drop", flame, Vector3.zero, V(6.5f, 13f, 6.5f), M.Bright(Element.Fire));
             Part("Drop", flame, V(0, 0.3f, -1.6f), V(3.8f, 8f, 3.8f), M.Flame);
-            Lamp(candle, V(0, 34, -6), Color.Lerp(Palette.Gold, Palette.Horizon, 0.4f), 130f, 260f);
+            var light = Lamp(candle, V(0, 34, -6), Color.Lerp(Palette.Gold, Palette.Horizon, 0.4f), 130f, 260f);
 
             Part("Rod", desk, V(44, -1.4f, -26), V(2.6f, 58, 2.6f), M.Gold, V(90, 38, 0));
             Part("Cone", desk, V(26.2f, -1.4f, -48.8f), V(2.6f, 6, 2.6f), M.WoodDark, V(90, 218, 0));
@@ -501,6 +497,7 @@ namespace TinyWorld
             Potion(V(-8, -2.7f, 64), 13, Element.Water);
             var other = Place(M.Jar(), desk, V(-30, -2.7f, -52), 26f, 0f);
             Place(M.BlossomTree, other, V(0, 0.09f, 0), 0.16f, 0f);
+            return light;
         }
     }
 }

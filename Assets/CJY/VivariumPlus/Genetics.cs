@@ -95,7 +95,7 @@ namespace VivariumPlus
             return new Forecast
             {
                 quality = quality,
-                seconds = Vivarium.BreedSeconds * Mathf.Lerp(1.3f, 0.7f, quality) * ((both & Trait.Fertile) != 0 ? 0.7f : 1f),
+                seconds = Vivarium.HatchSeconds * Mathf.Lerp(1.3f, 0.7f, quality) * ((both & Trait.Fertile) != 0 ? 0.7f : 1f),
                 potentialMin = Mathf.Min(Vivarium.MaxPotential, start * Mathf.Lerp(0.98f, 1.05f, quality)),
                 potentialMax = Mathf.Min(Vivarium.MaxPotential, start * Mathf.Lerp(1.06f, 1.15f, quality)),
                 mutation = Mathf.Lerp(0.08f, 0.2f, quality),

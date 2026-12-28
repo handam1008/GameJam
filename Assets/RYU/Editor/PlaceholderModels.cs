@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using static TinyWorld.TinyWorldAssets;
@@ -64,16 +65,31 @@ namespace TinyWorld
             dress(body);
         });
 
-        public static GameObject VolcanoSnail() => Snail("VolcanoSnail", Color.Lerp(Palette.StoneDark, Palette.Stone, 0.55f), t =>
+        static GameObject Sculpted(string name, string source, float lift = 0f) => Model(name, t =>
         {
-            var iron = Toon("IronShell", Color.Lerp(Palette.Ink, Palette.StoneDark, 0.5f));
-            var shell = Group("Shell", t, V(0, 0.2f, -0.12f), V(-10, 0, 0));
-            shell.localScale = V(1.12f, 1.32f, 1.12f);
-            Part("ShellTall", shell, Vector3.zero, Vector3.one, iron);
-            Part("TallSeams", shell, Vector3.zero, Vector3.one, Toon("LavaSeam", Palette.Fire, null, 0f, 0.5f, 0f, false));
+            const float scale = 1.15f;
+            var folder = new[] { "Assets/SDG/Fbx/" + source };
+            T Find<T>(string filter) where T : UnityEngine.Object => AssetDatabase.LoadAssetAtPath<T>(AssetDatabase.GUIDToAssetPath(AssetDatabase.FindAssets(filter, folder)[0]));
+            var parts = Find<GameObject>("t:Model").GetComponentsInChildren<MeshFilter>().ToLookup(f => f.name.Contains("Wings"));
+            var bounds = parts[false].First().GetComponent<Renderer>().bounds;
+            foreach (var part in parts[false]) bounds.Encapsulate(part.GetComponent<Renderer>().bounds);
+            var place = Matrix4x4.Scale(Vector3.one * scale) * Matrix4x4.Rotate(Quaternion.Euler(0, 180, 0)) * Matrix4x4.Translate(-V(bounds.center.x, bounds.min.y, bounds.center.z));
+            var paint = Toon(name + "Paint", Color.white);
+            paint.SetTexture("_BaseMap", Find<Texture2D>("BaseMap t:Texture2D"));
+            var body = Group("Body", t, V(0, lift, 0));
+            if (lift > 0f) Wobble(body, 2.4f, V(3, 0, 0), V(0, 0.06f, 0));
+            Part(Mesh(name, () => MeshFactory.Merged(parts[false], place)), body, Vector3.zero, Vector3.one, paint);
+            if (!parts[true].Any()) return;
             foreach (int s in new[] { -1, 1 })
-                for (int i = 0; i < 5; i++) Part("Ball", t, V((0.24f + 0.035f * Mathf.Min(i, 3)) * s, 0.09f, -0.6f + i * 0.27f), V(0.22f, 0.24f, 0.32f), iron, V(0, 0, 18 * s));
+            {
+                var hinge = V(0.3f * s, 0.3f, 0);
+                var wing = Group("Wing", body, hinge);
+                Wobble(wing, 5f, V(0, 0, 24 * s));
+                Part(Mesh(name + (s < 0 ? "WingL" : "WingR"), () => MeshFactory.Merged(parts[true], Matrix4x4.Translate(-hinge) * place, s)), wing, Vector3.zero, Vector3.one, paint);
+            }
         });
+
+        public static GameObject VolcanoSnail() => Sculpted("VolcanoSnail", "Volcano");
 
         public static GameObject DesertSnail() => Snail("DesertSnail", Color.Lerp(Palette.Horizon, Palette.Fire, 0.14f), t =>
         {
@@ -83,14 +99,7 @@ namespace TinyWorld
             Part("BallBand", shell, Vector3.zero, Vector3.one, Toon("DesertBand", Color.Lerp(Palette.Fire, Palette.Path, 0.4f), null, 0f, 0f, 0f, false));
         });
 
-        public static GameObject AppleSnail() => Snail("AppleSnail", Color.Lerp(Palette.Wind, Palette.Cream, 0.4f), t =>
-        {
-            var shell = Group("Shell", t, V(0, 0.77f, -0.2f));
-            shell.localScale = V(1.12f, 1.26f, 1.26f);
-            Part("Ball", shell, Vector3.zero, Vector3.one, Of(Element.Water));
-            Part("BallSpiral", shell, Vector3.zero, Vector3.one, Toon("WaterSpiral", Color.Lerp(Palette.Water, Palette.Shadow, 0.55f), null, 0f, 0f, 0f, false));
-            foreach (int s in new[] { -1, 1 }) Part("Ball", t, V(0.4f * s, 0.42f, 0.12f), V(0.1f, 0.24f, 0.44f), White, V(-28, 0, 0));
-        });
+        public static GameObject AppleSnail() => Sculpted("AppleSnail", "Nomal");
 
         public static GameObject ConeSnail() => Snail("ConeSnail", Color.Lerp(Palette.SkyMid, Palette.Cream, 0.2f), t =>
         {
@@ -114,18 +123,7 @@ namespace TinyWorld
             }
         }, 0.36f);
 
-        public static GameObject SeaButterfly() => Snail("SeaButterfly", Palette.Cream, t =>
-        {
-            Part("Ball", t, V(0, 0.74f, -0.2f), 1.12f, Toon("ButterflyShell", Color.Lerp(Palette.Wind, Palette.Cream, 0.35f), Palette.Cream, 0.6f, 0.08f, 0f, true, new Vector2(0.1f, 0.6f)));
-            Part("Ball", t, V(0.27f, 1.1f, 0.12f), V(0.2f, 0.26f, 0.08f), Glint, V(-38, 32, 30));
-            Part("Ball", t, V(0.42f, 0.87f, 0.12f), V(0.09f, 0.11f, 0.05f), Glint, V(-15, 52, 0));
-            foreach (int s in new[] { -1, 1 })
-            {
-                var wing = Group("Wing", t, V(0.3f * s, 0.24f, 0.05f));
-                Wobble(wing, 5f, V(0, 0, 24 * s));
-                Part("Ball", wing, V(0.42f * s, 0.02f, -0.04f), V(0.95f, 0.1f, 0.56f), Of(Element.Wind), V(0, 14 * s, 10 * s));
-            }
-        }, 0.5f);
+        public static GameObject SeaButterfly() => Sculpted("SeaButterfly", "Butterfly", 0.45f);
 
         public static GameObject SwingSnail() => Snail("SwingSnail", Color.Lerp(Palette.Horizon, Palette.Cream, 0.45f), t =>
         {
@@ -157,19 +155,7 @@ namespace TinyWorld
             Wobble(tail, 3f, default, default, V(0.12f, 0.12f, 0.12f));
         });
 
-        public static GameObject TurbanSnail() => Snail("TurbanSnail", Color.Lerp(Palette.Water, Palette.Shadow, 0.3f), t =>
-        {
-            var shell = Group("Shell", t, V(0, 0.15f, -0.14f), V(-16, 0, 0));
-            shell.localScale = V(1.45f, 1.2f, 1.45f);
-            var skin = Toon("TurbanShell", Color.Lerp(Palette.Wind, Palette.Wood, 0.35f));
-            Part("ShellCone", shell, Vector3.zero, Vector3.one, skin);
-            Part("ConeBands", shell, Vector3.zero, Vector3.one, Toon("TurbanBand", Color.Lerp(Palette.Danger, Palette.Cream, 0.3f), null, 0f, 0f, 0f, false));
-            for (int i = 0; i < 12; i++)
-            {
-                var turn = Quaternion.Euler(0, i * 60 + (i / 6) * 30, 0);
-                Part("Cone", t, V(0, i < 6 ? 0.55f : 0.95f, -0.2f) + turn * V(0, 0, i < 6 ? 0.55f : 0.4f), V(0.26f, 0.4f, 0.26f), White, (turn * Quaternion.Euler(66, 0, 0)).eulerAngles);
-            }
-        });
+        public static GameObject TurbanSnail() => Sculpted("TurbanSnail", "Tire");
 
         public static GameObject GlaucusSnail() => Snail("GlaucusSnail", Color.Lerp(Palette.SkyTop, Palette.Cream, 0.15f), t =>
         {

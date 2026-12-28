@@ -14,8 +14,10 @@ namespace TinyWorld
         {
             public string species;
             public int level, exp, generation;
-            public float potential, hpRatio;
+            public float potential, hpRatio, rest;
             public bool fainted;
+            public Trait traits;
+            public Color tint;
 
             public CreatureRecord(CreatureInstance c)
             {
@@ -27,13 +29,16 @@ namespace TinyWorld
                 potential = c.potential;
                 hpRatio = c.HpRatio;
                 fainted = c.Fainted;
+                rest = c.rest;
+                traits = c.traits;
+                tint = c.tint;
             }
 
             public CreatureInstance Load(GameDatabase database)
             {
                 var kind = database.SpeciesNamed(species);
                 if (kind == null) return null;
-                var c = new CreatureInstance { species = kind, growth = new Growth(level, CreatureInstance.MaxLevel, exp), generation = generation, potential = potential };
+                var c = new CreatureInstance { species = kind, growth = new Growth(level, CreatureInstance.MaxLevel, exp), generation = generation, potential = potential, rest = rest, traits = traits, tint = tint.a > 0f ? tint : Color.white };
                 if (fainted) c.HpRatio = 0f;
                 c.HpRatio = hpRatio;
                 return c;
@@ -44,19 +49,19 @@ namespace TinyWorld
         public class EggRecord
         {
             public CreatureRecord child;
-            public float left;
+            public float left, total;
         }
 
         [Serializable]
         public class PlacedRecord
         {
             public string prop;
-            public float x, z, yaw, scale, growth;
+            public float x, z, yaw, lift, scale, growth;
 
             public PlacedProp Load(GameDatabase database)
             {
                 var data = database.PropNamed(prop);
-                return data == null ? null : new PlacedProp { data = data, x = x, z = z, yaw = yaw, scale = scale, growth = growth };
+                return data == null ? null : new PlacedProp { data = data, x = x, z = z, yaw = yaw, lift = lift, scale = scale, growth = growth };
             }
         }
 
@@ -91,6 +96,7 @@ namespace TinyWorld
         public string[] landmarks;
         public string explored;
         public string[] tank;
+        public int backdrop = 1, lamp;
 
         public static string FilePath => Path.Combine(Application.persistentDataPath, "save.json");
 

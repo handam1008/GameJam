@@ -17,7 +17,6 @@ namespace TinyWorld
             mesh.anchor = TextAnchor.MiddleCenter;
             mesh.alignment = TextAlignment.Center;
             mesh.text = text;
-            mesh.fontStyle = FontStyle.Bold;
             mesh.color = Palette.Ink.Alpha(0.85f);
             GetComponent<MeshRenderer>().sharedMaterial = GameUI.Font.material;
         }

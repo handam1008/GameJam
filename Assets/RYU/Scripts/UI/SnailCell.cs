@@ -28,7 +28,7 @@ namespace TinyWorld
             level.text = creature != null ? creature.Level.ToString() : "";
             if (creature == null) return;
             portrait.texture = Portraits.Of(creature.species.model);
-            portrait.color = creature.Fainted ? Palette.StoneDark : Color.white;
+            portrait.color = creature.Fainted ? Palette.StoneDark : creature.tint;
             hp.rectTransform.sizeDelta = new Vector2(hpWidth * creature.HpRatio, hp.rectTransform.sizeDelta.y);
             hp.color = Palette.Health(creature.HpRatio);
         }

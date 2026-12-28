@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 
 namespace TinyWorld
 {
-    public enum Page { None, Map, Dex, Craft }
+    public enum Page { None, Map, Dex, Craft, Pause }
 
     [DefaultExecutionOrder(-100)]
     public class GameManager : MonoBehaviour
@@ -170,6 +170,7 @@ namespace TinyWorld
             var egg = Vivarium.TickEggs(Time.deltaTime);
             if (egg != null) OnBorn(egg);
             Vivarium.Heal(Time.deltaTime);
+            Vivarium.Rest(Time.deltaTime);
             if (AtBase) player.Heal(0.2f * Time.deltaTime);
             if (ShowHud || VivariumOpen) PlayTime += Time.deltaTime;
             if (CanSave && (saveLeft -= Time.deltaTime) <= 0f) Save();
@@ -210,15 +211,17 @@ namespace TinyWorld
             if (state == State.Menu) ClosePage();
             else if (VivariumOpen && tank.Editor.Focused != null) tank.Editor.Focus(null);
             else if (VivariumOpen) CloseVivarium();
+            else TogglePage(Page.Pause);
         }
 
         public void TogglePage(Page page)
         {
             if (state == State.Menu && Page == page) { ClosePage(); return; }
             if (state != State.Field && state != State.Menu) return;
-            if (InBattle) { GameUI.Instance.Toast("전투 중에는 열 수 없습니다"); return; }
+            if (InBattle && page != Page.Pause) { GameUI.Instance.Toast("전투 중에는 열 수 없습니다"); return; }
             state = State.Menu;
             Page = page;
+            Feel.Pause(page == Page.Pause);
             Sfx.Play(Sound.Page, 0.6f);
             GameUI.Instance.ShowPage(page);
         }
@@ -227,6 +230,7 @@ namespace TinyWorld
         {
             state = State.Field;
             Page = Page.None;
+            Feel.Pause(false);
             Sfx.Play(Sound.Page, 0.4f, 0f, 0.85f);
             GameUI.Instance.ShowPage(Page.None);
         }
@@ -295,7 +299,24 @@ namespace TinyWorld
         public void Restart()
         {
             SaveData.Delete();
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            Reload();
+        }
+
+        public void ToTitle()
+        {
+            Save();
+            Reload();
+        }
+
+        static void Reload() => SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+
+        public void Quit()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
         }
 
         public void ToggleVivarium()
@@ -439,7 +460,7 @@ namespace TinyWorld
         {
             var element = WorldLayout.ElementAt(nest.point.position);
             var kinds = element == Element.None ? database.species : database.AllSpeciesOf(element);
-            var child = new CreatureInstance { species = kinds[Random.Range(0, kinds.Length)], potential = 1.2f };
+            var child = new CreatureInstance { species = kinds[Random.Range(0, kinds.Length)], potential = 1.2f, traits = Vivarium.WildTrait() };
             bool taken = Vivarium.AddEgg(child);
             if (taken) tank.Sync();
             GameUI.Instance.Toast(taken ? "알을 비바리움에 넣었습니다" : "비바리움에 알 자리가 없습니다");
@@ -490,7 +511,11 @@ namespace TinyWorld
                 return;
             }
             var mat = species.gathers[Random.Range(0, species.gathers.Length)];
-            int count = mat <= Mat.Water ? 2 : 1;
+            Gather(mat, at, mat <= Mat.Water ? 2 : 1);
+        }
+
+        public void Gather(Mat mat, Vector3 at, int count = 1)
+        {
             if (VivariumOpen) Gather(mat, count, at);
             else Vivarium.Give(mat, count);
         }
@@ -610,7 +635,7 @@ namespace TinyWorld
             Dex.Own(egg.child);
             Sfx.Play(Sound.Birth, 0.9f, 0f);
             tank.Hatch(egg);
-            GameUI.Instance.Toast($"알에서 {egg.child.species.displayName} 탄생");
+            GameUI.Instance.Toast($"알에서 {egg.child.species.displayName} 탄생   {Traits.List(egg.child.traits)}".TrimEnd());
         }
     }
 }

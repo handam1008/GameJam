@@ -35,7 +35,7 @@ namespace TinyWorld
             skill.enabled = isOut;
             level.text = creature != null ? $"Lv.{creature.Level}" : "";
             if (creature == null) return;
-            portrait.color = creature.Fainted ? Palette.StoneDark : Color.white;
+            portrait.color = creature.Fainted ? Palette.StoneDark : creature.tint;
             hp.rectTransform.sizeDelta = new Vector2(hpWidth * creature.HpRatio, hp.rectTransform.sizeDelta.y);
             hp.color = Palette.Health(creature.HpRatio);
             if (!isOut) return;

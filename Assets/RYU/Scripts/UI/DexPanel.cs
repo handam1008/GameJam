@@ -17,6 +17,11 @@ namespace TinyWorld
         public Text stats;
         public Text story;
 
+        [Header("상성표")]
+        [Tooltip("물, 불, 바람, 땅, 물 순서의 밑줄")] public Image[] elementMarks;
+
+        static readonly Element[] Cycle = { Element.Water, Element.Fire, Element.Wind, Element.Earth };
+
         int chosen;
 
         static GameManager Game => GameManager.Instance;
@@ -53,6 +58,7 @@ namespace TinyWorld
             portrait.color = Tint(species);
             title.text = seen ? species.displayName : "아직 못 본 달팽이";
             title.color = seen ? Color.Lerp(ElementChart.Color(species.element), Palette.Cream, 0.6f) : Palette.Cream;
+            for (int i = 0; i < elementMarks.Length; i++) elementMarks[i].enabled = seen && Cycle[i % Cycle.Length] == species.element;
             home.text = $"{species.home}에 삽니다";
             stats.text = owned ? $"체력 {species.maxHp:0}   공격 {species.attack:0}   빠르기 {species.moveSpeed:0.#}\n만난 수 {Game.Dex.Owned(species)}   최고 레벨 {Game.Dex.BestLevel(species)}" : "";
             story.text = owned ? species.story : seen ? "잡으면 더 알 수 있습니다" : "";

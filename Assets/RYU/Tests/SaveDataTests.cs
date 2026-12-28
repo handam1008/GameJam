@@ -19,9 +19,9 @@ namespace TinyWorld
             before.Give(Mat.Honey, 7.5f);
             before.Give(prop, 3);
             before.Blessings.Add(Element.Wind);
-            before.Slots[2] = new CreatureInstance { species = database.species[1], growth = new Growth(6, CreatureInstance.MaxLevel, 11), potential = 1.3f, generation = 2, HpRatio = 0.6f };
+            before.Slots[2] = new CreatureInstance { species = database.species[1], growth = new Growth(6, CreatureInstance.MaxLevel, 11), potential = 1.3f, generation = 2, HpRatio = 0.6f, traits = Trait.Big | Trait.Shiny, tint = Color.red, rest = 9f };
             before.Box.Add(new CreatureInstance { species = database.species[4] });
-            before.AddEgg(new CreatureInstance { species = database.species[3], potential = 1.2f });
+            before.AddEgg(new CreatureInstance { species = database.species[3], potential = 1.2f }, 60f);
             before.Eggs[0].left = 12f;
 
             var data = new SaveData();
@@ -40,7 +40,16 @@ namespace TinyWorld
             Assert.AreEqual(0.6f, c.HpRatio);
             Assert.AreSame(database.species[4], after.Box[0].species);
             Assert.AreSame(database.species[3], after.Eggs[0].child.species);
-            Assert.AreEqual(12f, after.Eggs[0].left);
+            Assert.AreEqual((12f, 60f), (after.Eggs[0].left, after.Eggs[0].total));
+            Assert.AreEqual((Trait.Big | Trait.Shiny, Color.red, 9f), (c.traits, c.tint, c.rest));
+        }
+
+        [Test]
+        public void SaveFromBeforeTraits_StillLoads()
+        {
+            var record = JsonUtility.FromJson<SaveData.CreatureRecord>("{\"species\":\"" + Database.species[0].name + "\",\"level\":3,\"potential\":1.0,\"hpRatio\":1.0}");
+            Assert.AreEqual(Color.white, record.Load(Database).tint);
+            Assert.AreEqual(1, JsonUtility.FromJson<SaveData>("{\"version\":1}").backdrop);
         }
 
         [Test]

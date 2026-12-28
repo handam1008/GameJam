@@ -42,6 +42,7 @@ namespace TinyWorld
         public GameObject mapPage;
         public GameObject dexPage;
         public GameObject craftPage;
+        public GameObject pausePage;
         public Button[] closeButtons;
 
         [Header("알림")]
@@ -168,12 +169,15 @@ namespace TinyWorld
             if (guardian != null)
             {
                 bossBar.gameObject.SetActive(true);
-                bossBar.SetHealth(guardian.HpRatio, guardian.Label);
+                bossBar.SetHealth(guardian.HpRatio, WithElement(guardian));
             }
             bool show = target != null && !(target is Boss) && target != guardian;
             targetBar.gameObject.SetActive(show && guardian == null);
-            if (show) targetBar.SetHealth(target.HpRatio, target.Label);
+            if (show) targetBar.SetHealth(target.HpRatio, WithElement(target));
         }
+
+        static string WithElement(Combatant target) =>
+            target.Element == Element.None ? target.Label : $"<color=#{ColorUtility.ToHtmlStringRGB(ElementChart.Color(target.Element))}>{ElementChart.Name(target.Element)}</color>  {target.Label}";
 
         void UpdateMarker(GameManager game)
         {
@@ -239,6 +243,7 @@ namespace TinyWorld
             mapPage.SetActive(page == Page.Map);
             dexPage.SetActive(page == Page.Dex);
             craftPage.SetActive(page == Page.Craft);
+            pausePage.SetActive(page == Page.Pause);
         }
 
         public void ShowCapture(CreatureInstance creature, bool isNew)
@@ -251,7 +256,8 @@ namespace TinyWorld
         {
             capturePortrait.texture = Portraits.Of(creature.species.model);
             captureName.text = creature.Label;
-            captureNote.text = isNew ? "도감에 새로 적었습니다" : GameManager.Instance.Vivarium.Box.Contains(creature) ? "보관함으로 갔습니다" : "";
+            string note = isNew ? "도감에 새로 적었습니다" : GameManager.Instance.Vivarium.Box.Contains(creature) ? "보관함으로 갔습니다" : "";
+            captureNote.text = $"{note}   {Traits.List(creature.traits)}".Trim();
             captureCard.gameObject.SetActive(true);
             captureCard.alpha = 1f;
             yield return Ease.Tween(0.35f, t => captureCard.transform.localScale = Vector3.one * Ease.OutBack(t));

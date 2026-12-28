@@ -68,6 +68,15 @@ namespace TinyWorld
             Apply(Room, 0f);
         }
 
+        public void Relight(Color light, float intensity, Color sky, Color side, Color ground)
+        {
+            sun.color = light;
+            sun.intensity = intensity;
+            Shader.SetGlobalColor(Sky, sky);
+            Shader.SetGlobalColor(Equator, side);
+            Shader.SetGlobalColor(Ground, ground);
+        }
+
         void Blend(float step)
         {
             settled = true;

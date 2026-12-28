@@ -221,7 +221,6 @@ namespace TinyWorld
             var text = new GameObject("WorldText").AddComponent<TextMesh>();
             text.font = GameUI.Font;
             text.fontSize = 54;
-            text.fontStyle = FontStyle.Bold;
             text.anchor = TextAnchor.MiddleCenter;
             text.GetComponent<MeshRenderer>().sharedMaterial = GameUI.Font.material;
             return text;

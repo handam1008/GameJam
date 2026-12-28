@@ -61,8 +61,10 @@ namespace TinyWorld
 
         Transform Wear(GameObject prefab)
         {
-            var t = MeshMerge.Copy(prefab, transform).transform;
+            var t = new GameObject(prefab.name).transform;
+            t.SetParent(transform, false);
             t.localPosition = Vector3.up * Species.height;
+            MeshMerge.Copy(prefab, t);
             t.gameObject.SetActive(false);
             return t;
         }
@@ -82,6 +84,7 @@ namespace TinyWorld
             c.saddle.gameObject.SetActive(false);
             c.model.localPosition = Vector3.zero;
             c.model.localRotation = Quaternion.identity;
+            Tint.Apply(c.model, null);
             c.target = null;
             c.Instance = null;
             c.onRemoved = null;
@@ -115,6 +118,7 @@ namespace TinyWorld
             c.mode = Mode.Ally;
             c.Team = Team.Player;
             c.Instance = instance;
+            Tint.Apply(c.model, instance);
             c.ReadStats(vivarium);
             return c;
         }
@@ -123,7 +127,7 @@ namespace TinyWorld
         {
             Level = Instance.Level;
             Label = Instance.Label;
-            size = CreatureInstance.SizeAt(Level);
+            size = Instance.Size;
             MaxHp = vivarium.MaxHpOf(Instance);
             Hp = MaxHp * Instance.HpRatio;
             attack = vivarium.AttackOf(Instance);
@@ -381,7 +385,8 @@ namespace TinyWorld
                 species = Species,
                 growth = CreatureInstance.NewGrowth(Level),
                 potential = IsGuardian ? 1.4f : Rank == Rank.Alpha ? 1.25f : Random.Range(0.9f, 1.15f),
-                HpRatio = Mathf.Max(0.35f, HpRatio)
+                HpRatio = Mathf.Max(0.35f, HpRatio),
+                traits = GameManager.Instance.Vivarium.WildTrait()
             };
             bool isNew = GameManager.Instance.Capture(caught, this);
             onRemoved?.Invoke(true);

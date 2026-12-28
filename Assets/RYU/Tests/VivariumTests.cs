@@ -21,7 +21,7 @@ namespace TinyWorld
         }
 
         static CreatureInstance Grown(SpeciesData species, float potential = 1f) =>
-            new CreatureInstance { species = species, potential = potential, growth = CreatureInstance.NewGrowth(Vivarium.BreedLevel) };
+            new CreatureInstance { species = species, potential = potential, growth = CreatureInstance.NewGrowth(Breeding.MinLevel) };
 
         static Vivarium With(params CreatureInstance[] creatures)
         {
@@ -106,10 +106,10 @@ namespace TinyWorld
         {
             var s = Species(Element.Wind);
             var v = With(Grown(s), Grown(s));
-            v.StartBreeding(s);
+            Assert.IsTrue(v.Breed(v.Slots[0], v.Slots[1]));
             v.Store(0);
             v.Store(1);
-            Assert.IsNotNull(v.TickEggs(Vivarium.HatchSeconds + 1f));
+            Assert.IsNotNull(v.TickEggs(Vivarium.HatchSeconds * 2f));
         }
 
         [Test]
@@ -135,31 +135,93 @@ namespace TinyWorld
         }
 
         [Test]
-        public void Breeding_ChildIsStrongerThanBestParent()
+        public void Breeding_FollowsTheForecast()
         {
             var s = Species(Element.Wind);
-            var v = With(Grown(s));
-            Assert.IsFalse(v.StartBreeding(s));
-            v.Add(Grown(s, 1.2f));
-            Assert.IsTrue(v.StartBreeding(s));
-            Assert.IsNull(v.TickEggs(Vivarium.HatchSeconds - 1f));
+            CreatureInstance a = Grown(s), b = Grown(s, 1.2f);
+            b.generation = 2;
+            var v = With(a, b);
+            var forecast = v.Predict(a, b);
+            Assert.IsTrue(v.Breed(a, b));
+            Assert.IsNull(v.TickEggs(forecast.seconds - 1f));
             var child = v.TickEggs(2f).child;
             Assert.AreEqual(1, child.Level);
-            Assert.AreEqual(1.32f, child.potential, 0.001f);
-            Assert.AreEqual(1, child.generation);
+            Assert.AreEqual(3, child.generation);
+            Assert.That(child.potential, Is.InRange(forecast.potentialMin, Vivarium.MaxPotential));
             Assert.AreEqual(3, v.Residents.Count());
         }
 
         [Test]
-        public void Breeding_NeedsTwoGrownParentsAndOneEggPerSpecies()
+        public void Breeding_NeedsTwoHealthyRestedGrownParentsOfOneElement()
         {
-            var s = Species(Element.Earth);
-            var v = With(Grown(s), new CreatureInstance { species = s });
-            Assert.IsTrue(v.HasPair(s));
-            Assert.IsFalse(v.StartBreeding(s));
-            v.Add(Grown(s));
-            Assert.IsTrue(v.StartBreeding(s));
-            Assert.IsFalse(v.StartBreeding(s));
+            CreatureInstance a = Grown(Species(Element.Earth)), b = Grown(Species(Element.Earth)), other = Grown(Species(Element.Fire));
+            var young = new CreatureInstance { species = a.species };
+            var v = With(a, b, other, young);
+            Assert.IsNull(v.Blocked(a, b));
+            Assert.IsNotNull(v.Blocked(a, a));
+            Assert.IsNotNull(v.Blocked(a, null));
+            Assert.IsNotNull(v.Blocked(a, other));
+            Assert.IsNotNull(v.Blocked(a, young));
+            v.Out = b;
+            Assert.IsNotNull(v.Blocked(a, b));
+            v.Out = null;
+            b.HpRatio = 0.3f;
+            Assert.IsNotNull(v.Blocked(a, b));
+            b.HpRatio = 1f;
+            Assert.IsTrue(v.Breed(a, b));
+            Assert.IsFalse(v.Breed(a, b));
+            v.Rest(500f);
+            Assert.IsTrue(v.Breed(a, b));
+        }
+
+        [Test]
+        public void Breeding_BetterWorldGivesStrongerAndFasterEggs()
+        {
+            var s = Species(Element.Fire);
+            var poor = Breeding.Predict(Grown(s), Grown(s), 0f);
+            var rich = Breeding.Predict(Grown(s), Grown(s), 1f);
+            Assert.Greater(rich.potentialMin, poor.potentialMin);
+            Assert.Less(rich.seconds, poor.seconds);
+        }
+
+        [Test]
+        public void Breeding_SharedTraitsPassDownMostOften()
+        {
+            CreatureInstance a = Grown(Species(Element.Fire), 1.2f), b = Grown(Species(Element.Fire), 1.95f);
+            a.traits = Trait.Hardy | Trait.Busy;
+            b.traits = Trait.Hardy | Trait.Shiny;
+            var f = Breeding.Predict(a, b, 0.8f);
+            var random = new System.Random(1);
+            const int runs = 2000;
+            var children = Enumerable.Range(0, runs).Select(_ => Breeding.Child(a, b, f, random)).ToList();
+            Assert.IsTrue(children.All(c => Traits.In(c.traits).Count() <= Breeding.MaxTraits));
+            Assert.AreEqual(0.9f, children.Count(c => c.Has(Trait.Hardy)) / (float)runs, 0.04f);
+            Assert.AreEqual(0.5f, children.Count(c => c.species == a.species) / (float)runs, 0.05f);
+            Assert.IsTrue(children.Any(c => c.Has(Trait.Busy)));
+        }
+
+        [Test]
+        public void HardyTrait_HealsTwiceAsFast()
+        {
+            CreatureInstance plain = Grown(Species(Element.Fire)), hardy = Grown(Species(Element.Fire));
+            hardy.traits = Trait.Hardy;
+            plain.HpRatio = hardy.HpRatio = 0.4f;
+            With(plain, hardy).Heal(2f);
+            Assert.AreEqual((plain.HpRatio - 0.4f) * 2f, hardy.HpRatio - 0.4f, 0.001f);
+        }
+
+        [Test]
+        public void Decor_OnlyAllowsOverlapAtAnotherHeight()
+        {
+            var data = ScriptableObject.CreateInstance<PropData>();
+            data.model = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            data.tankScale = 1f;
+            var props = new[] { new PlacedProp { data = data } };
+            Assert.IsTrue(Decor.Overlaps(props, data, 0.2f, 0f, 1f, 0f, null));
+            Assert.IsFalse(Decor.Overlaps(props, data, 0.2f, 0f, 1f, 0f, props[0]));
+            Assert.IsFalse(Decor.Overlaps(props, data, 0.2f, 0f, 1f, 1f, null));
+            Assert.IsFalse(Decor.Overlaps(props, data, 2f, 0f, 1f, 0f, null));
+            Object.DestroyImmediate(data.model);
         }
 
         [Test]

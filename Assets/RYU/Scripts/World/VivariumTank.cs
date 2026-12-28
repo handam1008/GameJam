@@ -10,7 +10,7 @@ namespace TinyWorld
         {
             public Transform root, model;
             public Vector3 goal;
-            public float wait, gather, time;
+            public float wait, gather, glow, time;
         }
 
         const float Cell = 0.2f;
@@ -31,6 +31,7 @@ namespace TinyWorld
 
         public TankSim Sim { get; private set; }
         public TankEditor Editor { get; private set; }
+        public TankMood Mood { get; private set; }
         public bool Opened { get; private set; }
         public float Half => Sim.size * 0.5f;
         public float Inner => Half - 0.3f;
@@ -54,6 +55,8 @@ namespace TinyWorld
             if (saved == null || !Sim.Restore(System.Array.ConvertAll(saved.tank, SaveData.Unpack))) Fill();
             mesh = new TankMesh(transform, terrainMaterial, grassMaterial, waterMaterial, honeyMaterial);
             FitShell();
+            Mood = GetComponent<TankMood>();
+            if (Mood != null) Mood.Build(this, saved);
             if (saved == null) SpawnStarters();
             else foreach (var p in saved.placed.Select(p => p.Load(database)).Where(p => p != null)) Spawn(p);
             UpdateStats();
@@ -80,7 +83,11 @@ namespace TinyWorld
             Spawn(new PlacedProp { data = flower, x = -0.6f, z = 2.4f, scale = 0.9f });
         }
 
-        public void Save(SaveData data) => data.tank = System.Array.ConvertAll(Sim.Snapshot(), SaveData.Pack);
+        public void Save(SaveData data)
+        {
+            data.tank = System.Array.ConvertAll(Sim.Snapshot(), SaveData.Pack);
+            if (Mood != null) Mood.Save(data);
+        }
 
         void FitShell()
         {
@@ -123,6 +130,7 @@ namespace TinyWorld
             transform.localPosition = Vector3.zero;
             transform.localRotation = Quaternion.identity;
             tilt = Vector3.zero;
+            if (Mood != null) Mood.Light();
             ApplyDetail();
             RefreshMesh(true);
         }
@@ -201,6 +209,7 @@ namespace TinyWorld
             root.SetParent(transform, false);
             root.localPosition = PickSpot(creature.species.swims);
             var model = MeshMerge.Copy(creature.species.model, root).transform;
+            Tint.Apply(model, creature);
             residents[creature] = new Resident
             {
                 root = root,
@@ -219,7 +228,7 @@ namespace TinyWorld
             foreach (var r in residents)
             {
                 r.Value.root.gameObject.SetActive(Opened || worn.Contains(r.Key));
-                r.Value.root.localScale = Vector3.one * (Opened ? ResidentScale : WornResidentScale) * CreatureInstance.SizeAt(r.Key.Level);
+                r.Value.root.localScale = Vector3.one * (Opened ? ResidentScale : WornResidentScale) * r.Key.Size;
             }
             foreach (var egg in eggs.Values) egg.gameObject.SetActive(Opened);
         }
@@ -252,10 +261,15 @@ namespace TinyWorld
                 var species = creature.species;
                 var r = pair.Value;
                 r.time += dt;
-                if (creature.HpRatio >= 1f && (r.gather += dt * (1f + vivarium.Comfort(species))) >= Vivarium.GatherSeconds)
+                if (creature.HpRatio >= 1f && (r.gather += dt * (1f + vivarium.Comfort(species) + (creature.Has(Trait.Busy) ? Traits.BusyGather : 0f))) >= Vivarium.GatherSeconds)
                 {
                     r.gather = 0f;
                     GameManager.Instance.OnGathered(species, r.root.position + Vector3.up);
+                }
+                if (creature.Has(Trait.Shiny) && (r.glow += dt) >= Traits.ShinySeconds)
+                {
+                    r.glow = 0f;
+                    GameManager.Instance.Gather(Mat.Glow, r.root.position + Vector3.up);
                 }
                 if (r.root.gameObject.activeSelf) MoveResident(r, creature, dt);
             }
@@ -351,7 +365,7 @@ namespace TinyWorld
         {
             var t = props[p];
             float sway = p.data.floats && Sim.WaterDepth(p.x, p.z) > 0.12f ? Mathf.Sin(Time.time * 1.7f + p.yaw) * 3f : 0f;
-            t.localPosition = new Vector3(p.x, Mathf.Lerp(t.localPosition.y, RestHeight(p.data, p.x, p.z, p.scale), blend), p.z);
+            t.localPosition = new Vector3(p.x, Mathf.Lerp(t.localPosition.y, RestHeight(p.data, p.x, p.z, p.scale) + p.lift, blend), p.z);
             t.localRotation = Quaternion.Euler(sway, p.yaw, sway * 0.7f);
             t.localScale = Vector3.one * p.Size;
         }
@@ -362,7 +376,7 @@ namespace TinyWorld
             foreach (var p in vivarium.Props)
             {
                 if (p == Editor.Held) continue;
-                float ground = Sim.Ground(p.x, p.z) - 0.03f;
+                float ground = Sim.Ground(p.x, p.z) - 0.03f + p.lift;
                 foreach (var solid in p.data.solids)
                 {
                     var at = Quaternion.Euler(0f, p.yaw, 0f) * solid.center * p.Size;

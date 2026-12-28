@@ -34,7 +34,9 @@ namespace TinyWorld
             return existing;
         }
 
-        public static Mesh Mesh(string name) => Save($"{Root}/Meshes/{name}.asset", MeshFactory.All[name]);
+        public static Mesh Mesh(string name) => Mesh(name, MeshFactory.All[name]);
+
+        public static Mesh Mesh(string name, Func<Mesh> create) => Save($"{Root}/Meshes/{name}.asset", create);
 
         public static Material Material(string name, string shader, Action<Material> setup) => Save($"{Root}/Materials/{name}.mat", () =>
         {
@@ -100,11 +102,14 @@ namespace TinyWorld
             return t;
         }
 
-        public static Transform Part(string mesh, Transform parent, Vector3 position, Vector3 scale, Material material, Vector3 euler = default)
+        public static Transform Part(string mesh, Transform parent, Vector3 position, Vector3 scale, Material material, Vector3 euler = default) =>
+            Part(Mesh(mesh), parent, position, scale, material, euler);
+
+        public static Transform Part(Mesh mesh, Transform parent, Vector3 position, Vector3 scale, Material material, Vector3 euler = default)
         {
-            var t = Group(mesh, parent, position, euler);
+            var t = Group(mesh.name, parent, position, euler);
             t.localScale = scale;
-            t.gameObject.AddComponent<MeshFilter>().sharedMesh = Mesh(mesh);
+            t.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
             t.gameObject.AddComponent<MeshRenderer>().sharedMaterial = material;
             return t;
         }
@@ -134,13 +139,14 @@ namespace TinyWorld
             return w;
         }
 
-        public static void Lamp(Transform parent, Vector3 position, Color color, float range, float intensity)
+        public static Light Lamp(Transform parent, Vector3 position, Color color, float range, float intensity)
         {
             var light = Group("Lamp", parent, position).gameObject.AddComponent<Light>();
             light.type = LightType.Point;
             light.color = color;
             light.range = range;
             light.intensity = intensity;
+            return light;
         }
 
         public static void Box(Transform parent, Vector3 position, Vector3 size, float yaw = 0f) =>

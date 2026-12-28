@@ -14,8 +14,6 @@ namespace TinyWorld
     {
         public enum Track { Field, Vivarium, Boss }
 
-        public static float MusicVolume = 0.5f;
-        public static float SfxVolume = 0.8f;
         static Sfx instance;
 
         readonly Dictionary<Sound, AudioClip> clips = new Dictionary<Sound, AudioClip>();
@@ -111,7 +109,7 @@ namespace TinyWorld
             var voice = instance.voices[instance.nextVoice++ % instance.voices.Length];
             voice.clip = instance.clips[sound];
             voice.pitch = pitch + Random.Range(-pitchRange, pitchRange);
-            voice.volume = volume * SfxVolume;
+            voice.volume = volume * Settings.Effects;
             voice.Play();
         }
 
@@ -133,7 +131,7 @@ namespace TinyWorld
                 musicA.volume = 0f;
                 musicA.Play();
             }
-            musicA.volume = Mathf.MoveTowards(musicA.volume, MusicVolume, Time.unscaledDeltaTime * 0.6f);
+            musicA.volume = Mathf.MoveTowards(musicA.volume, Settings.Music, Time.unscaledDeltaTime * 0.6f);
             musicB.volume = Mathf.MoveTowards(musicB.volume, 0f, Time.unscaledDeltaTime * 0.6f);
         }
     }

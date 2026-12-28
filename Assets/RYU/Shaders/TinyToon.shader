@@ -2,6 +2,7 @@ Shader "TinyWorld/Toon"
 {
     Properties
     {
+        [NoScaleOffset] _BaseMap("Texture", 2D) = "white" {}
         _BaseColor("Color", Color) = (1,1,1,1)
         _TopColor("Top Color (A = amount)", Color) = (1,1,1,0)
         _TopRange("Top Range (object Y)", Vector) = (0,1,0,0)
@@ -19,6 +20,8 @@ Shader "TinyWorld/Toon"
 
         HLSLINCLUDE
         #include "TinyCommon.hlsl"
+        TEXTURE2D(_BaseMap);
+        SAMPLER(sampler_BaseMap);
         CBUFFER_START(UnityPerMaterial)
             half4 _BaseColor, _TopColor, _ShadowTint, _EmissionColor, _OutlineColor;
             float4 _TopRange;
@@ -31,6 +34,7 @@ Shader "TinyWorld/Toon"
             float4 positionOS : POSITION;
             float3 normalOS : NORMAL;
             half4 color : COLOR;
+            float2 uv : TEXCOORD0;
             float3 smoothNormalOS : TEXCOORD3;
             float2 mergedHeight : TEXCOORD4;
             UNITY_VERTEX_INPUT_INSTANCE_ID
@@ -43,6 +47,7 @@ Shader "TinyWorld/Toon"
             half3 normalWS : TEXCOORD1;
             half4 color : TEXCOORD2;
             float heightOS : TEXCOORD3;
+            float2 uv : TEXCOORD4;
         };
 
         float RootHeight(Attributes v)
@@ -74,6 +79,7 @@ Shader "TinyWorld/Toon"
             o.normalWS = TransformObjectToWorldNormal(v.normalOS);
             o.color = v.color;
             o.heightOS = RootHeight(v);
+            o.uv = v.uv;
             return o;
         }
 
@@ -109,10 +115,11 @@ Shader "TinyWorld/Toon"
                 CutNear(i);
                 half3 normal = normalize(i.normalWS);
                 if (!front && _Sway <= 0) normal = -normal;
-                half3 albedo = _BaseColor.rgb * i.color.rgb;
+                half3 paint = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb;
+                half3 albedo = _BaseColor.rgb * i.color.rgb * paint;
                 half top = smoothstep(_TopRange.x, _TopRange.y, i.heightOS) * _TopColor.a;
                 albedo = lerp(albedo, _TopColor.rgb, top);
-                half3 color = TinyToon(albedo, _ShadowTint.rgb, i.positionWS, normal, i.positionCS, _Rim) + _EmissionColor.rgb;
+                half3 color = TinyToon(albedo, _ShadowTint.rgb, i.positionWS, normal, i.positionCS, _Rim) + _EmissionColor.rgb * paint;
                 color = lerp(color, half3(1.6, 1.5, 1.3), _Flash);
                 return half4(TinyFog(color, i.positionWS), 1);
             }

@@ -38,7 +38,7 @@ namespace TinyWorld
         {
             if (game.CanControl && Mouse.current != null)
             {
-                Vector2 delta = Mouse.current.delta.ReadValue() * sensitivity;
+                Vector2 delta = Mouse.current.delta.ReadValue() * (sensitivity * Settings.Look);
                 Yaw += delta.x;
                 Pitch = Mathf.Clamp(Pitch - delta.y, -15f, 65f);
             }
