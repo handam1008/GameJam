@@ -122,6 +122,13 @@ namespace TinyWorld
 
         static Vector3 On(float x, float z, float lift = 0f) => WorldLayout.OnGround(new Vector2(x, z), lift);
 
+        static Vector3 Seat(Transform t, Vector3 at, float reach = 0.4f)
+        {
+            var world = t.TransformPoint(at);
+            at.y += WorldLayout.Lowest(new Vector2(world.x, world.z), reach) - t.position.y;
+            return at;
+        }
+
         static void Solid(Transform t, Vector3 center, float radius, float height)
         {
             var body = t.gameObject.AddComponent<CapsuleCollider>();
@@ -301,6 +308,7 @@ namespace TinyWorld
 
         static void Lamppost(Transform t, Vector3 at)
         {
+            at = Seat(t, at);
             Place(M.Lantern, t, at, 1f);
             Lamp(t, at + V(0, 2.2f, 0), Palette.Gold, 8f, 5f);
         }
@@ -316,16 +324,16 @@ namespace TinyWorld
             }
             Part("Rod", t, V(0, 2.66f, -3.6f), V(0.16f, 4.6f, 0.16f), WoodDark, V(90, 0, 0));
             Box(t, V(0, 1.2f, -3.6f), V(2.8f, 2.4f, 4f));
-            for (int i = 0; i < 8; i++) Part("Rock", t, Quaternion.Euler(0, i * 45, 0) * V(0, 0.08f, 0.95f) + V(0, 0, 0.8f), V(0.5f, 0.4f, 0.5f), Stone, V(0, i * 70, 0));
+            for (int i = 0; i < 8; i++) Part("Rock", t, Seat(t, Quaternion.Euler(0, i * 45, 0) * V(0, 0.08f, 0.95f) + V(0, 0, 0.8f), 0.2f), V(0.5f, 0.4f, 0.5f), Stone, V(0, i * 70, 0));
             for (int i = 0; i < 3; i++) Part("Rod", t, V(0, 0.22f, 0.8f), V(0.2f, 1.3f, 0.2f), WoodDark, V(74, i * 60, 0));
             var flame = Part("Drop", t, V(0, 0.2f, 0.8f), V(0.75f, 1.15f, 0.75f), M.Flame);
             Wobble(flame, 9f, default, default, V(0.08f, 0.16f, 0.08f));
             Lamp(t, V(0, 1.2f, 0.8f), Palette.Gold, 12f, 7f);
             Ambient(t, V(0, 1.4f, 0.8f), V(0.4f, 0.4f, 0.4f), Palette.StoneDark.Alpha(0.4f), 3f, 2.2f, V(0.3f, 1.3f, 0.1f), Glow("Smoke", 0, 1f, Color.white, 0.5f), 5f);
-            Part("Rod", t, V(-2.6f, 0.3f, 1.4f), V(0.7f, 2.6f, 0.7f), Wood, V(90, 20, 0));
-            Part("Rod", t, V(1.6f, 0.3f, 3f), V(0.7f, 2.4f, 0.7f), Wood, V(90, 70, 0));
-            Part("Box", t, V(3f, 0.4f, -2.4f), V(0.9f, 0.9f, 0.9f), Wood, V(0, 18, 0));
-            Part("Box", t, V(3.2f, 0.35f, -3.7f), V(0.8f, 0.8f, 0.8f), WoodDark, V(0, 40, 0));
+            Part("Rod", t, Seat(t, V(-2.6f, 0.3f, 1.4f), 0.9f), V(0.7f, 2.6f, 0.7f), Wood, V(90, 20, 0));
+            Part("Rod", t, Seat(t, V(1.6f, 0.3f, 3f), 0.9f), V(0.7f, 2.4f, 0.7f), Wood, V(90, 70, 0));
+            Part("Box", t, Seat(t, V(3f, 0.4f, -2.4f)), V(0.9f, 0.9f, 0.9f), Wood, V(0, 18, 0));
+            Part("Box", t, Seat(t, V(3.2f, 0.35f, -3.7f)), V(0.8f, 0.8f, 0.8f), WoodDark, V(0, 40, 0));
             Lamppost(t, V(-3.6f, 0, -1.6f));
             Treasure(t, V(3f, 0, 0.4f));
         }
@@ -335,13 +343,13 @@ namespace TinyWorld
             for (int i = 0; i < 3; i++)
             {
                 float yaw = i * 120f + 20f;
-                var house = Place(M.MushroomHouse, t, Quaternion.Euler(0, yaw, 0) * V(0, 0, 6.6f), Next(0.75f, 1.05f), yaw + 180f);
+                var house = Place(M.MushroomHouse, t, Seat(t, Quaternion.Euler(0, yaw, 0) * V(0, 0, 6.6f), 1.5f), Next(0.75f, 1.05f), yaw + 180f);
                 var wall = house.gameObject.AddComponent<CapsuleCollider>();
                 wall.radius = 2.1f;
                 wall.height = 6f;
                 wall.center = V(0, 3, 0);
                 Lamppost(t, Quaternion.Euler(0, yaw + 60f, 0) * V(0, 0, 5f));
-                for (int k = 0; k < 3; k++) Place(M.Mushroom, t, Quaternion.Euler(0, yaw + 34f + k * 18f, 0) * V(0, 0, Next(6.6f, 8.4f)), Next(0.6f, 1.5f));
+                for (int k = 0; k < 3; k++) Place(M.Mushroom, t, Seat(t, Quaternion.Euler(0, yaw + 34f + k * 18f, 0) * V(0, 0, Next(6.6f, 8.4f)), 0.2f), Next(0.6f, 1.5f));
             }
             Part("Rod", t, V(0, 0.3f, 0), V(3f, 0.8f, 3f), Stone);
             Part("Torus", t, V(0, 0.72f, 0), V(3f, 1.6f, 3f), MossStone);
@@ -357,11 +365,11 @@ namespace TinyWorld
             {
                 if (i == 0) continue;
                 float yaw = i * 45f, h = i % 3 == 0 ? 2.2f : Next(3.4f, 5f);
-                var at = Quaternion.Euler(0, yaw, 0) * V(0, 0, 7f);
+                var at = Seat(t, Quaternion.Euler(0, yaw, 0) * V(0, 0, 7f), 0.6f);
                 Part("Boulder", t, at + V(0, h * 0.32f, 0), V(1.9f, h, 1.3f), rock, V(Next(-5, 5), yaw, Next(-6, 6)));
                 Solid(t, at + V(0, 1.5f, 0), 0.7f, 4f);
             }
-            foreach (int s in new[] { -1, 1 }) Place(M.CrystalCluster(WorldLayout.ElementOf(region)), t, V(8.4f * s, 0, 3f), Next(1f, 1.6f));
+            foreach (int s in new[] { -1, 1 }) Place(M.CrystalCluster(WorldLayout.ElementOf(region)), t, Seat(t, V(8.4f * s, 0, 3f), 0.6f), Next(1f, 1.6f));
             var element = WorldLayout.ElementOf(region);
             var species = element == Element.None ? Snail("Swing") : database.SpeciesOf(element);
             Guard(t, region, name + "의 " + species.displayName, species, 3);
@@ -369,10 +377,10 @@ namespace TinyWorld
 
         static void Garden(Transform t, string region)
         {
-            for (int i = 0; i < 12; i++) if (i % 4 != 0) Part("Rock", t, Quaternion.Euler(0, i * 30, 0) * V(0, 0.1f, 3f), V(0.9f, 0.6f, 0.7f), MossStone, V(0, i * 53, 0));
+            for (int i = 0; i < 12; i++) if (i % 4 != 0) Part("Rock", t, Seat(t, Quaternion.Euler(0, i * 30, 0) * V(0, 0.1f, 3f)), V(0.9f, 0.6f, 0.7f), MossStone, V(0, i * 53, 0));
             foreach (int s in new[] { -1, 1 })
             {
-                var bench = Group("Bench", t, V(4.6f * s, 0, 0), V(0, 90, 0));
+                var bench = Group("Bench", t, Seat(t, V(4.6f * s, 0, 0), 0.8f), V(0, 90, 0));
                 Part("Box", bench, V(0, 0.5f, 0), V(2.2f, 0.16f, 0.7f), Wood);
                 foreach (int e in new[] { -1, 1 }) Part("Box", bench, V(0.8f * e, 0.2f, 0), V(0.2f, 0.5f, 0.6f), WoodDark);
             }
@@ -394,7 +402,7 @@ namespace TinyWorld
             for (int i = 0; i < 5; i++)
             {
                 float size = i == 0 ? 5.6f : Next(2f, 3.6f);
-                var at = i == 0 ? Vector3.zero : Quaternion.Euler(0, i * 90 + 25, 0) * V(0, 0, Next(5f, 7.5f));
+                var at = i == 0 ? Vector3.zero : Seat(t, Quaternion.Euler(0, i * 90 + 25, 0) * V(0, 0, Next(5f, 7.5f)));
                 var shell = Part(i % 2 == 0 ? "ShellLong" : "ShellCone", t, at + V(0, -size * 0.2f, 0), V(size, size * 1.3f, size), paint, V(Next(18, 40), i * 80, Next(-14, 14)));
                 shell.gameObject.AddComponent<MeshCollider>();
             }
@@ -422,7 +430,7 @@ namespace TinyWorld
         static void Lone(Transform t, string region, string name)
         {
             var species = database.species.First(s => name.EndsWith(s.displayName) || s.displayName.EndsWith("왕달팽이") && name.EndsWith("왕달팽이") || name == "문지기 달팽이" && s.name == "Snail_Apple");
-            for (int i = 0; i < 6; i++) Part("Rock", t, Quaternion.Euler(0, i * 60 + 12, 0) * V(0, 0.2f, 4.6f), V(Next(1f, 1.7f), Next(0.9f, 1.6f), Next(1f, 1.5f)), RockOf(region), V(0, i * 77, 0));
+            for (int i = 0; i < 6; i++) Part("Rock", t, Seat(t, Quaternion.Euler(0, i * 60 + 12, 0) * V(0, 0.2f, 4.6f)), V(Next(1f, 1.7f), Next(0.9f, 1.6f), Next(1f, 1.5f)), RockOf(region), V(0, i * 77, 0));
             Guard(t, region, name, species, 2);
         }
 
@@ -442,7 +450,7 @@ namespace TinyWorld
         {
             var spring = Place(M.Prop(Element.Water), t, V(0, -0.2f, 0), 3.4f);
             Solid(spring, V(0, 0.8f, 0), 1.2f, 3f);
-            for (int i = 0; i < 5; i++) Place(M.CrystalCluster(Element.Water), t, Quaternion.Euler(0, i * 72, 0) * V(0, -0.1f, 5.6f), Next(1.2f, 2.4f));
+            for (int i = 0; i < 5; i++) Place(M.CrystalCluster(Element.Water), t, Seat(t, Quaternion.Euler(0, i * 72, 0) * V(0, -0.1f, 5.6f)), Next(1.2f, 2.4f));
             Ambient(t, V(0, 5f, 0), V(4, 4, 4), Color.Lerp(Palette.Water, Palette.Cream, 0.5f), 24f, 0.4f, V(0.1f, 1.1f, 0.1f), Glow("Bubble", 1, 1.3f), 5f);
             Lamp(t, V(0, 5f, 0), Palette.Water, 20f, 6f);
         }
@@ -564,6 +572,7 @@ namespace TinyWorld
 
         static void Treasure(Transform t, Vector3 at)
         {
+            at = Seat(t, at, 0.7f);
             GameObject closed = Beside(t, "Closed"), open = Beside(t, "Open");
             Place(M.Chest(false), closed.transform, at, 1.2f, 0f);
             Place(M.Chest(true), open.transform, at, 1.2f, 0f);
@@ -589,13 +598,13 @@ namespace TinyWorld
             var stone = region == "fire" ? DarkStone : MossStone;
             for (int i = 0; i < 6; i++)
             {
-                var at = Quaternion.Euler(0, i * 60 + 15, 0) * V(0, 0, 4.4f);
+                var at = Seat(t, Quaternion.Euler(0, i * 60 + 15, 0) * V(0, 0, 4.4f), 0.8f);
                 float h = i % 3 == 0 ? 1.6f : Next(3.2f, 5.2f);
                 Part("Box", t, at + V(0, 0.2f, 0), V(1.7f, 0.5f, 1.7f), stone, V(0, i * 60, 0));
                 Part("Rod", t, at + V(0, h / 2f, 0), V(1f, h, 1f), Stone, V(Next(-6, 6), 0, Next(-6, 6)));
                 Box(t, at + V(0, 1.5f, 0), V(1.2f, 3f, 1.2f));
             }
-            Part("Rod", t, V(1.6f, 0.4f, -1.4f), V(1f, 3.8f, 1f), Stone, V(90, 35, 0));
+            Part("Rod", t, Seat(t, V(1.6f, 0.4f, -1.4f), 1.2f), V(1f, 3.8f, 1f), Stone, V(90, 35, 0));
             Treasure(t, V(-0.4f, 0, 0.6f));
         }
 

@@ -453,7 +453,7 @@ if S >= 2.5:
     shade = np.clip(128 - (sy + sx) * 70, 0, 255)
     paved = path & (spiral < 6.6)
     sandy = (R['desert'] | R['coral'] | beach | ~land) & ~road & ~shell
-    earthy = (R['fire'] & ~beach & ~road) | (road & ~paved) | edge | (R['earth'] & (f3 > .36)) | (dg < 11) | (causeway < 4)
+    earthy = ((R['fire'] | R['mount'] & (f2 <= .12)) & ~beach & ~road) | (road & ~paved) | edge | (R['earth'] & (f3 > .36)) | (dg < 11) | (causeway < 4)
     stony = (R['mount'] & (f2 > .12) & ~road & ~edge & ~beach) | shell | summit
     splat, rest = [], np.ones((h, w), np.float32)
     for m in (paved, earthy, stony, sandy):
