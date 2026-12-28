@@ -8,149 +8,156 @@ namespace TinyWorld
     [ExecuteAlways]
     public class WorldFlora : MonoBehaviour
     {
-        public Material material;
+        [System.Serializable]
+        public class Kind
+        {
+            public string name;
+            public Mesh mesh;
+            [Tooltip("멀리서 쓰는 가벼운 모양")] public Mesh farMesh;
+            public Material[] materials;
+            [Tooltip("땅에 닿는 반지름 (크기 1일 때)")] public float foot;
+            [Tooltip("부딪히는 기둥 반지름. 0이면 지나간다")] public float trunk;
+            [Tooltip("모양 그대로 부딪힌다")] public bool rock;
+            [Tooltip("물 위에 뜬다")] public bool floats;
+            [Tooltip("이 거리까지 자세한 모양으로 보인다")] public float range;
+            [Tooltip("이 거리부터 안 보인다")] public float reach;
+        }
 
-        const float ChunkSize = 60f;
+        class Drawing
+        {
+            public readonly List<Matrix4x4> near = new List<Matrix4x4>(), middle = new List<Matrix4x4>(), far = new List<Matrix4x4>();
+        }
 
-        readonly List<Vector3> vertices = new List<Vector3>();
-        readonly List<Vector3> normals = new List<Vector3>();
-        readonly List<Color> colors = new List<Color>();
-        readonly List<int> triangles = new List<int>();
-        readonly List<Vector3> ball = new List<Vector3>();
-        readonly List<int> ballTriangles = new List<int>();
-        System.Random random;
+        class Patch
+        {
+            public Bounds bounds;
+            public readonly List<(int kind, List<Matrix4x4> places)> plants = new List<(int, List<Matrix4x4>)>();
+        }
 
-        float Next(float min, float max) => min + (float)random.NextDouble() * (max - min);
+        public Kind[] kinds;
+
+        const float PatchSize = 30f;
+        const float ShadowReach = 40f;
+        const float ShadowEnd = 100f;
+        const int Batch = 450;
+
+        readonly List<Patch> patches = new List<Patch>();
+        readonly Plane[] planes = new Plane[6];
+        Drawing[] drawings;
 
         void OnEnable()
         {
-            random = new System.Random(3);
-            BuildBall();
-            foreach (var chunk in WorldLayout.Plants.GroupBy(p => (Mathf.FloorToInt(p.position.x / ChunkSize), Mathf.FloorToInt(p.position.y / ChunkSize))))
+            var order = WorldLayout.PlantKinds.Select(name => System.Array.FindIndex(kinds, k => k.name == name)).ToArray();
+            drawings = kinds.Select(k => new Drawing()).ToArray();
+            foreach (var group in WorldLayout.Plants.GroupBy(p => (Mathf.FloorToInt(p.position.x / PatchSize), Mathf.FloorToInt(p.position.y / PatchSize))))
             {
-                var go = new GameObject("Flora") { hideFlags = HideFlags.DontSave };
-                go.transform.SetParent(transform, false);
-                foreach (var plant in chunk) Add(plant, go);
-                Commit(go);
+                var patch = new Patch();
+                var places = new List<Matrix4x4>[kinds.Length];
+                var solids = new GameObject("Flora") { hideFlags = HideFlags.DontSave };
+                solids.transform.SetParent(transform, false);
+                bool first = true;
+                foreach (var plant in group)
+                {
+                    int index = order[plant.kind];
+                    var kind = kinds[index];
+                    var matrix = Stand(plant, kind);
+                    if (places[index] == null) patch.plants.Add((index, places[index] = new List<Matrix4x4>()));
+                    places[index].Add(matrix);
+                    var bounds = new Bounds(matrix.MultiplyPoint3x4(kind.mesh.bounds.center), Vector3.one * kind.mesh.bounds.size.magnitude * plant.size);
+                    if (first) patch.bounds = bounds; else patch.bounds.Encapsulate(bounds);
+                    first = false;
+                    AddSolid(solids, kind, matrix, plant.size);
+                }
+                patches.Add(patch);
             }
+            RenderPipelineManager.beginCameraRendering += Draw;
         }
 
         void OnDisable()
         {
+            RenderPipelineManager.beginCameraRendering -= Draw;
+            patches.Clear();
             for (int i = transform.childCount - 1; i >= 0; i--)
-            {
-                var child = transform.GetChild(i).gameObject;
-                var mesh = child.GetComponent<MeshFilter>().sharedMesh;
-                if (Application.isPlaying) { Destroy(mesh); Destroy(child); }
-                else { DestroyImmediate(mesh); DestroyImmediate(child); }
-            }
+                if (Application.isPlaying) Destroy(transform.GetChild(i).gameObject);
+                else DestroyImmediate(transform.GetChild(i).gameObject);
         }
 
-        void Add(WorldLayout.Plant plant, GameObject owner)
+        static Matrix4x4 Stand(WorldLayout.Plant plant, Kind kind)
         {
-            var at = WorldLayout.OnGround(plant.position, -0.1f);
-            plant.root = plant.root.linear;
-            plant.tip = plant.tip.linear;
-            Color wood = Palette.Wood.linear, dark = Palette.WoodDark.linear;
-            float s = plant.size;
-            switch (plant.kind)
+            float reach = kind.foot * plant.size;
+            var at = WorldLayout.OnGround(plant.position);
+            float x = WorldLayout.Height(at.x + reach, at.z) - WorldLayout.Height(at.x - reach, at.z);
+            float z = WorldLayout.Height(at.x, at.z + reach) - WorldLayout.Height(at.x, at.z - reach);
+            var turn = Quaternion.Euler(0f, plant.turn, 0f);
+            if (kind.floats) return Matrix4x4.TRS(new Vector3(at.x, WorldLayout.WaterLevel + 0.02f, at.z), turn, Vector3.one * plant.size);
+            if (kind.rock || kind.trunk == 0f)
             {
-                case 0:
-                    Cone(at, s * 0.16f, s * 0.1f, s * 1.3f, 6, wood, dark);
-                    var crown = at + Vector3.up * s * 1.75f;
-                    Blob(crown, new Vector3(s * 0.85f, s * 0.8f, s * 0.85f), plant.root, plant.tip);
-                    float turn = Next(0f, 360f);
-                    for (int i = 0; i < 3; i++)
-                        Blob(crown + Quaternion.Euler(0f, turn + i * 120f, 0f) * new Vector3(0f, (i - 1.6f) * s * 0.14f, s * 0.55f), Vector3.one * s * 0.55f, plant.root, plant.tip);
-                    Trunk(owner, at, s * 0.17f);
-                    break;
-                case 1:
-                    Cone(at, s * 0.13f, s * 0.1f, s * 0.7f, 6, dark, dark);
-                    for (int i = 0; i < 3; i++) Cone(at + Vector3.up * s * (0.5f + i * 0.6f), s * (0.85f - i * 0.2f), 0.02f, s * 1.1f, 8, plant.root, plant.tip);
-                    Trunk(owner, at, s * 0.17f);
-                    break;
-                case 2:
-                    Blob(at + Vector3.up * s * 0.25f, new Vector3(s * Next(0.7f, 1f), s * Next(0.6f, 0.9f), s * Next(0.7f, 1f)), plant.root, plant.tip);
-                    Trunk(owner, at, s * 0.7f);
-                    break;
-                default:
-                    Blob(at + Vector3.up * s * 0.7f, new Vector3(s * 0.42f, s * 0.9f, s * 0.42f), plant.root, plant.tip);
-                    Blob(at + new Vector3(s * 0.5f, s * 0.75f, 0f), new Vector3(s * 0.25f, s * 0.45f, s * 0.25f), plant.root, plant.tip);
-                    Trunk(owner, at, s * 0.35f);
-                    break;
+                turn = Quaternion.FromToRotation(Vector3.up, new Vector3(-x, 2f * reach, -z)) * turn;
+                at.y -= reach * 0.18f;
             }
+            else at.y = WorldLayout.Lowest(plant.position, reach);
+            return Matrix4x4.TRS(at, turn, Vector3.one * plant.size);
         }
 
-        static void Trunk(GameObject owner, Vector3 at, float radius)
+        static void AddSolid(GameObject owner, Kind kind, Matrix4x4 matrix, float size)
         {
+            if (kind.rock)
+            {
+                if (kind.mesh.bounds.size.y * size < 0.5f) return;
+                var rock = new GameObject("Rock") { hideFlags = HideFlags.DontSave };
+                rock.transform.SetParent(owner.transform, false);
+                rock.transform.SetPositionAndRotation(matrix.GetPosition(), matrix.rotation);
+                rock.transform.localScale = Vector3.one * size;
+                var shape = rock.AddComponent<MeshCollider>();
+                shape.convex = true;
+                shape.sharedMesh = kind.farMesh;
+                return;
+            }
+            if (kind.trunk == 0f) return;
             var trunk = owner.AddComponent<CapsuleCollider>();
-            trunk.center = at + Vector3.up * 1.5f;
-            trunk.radius = radius;
-            trunk.height = 3f;
+            trunk.center = matrix.GetPosition() + Vector3.up * 1.5f;
+            trunk.radius = kind.trunk * size;
+            trunk.height = 4f;
         }
 
-        void BuildBall()
+        void Draw(ScriptableRenderContext context, Camera camera)
         {
-            ball.Clear(); ballTriangles.Clear();
-            float g = (1f + Mathf.Sqrt(5f)) * 0.5f;
-            foreach (var p in new[] { new Vector3(-1, g, 0), new Vector3(1, g, 0), new Vector3(-1, -g, 0), new Vector3(1, -g, 0), new Vector3(0, -1, g), new Vector3(0, 1, g), new Vector3(0, -1, -g), new Vector3(0, 1, -g), new Vector3(g, 0, -1), new Vector3(g, 0, 1), new Vector3(-g, 0, -1), new Vector3(-g, 0, 1) })
-                ball.Add(p.normalized);
-            var faces = new[] { 0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1 };
-            var middle = new Dictionary<(int, int), int>();
-            int Middle(int a, int b)
+            if (camera.cameraType == CameraType.Preview) return;
+            GeometryUtility.CalculateFrustumPlanes(camera, planes);
+            var eye = camera.transform.position;
+            foreach (var patch in patches)
             {
-                var key = (Mathf.Min(a, b), Mathf.Max(a, b));
-                if (middle.TryGetValue(key, out int index)) return index;
-                ball.Add((ball[a] + ball[b]).normalized);
-                return middle[key] = ball.Count - 1;
+                float distance = Mathf.Sqrt(patch.bounds.SqrDistance(eye));
+                if (distance > camera.farClipPlane || distance > ShadowReach && !GeometryUtility.TestPlanesAABB(planes, patch.bounds)) continue;
+                foreach (var (kind, places) in patch.plants)
+                {
+                    if (distance < kinds[kind].range) drawings[kind].near.AddRange(places);
+                    else if (distance < kinds[kind].reach) (distance < ShadowEnd ? drawings[kind].middle : drawings[kind].far).AddRange(places);
+                }
             }
-            for (int i = 0; i < faces.Length; i += 3)
+            for (int i = 0; i < kinds.Length; i++)
             {
-                int a = faces[i], b = faces[i + 1], c = faces[i + 2], ab = Middle(a, b), bc = Middle(b, c), ca = Middle(c, a);
-                ballTriangles.AddRange(new[] { a, ab, ca, b, bc, ab, c, ca, bc, ab, bc, ca });
-            }
-        }
-
-        void Blob(Vector3 center, Vector3 radius, Color root, Color tip)
-        {
-            int start = vertices.Count;
-            foreach (var n in ball)
-            {
-                vertices.Add(center + Vector3.Scale(n, radius));
-                normals.Add(new Vector3(n.x / radius.x, n.y / radius.y, n.z / radius.z).normalized);
-                colors.Add(Color.Lerp(root, tip, Mathf.SmoothStep(0f, 1f, n.y * 0.8f + 0.3f)));
-            }
-            foreach (int i in ballTriangles) triangles.Add(start + i);
-        }
-
-        void Cone(Vector3 foot, float bottom, float top, float height, int sides, Color root, Color tip)
-        {
-            int start = vertices.Count;
-            float slope = (bottom - top) / height;
-            for (int i = 0; i <= sides; i++)
-            {
-                float a = i * Mathf.PI * 2f / sides;
-                var side = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                var normal = new Vector3(side.x, slope, side.z).normalized;
-                vertices.Add(foot + side * bottom); normals.Add(normal); colors.Add(root);
-                vertices.Add(foot + side * top + Vector3.up * height); normals.Add(normal); colors.Add(tip);
-                if (i == sides) continue;
-                int v = start + i * 2;
-                triangles.AddRange(new[] { v, v + 1, v + 2, v + 2, v + 1, v + 3 });
+                Render(camera, kinds[i].mesh, kinds[i].materials, drawings[i].near, ShadowCastingMode.On);
+                Render(camera, kinds[i].farMesh, kinds[i].materials, drawings[i].middle, ShadowCastingMode.On);
+                Render(camera, kinds[i].farMesh, kinds[i].materials, drawings[i].far, ShadowCastingMode.Off);
             }
         }
 
-        void Commit(GameObject go)
+        static void Render(Camera camera, Mesh mesh, Material[] materials, List<Matrix4x4> places, ShadowCastingMode shadows)
         {
-            var mesh = new Mesh { indexFormat = IndexFormat.UInt32, name = "Flora", hideFlags = HideFlags.DontSave };
-            mesh.SetVertices(vertices);
-            mesh.SetNormals(normals);
-            mesh.SetColors(colors);
-            mesh.SetUVs(3, normals);
-            mesh.SetTriangles(triangles, 0);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterial = material;
-            vertices.Clear(); normals.Clear(); colors.Clear(); triangles.Clear();
+            for (int start = 0; start < places.Count; start += Batch)
+                for (int part = 0; part < materials.Length; part++)
+                {
+                    var how = new RenderParams(materials[part])
+                    {
+                        camera = camera,
+                        shadowCastingMode = shadows,
+                        receiveShadows = true,
+                        worldBounds = new Bounds(camera.transform.position, Vector3.one * 4000f)
+                    };
+                    Graphics.RenderMeshInstanced(how, mesh, part, places, Mathf.Min(Batch, places.Count - start), start);
+                }
+            places.Clear();
         }
     }
 }

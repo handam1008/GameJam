@@ -13,6 +13,10 @@ Shader "TinyWorld/Toon"
         _OutlineWidth("Outline Width (px)", Range(0,8)) = 2.2
         _Sway("Sway", Float) = 0
         _Flash("Flash", Range(0,1)) = 0
+        [NoScaleOffset] _DetailMap("Detail", 2DArray) = "gray" {}
+        [NoScaleOffset] _DetailNormal("Detail Normal", 2DArray) = "gray" {}
+        _DetailLayer("Detail Layer", Float) = 0
+        _DetailScale("Detail Scale", Float) = 0.4
     }
     SubShader
     {
@@ -26,7 +30,7 @@ Shader "TinyWorld/Toon"
             half4 _BaseColor, _TopColor, _ShadowTint, _EmissionColor, _OutlineColor;
             float4 _TopRange;
             half _Rim, _OutlineWidth, _Flash;
-            float _Sway;
+            float _Sway, _DetailLayer, _DetailScale;
         CBUFFER_END
 
         struct Attributes
@@ -77,7 +81,11 @@ Shader "TinyWorld/Toon"
             o.positionWS = WorldPosition(v);
             o.positionCS = TransformWorldToHClip(o.positionWS);
             o.normalWS = TransformObjectToWorldNormal(v.normalOS);
+        #if defined(_CUTOUT)
+            o.color = lerp(0.45, 1, v.color);
+        #else
             o.color = v.color;
+        #endif
             o.heightOS = RootHeight(v);
             o.uv = v.uv;
             return o;
@@ -85,11 +93,11 @@ Shader "TinyWorld/Toon"
 
         void CutNear(Varyings i)
         {
+        #if defined(_CUTOUT)
+            clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a - 0.5);
+        #endif
         #if defined(_NEARCUT)
-            float3 path = _TWPlayerPos.xyz + float3(0, 1.4, 0) - _WorldSpaceCameraPos;
-            float3 offset = i.positionWS - _WorldSpaceCameraPos;
-            float along = clamp(dot(offset, path) / max(dot(path, path), 0.01), 0, 0.9);
-            clip(distance(offset, path * along) - 1.9 + TinyHash(floor(i.positionCS.xy)) * 0.25);
+            TinyCutNear(i.positionWS, i.positionCS.xy);
         #endif
         }
         ENDHLSL
@@ -105,20 +113,29 @@ Shader "TinyWorld/Toon"
             #pragma fragment Frag
             #pragma multi_compile_instancing
             #pragma shader_feature_local_fragment _NEARCUT
+            #pragma shader_feature_local _CUTOUT
+            #pragma shader_feature_local_fragment _TRIPLANAR
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _CLUSTER_LIGHT_LOOP
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
 
             half4 Frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
             {
                 CutNear(i);
                 half3 normal = normalize(i.normalWS);
+            #if !defined(_CUTOUT)
                 if (!front && _Sway <= 0) normal = -normal;
+            #endif
                 half3 paint = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb;
                 half3 albedo = _BaseColor.rgb * i.color.rgb * paint;
                 half top = smoothstep(_TopRange.x, _TopRange.y, i.heightOS) * _TopColor.a;
                 albedo = lerp(albedo, _TopColor.rgb, top);
+            #if defined(_TRIPLANAR)
+                albedo *= TinyDetailSides(i.positionWS * _DetailScale, normal, _DetailLayer);
+                normal = TinyDetailBump(i.positionWS * _DetailScale, normal, _DetailLayer);
+            #endif
                 half3 color = TinyToon(albedo, _ShadowTint.rgb, i.positionWS, normal, i.positionCS, _Rim) + _EmissionColor.rgb * paint;
                 color = lerp(color, half3(1.6, 1.5, 1.3), _Flash);
                 return half4(TinyFog(color, i.positionWS), 1);
@@ -136,6 +153,7 @@ Shader "TinyWorld/Toon"
             #pragma vertex OutlineVert
             #pragma fragment OutlineFrag
             #pragma shader_feature_local_fragment _NEARCUT
+            #pragma shader_feature_local _CUTOUT
             #pragma multi_compile_instancing
 
             Varyings OutlineVert(Attributes v)
@@ -168,12 +186,23 @@ Shader "TinyWorld/Toon"
             #pragma vertex ShadowVert
             #pragma fragment ShadowFrag
             #pragma multi_compile_instancing
-            float4 ShadowVert(Attributes v) : SV_POSITION
+            #pragma shader_feature_local _CUTOUT
+            struct ShadowVaryings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
+            ShadowVaryings ShadowVert(Attributes v)
             {
+                ShadowVaryings o;
                 UNITY_SETUP_INSTANCE_ID(v);
-                return TinyShadowClip(WorldPosition(v), TransformObjectToWorldNormal(v.normalOS));
+                o.positionCS = TinyShadowClip(WorldPosition(v), TransformObjectToWorldNormal(v.normalOS));
+                o.uv = v.uv;
+                return o;
             }
-            half4 ShadowFrag() : SV_Target { return 0; }
+            half4 ShadowFrag(ShadowVaryings i) : SV_Target
+            {
+            #if defined(_CUTOUT)
+                clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a - 0.5);
+            #endif
+                return 0;
+            }
             ENDHLSL
         }
 
@@ -188,6 +217,7 @@ Shader "TinyWorld/Toon"
             #pragma vertex Vert
             #pragma fragment DepthFrag
             #pragma shader_feature_local_fragment _NEARCUT
+            #pragma shader_feature_local _CUTOUT
             #pragma multi_compile_instancing
             half4 DepthFrag(Varyings i) : SV_Target { CutNear(i); return i.positionCS.z; }
             ENDHLSL
@@ -203,6 +233,7 @@ Shader "TinyWorld/Toon"
             #pragma vertex Vert
             #pragma fragment NormalFrag
             #pragma shader_feature_local_fragment _NEARCUT
+            #pragma shader_feature_local _CUTOUT
             #pragma multi_compile_instancing
             half4 NormalFrag(Varyings i) : SV_Target { CutNear(i); return half4(NormalizeNormalPerPixel(i.normalWS), 0); }
             ENDHLSL

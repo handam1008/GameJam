@@ -575,41 +575,102 @@ namespace TinyWorld
         {
             var shirt = Toon("CollectorShirt", Palette.Cream);
             var vest = Toon("CollectorVest", Color.Lerp(Palette.Leaf, Palette.GrassDark, 0.5f));
+            var trim = Toon("CollectorTrim", Color.Lerp(Palette.GrassDark, Palette.Ink, 0.35f));
             var shorts = Toon("CollectorShorts", Color.Lerp(Palette.Wood, Palette.Path, 0.25f));
             var straw = Toon("Straw", Color.Lerp(Palette.Gold, Palette.Path, 0.55f));
+            var weave = Toon("StrawDark", Color.Lerp(Palette.Earth, Palette.Gold, 0.3f));
             var ribbon = Toon("HatRibbon", Color.Lerp(Palette.Danger, Palette.Fire, 0.4f));
             var skin = Toon("Skin", Color.Lerp(Palette.Horizon, Palette.Cream, 0.45f));
             var hair = Toon("Hair", Color.Lerp(Palette.Wood, Palette.Horizon, 0.25f));
+            var iris = Toon("Iris", Color.Lerp(Palette.Leaf, Palette.Wind, 0.35f), null, 0f, 0.25f, 0f, false);
+            var lip = Toon("Lip", Color.Lerp(Palette.Danger, Palette.WoodDark, 0.45f), null, 0f, 0f, 0f, false);
             foreach (int s in new[] { -1, 1 })
             {
-                Part("Ball", t, V(0.16f * s, 0.1f, 0.06f), V(0.26f, 0.22f, 0.42f), WoodDark);
-                Part("Rod", t, V(0.15f * s, 0.27f, 0), V(0.15f, 0.26f, 0.15f), skin);
-                Part("Rod", t, V(0.15f * s, 0.44f, 0), V(0.29f, 0.24f, 0.31f), shorts);
+                Part("Rod", t, V(0.16f * s, 0.035f, 0.06f), V(0.28f, 0.07f, 0.45f), trim);
+                Part("Ball", t, V(0.16f * s, 0.11f, 0.06f), V(0.26f, 0.22f, 0.42f), WoodDark);
+                Part("Rod", t, V(0.155f * s, 0.19f, -0.01f), V(0.21f, 0.14f, 0.23f), WoodDark);
+                Part("Torus", t, V(0.155f * s, 0.26f, -0.01f), V(0.25f, 0.6f, 0.27f), Wood);
+                for (int i = 0; i < 2; i++) Part("Rod", t, V(0.16f * s, 0.2f - i * 0.045f, 0.14f + i * 0.055f), V(0.03f, 0.13f, 0.03f), shirt, V(0, 0, 90));
+                Part("Rod", t, V(0.15f * s, 0.3f, 0), V(0.17f, 0.08f, 0.17f), shirt);
+                Part("Rod", t, V(0.15f * s, 0.33f, 0), V(0.15f, 0.16f, 0.15f), skin);
+                Part("Rod", t, V(0.15f * s, 0.47f, 0), V(0.29f, 0.22f, 0.31f), shorts);
+                Part("Rod", t, V(0.15f * s, 0.385f, 0), V(0.32f, 0.07f, 0.34f), Wood);
             }
             Part("Robe", t, V(0, 0.48f, 0), V(0.78f, 0.7f, 0.66f), shirt);
-            Part("Robe", t, V(0, 0.52f, -0.02f), V(0.84f, 0.6f, 0.7f), vest);
-            Part("Torus", t, V(0, 0.54f, 0), V(0.72f, 0.8f, 0.62f), WoodDark);
-            Part("Torus", t, V(0, 1.1f, 0.01f), V(0.42f, 1.3f, 0.42f), ribbon);
+            Part("Robe", t, V(0, 0.52f, 0), V(0.86f, 0.62f, 0.78f), vest);
+            Part("Torus", t, V(0, 0.56f, 0), V(0.88f, 0.5f, 0.8f), trim);
+            Part("Torus", t, V(0, 0.76f, 0), V(0.7f, 0.9f, 0.64f), WoodDark);
+            Part("Box", t, V(0, 0.76f, 0.32f), V(0.13f, 0.1f, 0.04f), Gold);
+            Part("Box", t, V(0, 0.76f, 0.335f), V(0.07f, 0.045f, 0.03f), WoodDark);
+            Part("Rod", t, V(0, 0.65f, 0.352f), V(0.05f, 0.16f, 0.03f), trim, V(-20, 0, 0));
+            foreach (float y in new[] { 0.62f, 0.69f, 0.84f }) Part("Ball", t, V(0, y, y < 0.8f ? 0.62f - y * 0.4f : 0.27f), V(0.05f, 0.05f, 0.03f), Gold);
+            foreach (int s in new[] { -1, 1 })
+            {
+                Part("Box", t, V(0.21f * s, 0.65f, 0.295f), V(0.15f, 0.12f, 0.05f), vest, V(-20, 34 * s, 0));
+                Part("Box", t, V(0.21f * s, 0.7f, 0.29f), V(0.17f, 0.05f, 0.06f), trim, V(-20, 34 * s, 0));
+                Part("Rod", t, V(0.165f * s, 0.95f, 0.205f), V(0.07f, 0.36f, 0.04f), Wood, V(-6, 30 * s, 0));
+                Part("Box", t, V(0.168f * s, 0.9f, 0.225f), V(0.09f, 0.06f, 0.04f), Gold, V(-6, 30 * s, 0));
+            }
+            Part("Torus", t, V(0, 1.1f, 0.01f), V(0.44f, 1.4f, 0.44f), ribbon);
+            Part("Drop", t, V(0.03f, 1.09f, 0.23f), V(0.11f, 0.24f, 0.05f), ribbon, V(168, 0, 16));
+            Part("Drop", t, V(-0.03f, 1.09f, 0.23f), V(0.11f, 0.2f, 0.05f), ribbon, V(168, 0, -22));
+            Part("Ball", t, V(0, 1.08f, 0.235f), V(0.1f, 0.09f, 0.08f), ribbon);
             foreach (int s in new[] { -1, 1 })
             {
                 Vector3 shoulder = V(0.2f * s, 1.02f, 0), hand = s > 0 ? V(0.48f, 0.82f, 0.32f) : V(-0.44f, 0.64f, 0.1f);
                 var arm = hand - shoulder;
-                Part("Rod", t, shoulder + arm * 0.45f, V(0.2f, arm.magnitude, 0.2f), shirt, Quaternion.FromToRotation(Vector3.up, arm).eulerAngles);
-                Part("Ball", t, hand, 0.18f, skin);
+                var along = Quaternion.FromToRotation(Vector3.up, arm).eulerAngles;
+                Part("Rod", t, shoulder + arm * 0.45f, V(0.2f, arm.magnitude, 0.2f), shirt, along);
+                Part("Rod", t, shoulder + arm * 0.84f, V(0.225f, 0.08f, 0.225f), vest, along);
+                Part("Ball", t, hand, V(0.18f, 0.18f, 0.18f), skin);
+                Part("Ball", t, hand + V(-0.07f * s, 0.05f, 0.04f), V(0.08f, 0.1f, 0.08f), skin);
             }
             var head = Group("Head", t, V(0, 1.35f, 0.03f));
             Wobble(head, 1.9f, V(2, 0, 2));
             Part("Ball", head, V(0, 0.02f, -0.05f), V(0.7f, 0.66f, 0.62f), hair);
             Part("Ball", head, V(0, 0, 0.03f), V(0.6f, 0.56f, 0.56f), skin);
-            Eyes(head, 0.13f, 0f, 0.27f, 0.14f, 20f);
-            Cheeks(head, 0.2f, -0.09f, 0.24f, 0.1f, 36f);
+            foreach (int s in new[] { -1, 1 })
+            {
+                var eye = Group("Eye", head, V(0.128f * s, -0.02f, 0.273f), V(0, 21 * s, 0));
+                Part("Ball", eye, Vector3.zero, V(0.166f, 0.208f, 0.08f), Black);
+                Part("Ball", eye, V(0, -0.034f, 0.016f), V(0.13f, 0.12f, 0.06f), iris);
+                Part("Ball", eye, V(0, -0.004f, 0.026f), V(0.084f, 0.112f, 0.05f), Black);
+                Part("Ball", eye, V(-0.03f, 0.048f, 0.036f), V(0.064f, 0.072f, 0.026f), Glint);
+                Part("Ball", eye, V(0.034f, -0.046f, 0.038f), V(0.032f, 0.036f, 0.02f), Glint);
+                Part("Drop", eye, V(0.06f * s, 0.052f, 0.005f), V(0.034f, 0.058f, 0.026f), Black, V(0, 0, -62 * s));
+                Part("Drop", eye, V(0.048f * s, 0.08f, 0.005f), V(0.03f, 0.05f, 0.026f), Black, V(0, 0, -38 * s));
+                Part("Ball", head, V(0.215f * s, -0.125f, 0.225f), V(0.11f, 0.066f, 0.03f), Blush, V(12, 42 * s, 0));
+                Part("Drop", head, V(0.305f * s, 0.16f, 0.09f), V(0.13f, 0.4f, 0.17f), hair, V(180, 0, 7 * s));
+            }
+            Part("Ball", head, V(0, -0.075f, 0.304f), V(0.03f, 0.02f, 0.02f), Blush);
+            Part("Dome", head, V(0, -0.118f, 0.287f), V(0.092f, 0.11f, 0.05f), lip, V(170, 0, 0));
+            Part("Ball", head, V(0, -0.156f, 0.283f), V(0.05f, 0.026f, 0.04f), Blush);
+            for (int i = 0; i < 5; i++)
+            {
+                float turn = -44f + i * 22f;
+                Part("Drop", head, Quaternion.Euler(0, turn, 0) * V(0, 0.25f, 0.265f), V(0.15f, i % 2 == 0 ? 0.15f : 0.19f, 0.07f), hair, V(172, turn, 0));
+            }
+            for (int i = 0; i < 5; i++)
+            {
+                float turn = 116f + i * 32f;
+                Part("Drop", head, Quaternion.Euler(0, turn, 0) * V(0, 0.02f, 0.24f) + V(0, 0, -0.05f), V(0.24f, 0.42f, 0.16f), hair, V(188, turn, 0));
+            }
             var hat = Group("Hat", head, V(0, 0.2f, -0.03f), V(-9, 0, 0));
             Part("Rod", hat, Vector3.zero, V(1.22f, 0.06f, 1.22f), straw);
+            Part("Torus", hat, Vector3.zero, V(1.26f, 0.8f, 1.26f), weave);
+            Part("Torus", hat, V(0, 0.022f, 0), V(1.02f, 0.3f, 1.02f), weave);
             Part("Dome", hat, V(0, 0.01f, 0), V(0.72f, 0.78f, 0.72f), straw);
             Part("Torus", hat, V(0, 0.07f, 0), V(0.76f, 1.3f, 0.76f), ribbon);
+            var flower = Group("Flower", hat, V(-0.24f, 0.11f, 0.3f), V(74, -38, 0));
+            for (int i = 0; i < 5; i++) Part("Ball", flower, Quaternion.Euler(0, i * 72, 0) * V(0, 0, 0.058f), V(0.075f, 0.035f, 0.09f), shirt, V(0, i * 72, 0));
+            Part("Ball", flower, V(0, 0.018f, 0), V(0.065f, 0.045f, 0.065f), Gold);
+            foreach (int s in new[] { -1, 1 }) Part("Drop", flower, V(0.05f * s, -0.015f, -0.03f), V(0.07f, 0.16f, 0.03f), vest, V(90, 118 * s, 0));
 
             var net = Group("Net", t, V(0.5f, 0.82f, 0.34f), V(14, 0, -10));
             Part("Rod", net, V(0, 0.45f, 0), V(0.07f, 1.7f, 0.07f), Wood);
+            for (int i = 0; i < 4; i++) Part("Rod", net, V(0, 0.13f + i * 0.045f, 0), V(0.088f, 0.036f, 0.088f), ribbon);
+            Part("Ball", net, V(0, -0.41f, 0), V(0.1f, 0.08f, 0.1f), Gold);
+            Part("Rod", net, V(0, 1.2f, 0), V(0.095f, 0.12f, 0.095f), Gold);
             Part("Torus", net, V(0, 1.63f, 0), V(0.8f, 0.8f, 0.8f), Gold, V(90, 0, 0));
             Part("Cone", net, V(0, 1.63f, 0), V(0.74f, 0.85f, 0.74f), NetCloth, V(-100, 0, 0));
         });

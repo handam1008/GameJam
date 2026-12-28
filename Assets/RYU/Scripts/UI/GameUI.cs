@@ -23,6 +23,7 @@ namespace TinyWorld
         public Text playerLevel;
         public UiBar playerBar;
         public UiBar expBar;
+        [Tooltip("물에 들어가면 뜨는 산소")] public UiBar airBar;
         public UiBar targetBar;
         public UiBar bossBar;
         public UiBar shieldBar;
@@ -122,6 +123,9 @@ namespace TinyWorld
             playerBar.SetHealth(game.player.HpRatio);
             expBar.Set(game.player.Growth.Ratio);
             danger.text = game.Hazards.Status;
+            airBar.gameObject.SetActive(game.Hazards.Air < 1f);
+            if (airBar.isActiveAndEnabled) airBar.Set(game.Hazards.Air);
+            airBar.fill.color = game.Hazards.Air < 0.35f ? Palette.Danger : Palette.Cream;
             ShowSupplies(game.Workshop);
             UpdatePrompt(game);
             for (int i = 0; i < slots.Length; i++) slots[i].Show(game.Vivarium.Slots[i], game.Ally);
@@ -165,12 +169,14 @@ namespace TinyWorld
             var target = !game.CanControl ? null : game.player.AimedEnemy();
             crosshair.color = target != null ? Palette.Danger : Palette.Cream;
             crosshair.rectTransform.sizeDelta = crosshairSize * (target != null ? 1.55f : 1f);
-            var guardian = fighting ? null : Combatant.All.OfType<Creature>().FirstOrDefault(c => c.IsGuardian && c.IsAggressive);
+            var guardian = fighting ? null : Combatant.All.OfType<Creature>().FirstOrDefault(c => c.IsGuardian && c.Targetable && (c.IsAggressive || c.InFight));
             if (guardian != null)
             {
                 bossBar.gameObject.SetActive(true);
                 bossBar.SetHealth(guardian.HpRatio, WithElement(guardian));
             }
+            target = Combatant.All.Where(c => c.Team == Team.Wild && c.Targetable && c.InFight && !(c is Boss) && c != guardian)
+                .OrderByDescending(c => c.LastHit).FirstOrDefault() ?? target;
             bool show = target != null && !(target is Boss) && target != guardian;
             targetBar.gameObject.SetActive(show && guardian == null);
             if (show) targetBar.SetHealth(target.HpRatio, WithElement(target));

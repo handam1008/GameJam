@@ -24,6 +24,9 @@ namespace TinyWorld
             ambientGround = new Color(0.2f, 0.12f, 0.1f)
         };
 
+        public const float FarView = 2300f;
+        const float RoomView = 250f;
+
         public Light sun;
         [Tooltip("비바리움을 볼 때만 켜지는 틸트시프트")] public Volume tiltShift;
         [Tooltip("첫 번째가 시작 지역")] public RegionMood[] moods;
@@ -62,6 +65,7 @@ namespace TinyWorld
         public void SetIndoor(bool value)
         {
             indoor = value;
+            if (Application.isPlaying) Camera.main.farClipPlane = indoor ? RoomView : FarView;
             tiltShift.weight = indoor ? 1f : 0f;
             if (!indoor) { Blend(0f); return; }
             foreach (var mood in moods) mood.volume.weight = 0f;

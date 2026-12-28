@@ -14,8 +14,8 @@ namespace TinyWorld
     {
         enum State { Title, Field, Vivarium, Menu, Busy, Ending }
 
-        const float SightRadius = 45f;
-        const float TowerSightRadius = 140f;
+        const float SightRadius = 65f;
+        const float TowerSightRadius = 260f;
         const float SaveSeconds = 30f;
 
         public static GameManager Instance { get; private set; }
@@ -71,7 +71,7 @@ namespace TinyWorld
         {
             Instance = this;
             Hazards = GetComponent<Hazards>();
-            Explored = new Explored(WorldLayout.Origin, WorldLayout.Size, 2.2f);
+            Explored = new Explored(WorldLayout.Origin, WorldLayout.Size, 4.4f);
             saved = SaveData.Load();
             if (saved != null) { Restore(); return; }
             Vivarium.Give(Mat.Soil, 15);
@@ -108,6 +108,7 @@ namespace TinyWorld
                 exp = player.Growth.Exp,
                 position = safe ? player.transform.position : basePoint.position,
                 yaw = safe ? view.Yaw : basePoint.eulerAngles.y,
+                mapWidth = WorldLayout.Size.x,
                 creaturesCaught = CreaturesCaught,
                 propsCaught = PropsCaught,
                 births = Births,
@@ -293,7 +294,7 @@ namespace TinyWorld
         {
             state = State.Field;
             GameUI.Instance.HideTitle();
-            if (saved != null) StartCoroutine(TravelTo(saved.position, saved.yaw));
+            if (saved != null) StartCoroutine(saved.mapWidth == WorldLayout.Size.x ? TravelTo(saved.position, saved.yaw) : TravelTo(basePoint.position, basePoint.eulerAngles.y));
         }
 
         public void Restart()

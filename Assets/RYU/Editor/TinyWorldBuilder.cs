@@ -216,7 +216,7 @@ namespace TinyWorld
             camera.tag = "MainCamera";
             camera.clearFlags = CameraClearFlags.Skybox;
             camera.nearClipPlane = 0.1f;
-            camera.farClipPlane = 600f;
+            camera.farClipPlane = Atmosphere.FarView;
             camera.fieldOfView = 62f;
             camera.gameObject.AddComponent<AudioListener>();
             var data = camera.GetUniversalAdditionalCameraData();
@@ -277,6 +277,7 @@ namespace TinyWorld
             RenderSettings.sun = sun;
             RenderSettings.skybox = Material("Sky", "Sky", m =>
             {
+                m.SetTexture("_CloudMap", AssetDatabase.LoadAssetAtPath<Texture>($"{Root}/Nature/Textures/SkyClouds.png"));
                 m.SetColor("_TopColor", Palette.SkyTop);
                 m.SetColor("_MidColor", Palette.SkyMid);
                 m.SetColor("_HorizonColor", Palette.Horizon);
@@ -442,7 +443,7 @@ namespace TinyWorld
 
         static void BuildStudio(GameManager manager)
         {
-            var root = Group("VivariumStudio", null, V(1000, 0, 0));
+            var root = Group("VivariumStudio", null, V(3000, 0, 0));
             manager.tank.table = Group("Table", root, V(0, -2.19f, 0));
             Ambient(root, V(0, 3, 0), V(24, 8, 24), Palette.Gold, 12f, 0.14f, V(0, 0.2f, 0), Glow("GlowDot", 0), 7f);
             manager.tank.GetComponent<TankMood>().candle = BuildDesk(root);

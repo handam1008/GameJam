@@ -26,6 +26,7 @@ namespace TinyWorld
         const float SwingHalfAngle = 75f;
         const float WalkableSlope = 0.62f;
         const float CoyoteSeconds = 0.12f;
+        const float SwimScale = 0.6f;
 
         public Combatant FocusTarget { get; private set; }
         public Growth Growth { get; private set; } = new Growth();
@@ -38,10 +39,11 @@ namespace TinyWorld
         public float RunBlend => runBlend;
         float airTime, squash, airSpeed;
         Vector3 slope = Vector3.up;
-        bool OnSteep => Body.isGrounded && slope.y < WalkableSlope;
+        public bool Grounded => Body.isGrounded;
+        bool OnSteep => !Swimming && Body.isGrounded && slope.y < WalkableSlope;
         float swingLeft, hitLeft, dodgeLeft, dodgeCooldown, scoopLeft;
         Vector3 dodgeDirection;
-        float swing, stepLeft, runBlend, dodgeSpin;
+        float swing, stepLeft, runBlend, dodgeSpin, swimBlend;
         Transform net;
         GameObject netRing, netCloth;
         Quaternion netRest;
@@ -50,6 +52,7 @@ namespace TinyWorld
         {
             Team = Team.Player;
             Label = "채집가";
+            Body.excludeLayers = 1 << WorldLayout.ShoreLayer;
             MaxHp = Hp = maxHp;
             flash = gameObject.AddComponent<HitFlash>();
             flash.Bind(model);
@@ -176,10 +179,25 @@ namespace TinyWorld
             var here = transform.position;
             bool windy = fallSpeed < 0f && WorldLayout.ElementAt(here) == Element.Wind;
             gravity = windy ? Gravity * 0.4f : Gravity;
-            float speed = (Mount != null ? rideSpeed : moveSpeed) * GameManager.Instance.Hazards.SpeedScale;
+            float speed = (Mount != null ? rideSpeed : moveSpeed) * GameManager.Instance.Hazards.SpeedScale * (Swimming ? SwimScale : 1f);
             Vector3 slide = OnSteep ? new Vector3(slope.x, 0f, slope.z).normalized * 7f : Vector3.zero;
+            bool swam = Swimming;
             Move(direction * speed + slide);
+            if (Swimming)
+            {
+                if (!swam && airSpeed < -4f) Splash();
+                airTime = airSpeed = 0f;
+                return;
+            }
             Land();
+        }
+
+        void Splash()
+        {
+            var surface = new Vector3(transform.position.x, WorldLayout.WaterLevel, transform.position.z);
+            Fx.Burst(surface, Palette.Wind, 18, 5f);
+            Fx.Ring(surface, Palette.Cream, 2.4f, 0.6f);
+            Sfx.Play(Sound.Water, 0.7f);
         }
 
         void Land()
@@ -207,7 +225,7 @@ namespace TinyWorld
 
         public void Jump()
         {
-            if (airTime > CoyoteSeconds || OnSteep || fallSpeed > 0f) return;
+            if (!Swimming && (airTime > CoyoteSeconds || OnSteep || fallSpeed > 0f)) return;
             fallSpeed = Mount != null ? jumpSpeed * 1.15f : jumpSpeed;
             airTime = CoyoteSeconds;
             squash = -1f;
@@ -264,13 +282,22 @@ namespace TinyWorld
             float breathe = Mathf.Sin(Time.time * 2.4f) * 0.02f * (1f - runBlend);
             squash = Mathf.MoveTowards(squash, 0f, 5f * Time.deltaTime);
             bool riding = Mount != null;
-            float lift = riding ? Mount.SaddleHeight - 0.35f : 0f;
-            model.localPosition = Vector3.up * (lift + Mathf.Abs(Mathf.Sin(cycle)) * (riding ? 0.07f : 0.13f) * runBlend);
-            model.localRotation = Quaternion.Euler(runBlend * (riding ? 5f : 11f) + reach * 9f + Ease.OutCubic(1f - dodgeSpin) * 360f, reach * (swing - 0.5f) * 50f, Mathf.Sin(cycle) * 4f * runBlend);
+            swimBlend = Mathf.MoveTowards(swimBlend, Swimming && !riding ? Mathf.Clamp01(runBlend * 2f) : 0f, 4f * Time.deltaTime);
+            float lift = (riding ? Mount.SaddleHeight - 0.35f : 0f) + swimBlend * 0.85f;
+            model.localPosition = Vector3.up * (lift - Body.skinWidth + Mathf.Abs(Mathf.Sin(cycle)) * (riding ? 0.07f : 0.13f) * runBlend) + Vector3.back * (swimBlend * 0.8f);
+            model.localRotation = Quaternion.Euler(runBlend * (riding ? 5f : 11f) + swimBlend * 62f + reach * 9f + Ease.OutCubic(1f - dodgeSpin) * 360f, reach * (swing - 0.5f) * 50f, Mathf.Sin(cycle) * 4f * runBlend);
             float press = squash * 0.18f - breathe;
             model.localScale = new Vector3(1f + press, 1f - press, 1f + press);
             stepLeft -= Time.deltaTime;
-            if (runBlend < 0.5f || stepLeft > 0f || !Body.isGrounded) return;
+            if (runBlend < 0.5f || stepLeft > 0f) return;
+            if (Swimming)
+            {
+                stepLeft = 0.45f;
+                Fx.Ring(new Vector3(transform.position.x, WorldLayout.WaterLevel, transform.position.z), Palette.Cream.Alpha(0.6f), 1.3f, 0.7f);
+                Sfx.Play(Sound.Water, 0.18f, 0.2f);
+                return;
+            }
+            if (!Body.isGrounded) return;
             stepLeft = riding ? 0.2f : 0.29f;
             Fx.Dust(transform.position, riding ? 4 : 2);
             Sfx.Play(Sound.Step, 0.35f, 0.15f);

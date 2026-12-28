@@ -7,10 +7,14 @@ namespace TinyWorld
         public float heatPerSecond = 2f;
         public float poisonPerSecond = 3f;
         public float lavaPerSecond = 22f;
+        [Tooltip("물에서 버티는 시간")] public float airSeconds = 10f;
+        public float airRefillSeconds = 2f;
+        public float drownPerSecond = 25f;
         [Tooltip("열기와 독은 체력을 이 비율 밑으로 떨어뜨리지 않는다")] public float floor = 0.15f;
 
         public string Status { get; private set; } = "";
         public float SpeedScale { get; private set; } = 1f;
+        public float Air { get; private set; } = 1f;
 
         string warned = "";
         float burnLeft;
@@ -29,7 +33,11 @@ namespace TinyWorld
             var ally = game.Ally != null ? game.Ally.Element : Element.None;
             string region = WorldLayout.RegionAt(at.x, at.z).key;
 
-            if (surface == Surface.Lava && low) Burn(player);
+            if (player.Swimming) Air = Mathf.Max(0f, Air - Time.deltaTime / airSeconds);
+            else if (player.Grounded) Air = Mathf.Min(1f, Air + Time.deltaTime / airRefillSeconds);
+
+            if (Air <= 0f) Burn(player, "숨이 막힘", drownPerSecond, Palette.Water);
+            else if (surface == Surface.Lava && low) Burn(player, "용암", lavaPerSecond, Palette.Fire);
             else if (region == "fire" && ally != Element.Water) Hurt("열기", "열기에 체력이 줄어듭니다. 물 달팽이를 꺼내면 괜찮습니다", heatPerSecond);
             else if (region == "swamp" && surface == Surface.Water && low)
             {
@@ -38,13 +46,13 @@ namespace TinyWorld
             }
         }
 
-        void Burn(PlayerController player)
+        void Burn(PlayerController player, string status, float perSecond, Color color)
         {
-            Status = "용암";
-            player.Drain(lavaPerSecond * Time.deltaTime, 0f);
+            Status = status;
+            player.Drain(perSecond * Time.deltaTime, 0f);
             if ((burnLeft -= Time.deltaTime) > 0f) return;
             burnLeft = 0.35f;
-            Fx.Burst(player.transform.position + Vector3.up * 0.4f, Palette.Fire, 10, 4f);
+            Fx.Burst(player.transform.position + Vector3.up * 0.4f, color, 10, 4f);
             Sfx.Play(Sound.Hurt, 0.6f);
             GameUI.Instance.HurtFlash();
         }
