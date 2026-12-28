@@ -89,7 +89,12 @@ namespace TinyWorld
             var material = AssetDatabase.LoadAssetAtPath<Material>($"{Root}/Materials/{name}.mat");
             if (material == null) return;
             material.SetVector("_MapRect", rect);
-            if (material.HasProperty("_Shell")) material.SetVector("_Shell", new Vector4(WorldLayout.Arena.x, WorldLayout.Arena.z, 60f));
+            if (material.HasProperty("_Shell"))
+            {
+                material.SetVector("_Shell", new Vector4(WorldLayout.Arena.x, WorldLayout.Arena.z, 60f));
+                material.SetTexture("_SplatMap", Map("WorldSplat", false));
+                material.SetTexture("_DetailMap", Detail);
+            }
             EditorUtility.SetDirty(material);
         }
 
@@ -364,8 +369,6 @@ namespace TinyWorld
 
         static void Garden(Transform t, string region)
         {
-            Place(M.BlossomTree, t, Vector3.zero, 1.5f, 0f);
-            Solid(t, V(0, 1.5f, 0), 0.45f, 4f);
             for (int i = 0; i < 12; i++) if (i % 4 != 0) Part("Rock", t, Quaternion.Euler(0, i * 30, 0) * V(0, 0.1f, 3f), V(0.9f, 0.6f, 0.7f), MossStone, V(0, i * 53, 0));
             foreach (int s in new[] { -1, 1 })
             {
@@ -387,7 +390,7 @@ namespace TinyWorld
 
         static void Shells(Transform t)
         {
-            var paint = Toon("BuriedShell", Palette.Cream, Palette.Horizon, 0.5f);
+            var paint = Textured("BuriedShell", Toon("BuriedShell", Color.Lerp(Palette.Cream, Palette.Danger, 0.18f), Palette.Horizon, 0.5f), 6f, 0.22f);
             for (int i = 0; i < 5; i++)
             {
                 float size = i == 0 ? 5.6f : Next(2f, 3.6f);

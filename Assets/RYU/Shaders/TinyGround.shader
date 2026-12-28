@@ -61,8 +61,9 @@ Shader "TinyWorld/Ground"
                 detail += (TinyDetail(p / 11, 2) + TinyDetail(turned / 5.3, 2)) * 0.5 * splat.g;
                 detail += TinyDetail(turned / 3.6, 3) * splat.b;
                 detail += TinyDetail(p / 4.6, 5) * splat.a;
+                detail = max(0.35, 1 + (detail - 1) * 1.7);
                 float patches = smoothstep(0.45, 0.52, TinyFbm(p * 0.3 + 3.1)) * 0.6 + smoothstep(0.55, 0.6, TinyFbm(p * 1.1)) * 0.4;
-                half3 color = map.rgb * detail * lerp(0.93, 1.05, patches);
+                half3 color = map.rgb * detail * lerp(0.86, 0.98, patches);
 
                 float wobble = TinyFbm(p * 0.35) - 0.5;
                 half outsideShell = smoothstep(_Shell.z, _Shell.z + 2, distance(p, _Shell.xy));

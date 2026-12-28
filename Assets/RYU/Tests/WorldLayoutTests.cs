@@ -32,6 +32,29 @@ namespace TinyWorld
         }
 
         [Test]
+        public void Places_HaveUniqueNames_AndSitOnLand()
+        {
+            var names = new System.Collections.Generic.HashSet<string>();
+            foreach (var place in WorldLayout.Places)
+            {
+                Assert.IsTrue(names.Add(place.name), place.name);
+                Assert.Greater(WorldLayout.Height(place.position.x, place.position.y), WorldLayout.WaterLevel - 1.3f, place.name);
+            }
+        }
+
+        [Test]
+        public void Plants_StayOffRoadsAndWater()
+        {
+            foreach (var plant in WorldLayout.Plants)
+            {
+                Assert.Greater(WorldLayout.Height(plant.position.x, plant.position.y), WorldLayout.WaterLevel, plant.position.ToString());
+                Assert.AreNotEqual(Surface.Lava, WorldLayout.SurfaceAt(plant.position.x, plant.position.y), plant.position.ToString());
+                if (WorldLayout.PlantKinds[plant.kind].StartsWith("CommonTree"))
+                    Assert.AreNotEqual(Surface.Road, WorldLayout.SurfaceAt(plant.position.x, plant.position.y), plant.position.ToString());
+            }
+        }
+
+        [Test]
         public void ArenaAndGate_SitOnTheMountain()
         {
             var arena = WorldLayout.Arena;

@@ -377,6 +377,8 @@ for x, y in rng.random((230000, 2)) * [W, H]:
     if wide > gap and crowded(x, y, wide): continue
     cells.setdefault((int(x / 14), int(y / 14)), []).append((x, y, wide))
     plant(name, x, y, float(rng.uniform(low, high)))
+for x, y, _, kind, _ in POIS:
+    if kind == 'garden': plant('CommonTree_4/Pink', x, y, 1.35)
 big = len(plants)
 
 meadow, choice = fbm(24, 71, 2), fbm(40, 83, 2)
@@ -458,8 +460,8 @@ if S >= 2.5:
         soft_mask = np.minimum(nd.gaussian_filter(m.astype(np.float32), .45 * S), rest)
         rest = rest - soft_mask
         splat.append(soft_mask)
-    splat = np.dstack([splat[1], splat[3], splat[0], splat[2]])
-    Image.fromarray((splat * 255).astype(np.uint8), 'RGBA').resize((1800, 1350), Image.BILINEAR).save(OUT + '/Materials/WorldSplat.png')
+    bands = [Image.fromarray((splat[n] * 255).astype(np.uint8)).resize((1800, 1350), Image.BILINEAR) for n in (1, 3, 0, 2)]
+    Image.merge('RGBA', bands).save(OUT + '/Materials/WorldSplat.png')
     swamp_water = soft['swamp'] * pool
     Image.fromarray(np.dstack([depth, swamp_water * 255, shade]).astype(np.uint8)).resize((1800, 1350), Image.BILINEAR).save(OUT + '/Materials/WorldDepth.png')
 
