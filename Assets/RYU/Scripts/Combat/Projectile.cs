@@ -12,13 +12,31 @@ namespace TinyWorld
         Combatant homing;
         Vector3 velocity;
         float damage;
-        float life = 3f;
+        float life;
+        TrailRenderer[] trails;
+        ParticleSystem[] halos;
+        Light[] lights;
+
+        static readonly Pool<GameObject, Projectile> pool = new Pool<GameObject, Projectile>(Build);
+
+        static Projectile Build(GameObject prefab)
+        {
+            var p = Instantiate(prefab).AddComponent<Projectile>();
+            p.trails = p.GetComponentsInChildren<TrailRenderer>();
+            p.halos = p.GetComponentsInChildren<ParticleSystem>();
+            p.lights = p.GetComponentsInChildren<Light>();
+            return p;
+        }
+
+        void Release() => pool.Give(GameManager.Instance.database.projectile, this);
 
         public static void Launch(Combatant source, Vector3 from, Vector3 direction, float speed, float damage, Element element, Combatant homing = null)
         {
-            var go = Instantiate(GameManager.Instance.database.projectile, from, Quaternion.identity);
-            Paint(go, ElementChart.Color(element));
-            var p = go.AddComponent<Projectile>();
+            var p = pool.Take(GameManager.Instance.database.projectile);
+            p.transform.position = from;
+            p.gameObject.SetActive(true);
+            p.Paint(ElementChart.Color(element));
+            p.life = 3f;
             p.source = source;
             p.targetTeam = source.Team == Team.Player ? Team.Wild : Team.Player;
             p.velocity = direction.normalized * speed;
@@ -27,25 +45,26 @@ namespace TinyWorld
             p.homing = homing;
         }
 
-        static void Paint(GameObject go, Color color)
+        void Paint(Color color)
         {
-            foreach (var trail in go.GetComponentsInChildren<TrailRenderer>())
+            foreach (var trail in trails)
             {
+                trail.Clear();
                 trail.startColor = color;
                 trail.endColor = color.Alpha(0f);
             }
-            foreach (var particles in go.GetComponentsInChildren<ParticleSystem>())
+            foreach (var particles in halos)
             {
                 var main = particles.main;
                 main.startColor = color;
             }
-            foreach (var light in go.GetComponentsInChildren<Light>()) light.color = color;
+            foreach (var light in lights) light.color = color;
         }
 
         void Update()
         {
             life -= Time.deltaTime;
-            if (life <= 0f) { Destroy(gameObject); return; }
+            if (life <= 0f) { Release(); return; }
 
             if (homing != null && homing.Targetable)
             {
@@ -65,7 +84,7 @@ namespace TinyWorld
                 return;
             }
 
-            if (Physics.Raycast(from, step, out var hit, step.magnitude, ~0, QueryTriggerInteraction.Ignore) && hit.collider.GetComponent<Combatant>() == null)
+            if (Physics.Raycast(from, step, out var hit, step.magnitude, WorldLayout.Solid, QueryTriggerInteraction.Ignore) && hit.collider.GetComponent<Combatant>() == null)
             {
                 Hit(null);
                 return;
@@ -76,7 +95,7 @@ namespace TinyWorld
         void Hit(Combatant target)
         {
             if (target == null) Fx.Burst(transform.position, ElementChart.Color(element), 7, 4f);
-            Destroy(gameObject);
+            Release();
             if (target != null) target.TakeDamage(damage, element, source);
         }
 

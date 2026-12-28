@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -22,6 +23,7 @@ namespace TinyWorld
         public Text playerLevel;
         public UiBar playerBar;
         public UiBar expBar;
+        [Tooltip("물에 들어가면 뜨는 산소")] public UiBar airBar;
         public UiBar targetBar;
         public UiBar bossBar;
         public UiBar shieldBar;
@@ -29,6 +31,20 @@ namespace TinyWorld
         public Image crosshair;
         public RectTransform marker;
         public Text markerText;
+        [Tooltip("그물과 꿀떡 개수")] public Text supplies;
+        [Tooltip("열기, 독 같은 위험")] public Text danger;
+
+        [Header("레벨업")]
+        public CanvasGroup levelUp;
+        public Text levelUpTitle;
+        public Text levelUpGain;
+
+        [Header("펼치는 화면")]
+        public GameObject mapPage;
+        public GameObject dexPage;
+        public GameObject craftPage;
+        public GameObject pausePage;
+        public Button[] closeButtons;
 
         [Header("알림")]
         public Text prompt;
@@ -48,6 +64,8 @@ namespace TinyWorld
         public CanvasGroup title;
         public RectTransform titleLogo;
         public Button startButton;
+        public Text startLabel;
+        [Tooltip("저장을 지우고 처음부터")] public Button resetButton;
 
         [Header("비바리움")]
         public VivariumPanel vivarium;
@@ -57,7 +75,7 @@ namespace TinyWorld
         public Text endingSummary;
         public Button restartButton;
 
-        Coroutine bannerRoutine, captureRoutine;
+        Coroutine bannerRoutine, captureRoutine, levelUpRoutine;
         Vector2 endingHome, crosshairSize;
         float toastLeft, hurtAmount;
 
@@ -72,10 +90,16 @@ namespace TinyWorld
             vivarium.gameObject.SetActive(false);
             ending.gameObject.SetActive(false);
             captureCard.gameObject.SetActive(false);
+            levelUp.gameObject.SetActive(false);
+            ShowPage(Page.None);
             bannerGroup.alpha = 0f;
             fade.color = Color.clear;
 
+            if (GameManager.Instance.HasSave) startLabel.text = "이어하기";
+            resetButton.gameObject.SetActive(GameManager.Instance.HasSave);
             startButton.onClick.AddListener(() => GameManager.Instance.StartGame());
+            resetButton.onClick.AddListener(() => GameManager.Instance.Restart());
+            foreach (var button in closeButtons) button.onClick.AddListener(() => GameManager.Instance.ClosePage());
             restartButton.onClick.AddListener(() => GameManager.Instance.Restart());
         }
 
@@ -96,21 +120,37 @@ namespace TinyWorld
 
             objective.text = game.Objective;
             playerLevel.text = $"Lv.{game.player.Growth.Level}";
-            playerBar.fill.color = game.player.HpRatio < 0.3f ? Palette.Danger : Palette.Heal;
-            playerBar.Set(game.player.HpRatio);
-            expBar.Set(game.player.Growth.Exp / (float)game.player.Growth.Need);
-            UpdatePrompt(game.CatchTarget);
+            playerBar.SetHealth(game.player.HpRatio);
+            expBar.Set(game.player.Growth.Ratio);
+            danger.text = game.Hazards.Status;
+            airBar.gameObject.SetActive(game.Hazards.Air < 1f);
+            if (airBar.isActiveAndEnabled) airBar.Set(game.Hazards.Air);
+            airBar.fill.color = game.Hazards.Air < 0.35f ? Palette.Danger : Palette.Cream;
+            ShowSupplies(game.Workshop);
+            UpdatePrompt(game);
             for (int i = 0; i < slots.Length; i++) slots[i].Show(game.Vivarium.Slots[i], game.Ally);
             UpdateEnemyBars(game);
             UpdateMarker(game);
         }
 
-        void UpdatePrompt(IShrinkable target)
+        void ShowSupplies(Workshop workshop)
         {
-            prompt.enabled = target != null;
-            if (target == null) return;
-            prompt.text = target is Creature ? $"우클릭 {target.CatchChance * 100f:0}%" : $"우클릭 {target.Label}";
-            prompt.color = target is Creature ? Palette.Chance(target.CatchChance) : Palette.Cream;
+            string line = $"그물 {workshop.Count(Craft.Net)}";
+            if (workshop.Count(Craft.StrongNet) > 0) line += $"   튼튼한 그물 {workshop.Count(Craft.StrongNet)}";
+            if (workshop.Count(Craft.Cake) > 0) line += $"   꿀떡 {workshop.Count(Craft.Cake)}";
+            supplies.text = line;
+        }
+
+        void UpdatePrompt(GameManager game)
+        {
+            var target = game.CatchTarget;
+            var landmark = game.NearLandmark;
+            prompt.color = target is Creature ? Palette.Health(target.CatchChance) : Palette.Cream;
+            prompt.text = target is Creature && !game.Workshop.AnyNet ? "그물이 없습니다"
+                : target is Creature ? $"우클릭 {target.CatchChance * 100f:0}%"
+                : landmark != null ? landmark.Prompt
+                : target != null ? $"우클릭 {target.Label}"
+                : game.player.CanRide ? "F 타기" : "";
         }
 
         void UpdateEnemyBars(GameManager game)
@@ -121,7 +161,7 @@ namespace TinyWorld
             shieldBar.gameObject.SetActive(fighting && boss.HasShield);
             if (fighting)
             {
-                bossBar.Set(boss.HpRatio, boss.Label);
+                bossBar.SetHealth(boss.HpRatio, boss.Label);
                 shieldBar.fill.color = ElementChart.Color(boss.ShieldElement);
                 shieldBar.Set(boss.ShieldRatio, $"{ElementChart.Name(ElementChart.CounterOf(boss.ShieldElement))} 달팽이가 필요합니다");
             }
@@ -129,12 +169,21 @@ namespace TinyWorld
             var target = !game.CanControl ? null : game.player.AimedEnemy();
             crosshair.color = target != null ? Palette.Danger : Palette.Cream;
             crosshair.rectTransform.sizeDelta = crosshairSize * (target != null ? 1.55f : 1f);
-            bool show = target != null && !(target is Boss);
-            targetBar.gameObject.SetActive(show);
-            if (!show) return;
-            targetBar.fill.color = ElementChart.Color(target.Element);
-            targetBar.Set(target.HpRatio, target.Label);
+            var guardian = fighting ? null : Combatant.All.OfType<Creature>().FirstOrDefault(c => c.IsGuardian && c.Targetable && (c.IsAggressive || c.InFight));
+            if (guardian != null)
+            {
+                bossBar.gameObject.SetActive(true);
+                bossBar.SetHealth(guardian.HpRatio, WithElement(guardian));
+            }
+            target = Combatant.All.Where(c => c.Team == Team.Wild && c.Targetable && c.InFight && !(c is Boss) && c != guardian)
+                .OrderByDescending(c => c.LastHit).FirstOrDefault() ?? target;
+            bool show = target != null && !(target is Boss) && target != guardian;
+            targetBar.gameObject.SetActive(show && guardian == null);
+            if (show) targetBar.SetHealth(target.HpRatio, WithElement(target));
         }
+
+        static string WithElement(Combatant target) =>
+            target.Element == Element.None ? target.Label : $"<color=#{ColorUtility.ToHtmlStringRGB(ElementChart.Color(target.Element))}>{ElementChart.Name(target.Element)}</color>  {target.Label}";
 
         void UpdateMarker(GameManager game)
         {
@@ -175,17 +224,46 @@ namespace TinyWorld
             yield return Ease.Tween(0.3f, t => bannerGroup.alpha = 1f - t);
         }
 
-        public void ShowCapture(CreatureInstance creature)
+        public void LevelUp(int level, float hp, float attack)
         {
-            if (captureRoutine != null) StopCoroutine(captureRoutine);
-            captureRoutine = StartCoroutine(CaptureRoutine(creature));
+            if (levelUpRoutine != null) StopCoroutine(levelUpRoutine);
+            levelUpTitle.text = $"레벨 {level}";
+            levelUpGain.text = $"최대 체력 +{hp:0}   공격 +{attack:0}";
+            levelUpRoutine = StartCoroutine(LevelUpRoutine());
         }
 
-        IEnumerator CaptureRoutine(CreatureInstance creature)
+        IEnumerator LevelUpRoutine()
+        {
+            levelUp.gameObject.SetActive(true);
+            levelUp.alpha = 1f;
+            levelUpGain.color = Palette.Cream.Alpha(0f);
+            yield return Ease.Tween(0.35f, t => levelUpTitle.transform.localScale = Vector3.one * Mathf.LerpUnclamped(2.2f, 1f, Ease.OutBack(t)));
+            yield return Ease.Tween(0.25f, t => levelUpGain.color = Palette.Cream.Alpha(t));
+            yield return new WaitForSecondsRealtime(1.6f);
+            yield return Ease.Tween(0.4f, t => levelUp.alpha = 1f - t);
+            levelUp.gameObject.SetActive(false);
+        }
+
+        public void ShowPage(Page page)
+        {
+            mapPage.SetActive(page == Page.Map);
+            dexPage.SetActive(page == Page.Dex);
+            craftPage.SetActive(page == Page.Craft);
+            pausePage.SetActive(page == Page.Pause);
+        }
+
+        public void ShowCapture(CreatureInstance creature, bool isNew)
+        {
+            if (captureRoutine != null) StopCoroutine(captureRoutine);
+            captureRoutine = StartCoroutine(CaptureRoutine(creature, isNew));
+        }
+
+        IEnumerator CaptureRoutine(CreatureInstance creature, bool isNew)
         {
             capturePortrait.texture = Portraits.Of(creature.species.model);
-            captureName.text = creature.species.displayName;
-            captureNote.enabled = GameManager.Instance.Vivarium.Box.Contains(creature);
+            captureName.text = creature.Label;
+            string note = isNew ? "도감에 새로 적었습니다" : GameManager.Instance.Vivarium.Box.Contains(creature) ? "보관함으로 갔습니다" : "";
+            captureNote.text = $"{note}   {Traits.List(creature.traits)}".Trim();
             captureCard.gameObject.SetActive(true);
             captureCard.alpha = 1f;
             yield return Ease.Tween(0.35f, t => captureCard.transform.localScale = Vector3.one * Ease.OutBack(t));

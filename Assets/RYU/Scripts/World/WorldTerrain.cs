@@ -73,25 +73,31 @@ namespace TinyWorld
             for (int r = 0; r < WorldLayout.Rows - 1; r++)
                 for (int c = 0; c < WorldLayout.Columns - 1; c++)
                 {
+                    // Follow the same diagonal as BuildChunk at coastlines and bridge approaches.
                     crossings.Clear();
                     Cross(crossings, c, r, c + 1, r);
+                    Cross(crossings, c + 1, r, c, r + 1);
+                    Cross(crossings, c, r + 1, c, r);
+                    if (crossings.Count == 2) AddWall(vertices, triangles, crossings[0], crossings[1]);
+
+                    crossings.Clear();
                     Cross(crossings, c + 1, r, c + 1, r + 1);
                     Cross(crossings, c + 1, r + 1, c, r + 1);
-                    Cross(crossings, c, r + 1, c, r);
-                    for (int i = 0; i + 1 < crossings.Count; i += 2) AddWall(vertices, triangles, crossings[i], crossings[i + 1]);
+                    Cross(crossings, c, r + 1, c + 1, r);
+                    if (crossings.Count == 2) AddWall(vertices, triangles, crossings[0], crossings[1]);
                 }
             var mesh = new Mesh { indexFormat = IndexFormat.UInt32 };
             mesh.SetVertices(vertices);
             mesh.SetTriangles(triangles, 0);
-            Child("Shore", mesh);
+            Child("Shore", mesh).layer = WorldLayout.ShoreLayer;
         }
 
         static void Cross(List<Vector3> crossings, int c0, int r0, int c1, int r1)
         {
-            float a = WorldLayout.HeightAt(c0, r0) - WorldLayout.SwimLimit, b = WorldLayout.HeightAt(c1, r1) - WorldLayout.SwimLimit;
+            float a = WorldLayout.HeightAt(c0, r0) - WorldLayout.ShoreLimit, b = WorldLayout.HeightAt(c1, r1) - WorldLayout.ShoreLimit;
             if (a > 0f == b > 0f) return;
             float k = a / (a - b);
-            crossings.Add(new Vector3(WorldLayout.Origin.x + Mathf.Lerp(c0, c1, k) * WorldLayout.Cell, WorldLayout.SwimLimit - 2f, WorldLayout.Origin.y + Mathf.Lerp(r0, r1, k) * WorldLayout.Cell));
+            crossings.Add(new Vector3(WorldLayout.Origin.x + Mathf.Lerp(c0, c1, k) * WorldLayout.Cell, WorldLayout.ShoreLimit - 2f, WorldLayout.Origin.y + Mathf.Lerp(r0, r1, k) * WorldLayout.Cell));
         }
 
         static void AddWall(List<Vector3> vertices, List<int> triangles, Vector3 a, Vector3 b)

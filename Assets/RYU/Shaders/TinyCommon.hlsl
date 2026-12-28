@@ -8,7 +8,7 @@ float4 _TWFogColor;
 float4 _TWFogParams;
 float4 _TWPlayerPos;
 float _TWCloud;
-half4 _TWAmbientSky, _TWAmbientEquator, _TWAmbientGround;
+half4 _TWAmbientSky, _TWAmbientEquator, _TWAmbientGround, _TWShadowTint;
 
 float TinyHash(float2 p)
 {
@@ -30,6 +30,21 @@ float TinyFbm(float2 p)
     return TinyNoise(p) * 0.55 + TinyNoise(p * 2.1 + 7.3) * 0.3 + TinyNoise(p * 4.3 + 1.7) * 0.15;
 }
 
+TEXTURE2D_ARRAY(_DetailMap); SAMPLER(sampler_DetailMap);
+
+half3 TinyDetail(float2 uv, float layer)
+{
+    return SAMPLE_TEXTURE2D_ARRAY(_DetailMap, sampler_DetailMap, uv, layer).rgb * 2;
+}
+
+half3 TinyDetailSides(float3 p, half3 normalWS, float layer)
+{
+    half3 side = abs(normalWS);
+    side *= side * side;
+    side /= side.x + side.y + side.z;
+    return TinyDetail(p.zy, layer) * side.x + TinyDetail(p.xz, layer) * side.y + TinyDetail(p.xy, layer) * side.z;
+}
+
 half3 TinyFog(half3 color, float3 positionWS)
 {
     float d = distance(positionWS, _WorldSpaceCameraPos);
@@ -44,7 +59,7 @@ half3 TinyToon(half3 albedo, half3 shadowTint, float3 positionWS, half3 normalWS
     half x = dot(normalWS, light.direction) * light.shadowAttenuation;
     half band = (smoothstep(0.0, 0.07, x) * 0.82 + smoothstep(0.5, 0.58, x) * 0.18) * cloud;
 
-    half3 color = albedo * lerp(shadowTint, light.color, band);
+    half3 color = albedo * lerp(lerp(shadowTint, _TWShadowTint.rgb, _TWShadowTint.a), light.color, band);
     half3 ambient = lerp(_TWAmbientEquator.rgb, normalWS.y > 0 ? _TWAmbientSky.rgb : _TWAmbientGround.rgb, abs(normalWS.y));
     color += albedo * ambient;
 

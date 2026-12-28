@@ -8,9 +8,27 @@ namespace TinyWorld
         public Image fill;
         public Image lag;
         public Text label;
-        float width, shown = 1f, trailing = 1f;
+        float width, shown = 1f, trailing = 1f, last = 1f, shake;
+        RectTransform rect;
+        Vector2 home;
 
-        void Awake() => width = fill.rectTransform.sizeDelta.x;
+        void Awake()
+        {
+            width = fill.rectTransform.sizeDelta.x;
+            rect = (RectTransform)transform;
+            home = rect.anchoredPosition;
+        }
+
+        public void SetHealth(float ratio, string text = null)
+        {
+            if (text != null && label.text != text) { shown = trailing = last = ratio; shake = 0f; }
+            if (ratio < last - 0.015f) shake = 1f;
+            last = ratio;
+            shake = Mathf.MoveTowards(shake, 0f, 5f * Time.unscaledDeltaTime);
+            rect.anchoredPosition = home + new Vector2(Mathf.Sin(Time.unscaledTime * 70f), Mathf.Cos(Time.unscaledTime * 55f)) * (shake * 5f);
+            fill.color = Palette.Health(ratio);
+            Set(ratio, text);
+        }
 
         public void Set(float ratio, string text = null)
         {

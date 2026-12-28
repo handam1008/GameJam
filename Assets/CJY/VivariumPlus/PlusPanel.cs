@@ -97,7 +97,7 @@ namespace VivariumPlus
                 MakeButton(adjust, actions[i].Item1, new Vector2(0.5f, 1f), new Vector2((i - 3) * 122f, -36f), new Vector2(112f, 42f), () => action(), 20);
             }
             var help = panel.tools.transform.Find("KeyHelp");
-            if (help != null) help.GetComponent<Text>().text = "우클릭 끌기 시점      휠 확대      Shift+휠 크기      Q E 돌리기      T G 높이      V 하나 더      X 회수";
+            if (help != null && help.TryGetComponent(out Text keys)) keys.text = "우클릭 끌기 시점      휠 확대      Shift+휠 크기      Q E 돌리기      T G 높이      V 하나 더      X 회수";
 
             genesText = MakeText("Genes", panel.detail.transform.parent, "", 20, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(16f, -472f), new Vector2(380f, 130f));
             score = MakeText("Score", root, "", 20, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -26f), new Vector2(900f, 64f));

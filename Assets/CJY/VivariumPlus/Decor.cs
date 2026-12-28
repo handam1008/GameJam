@@ -8,7 +8,7 @@ namespace VivariumPlus
     /// <summary>높이까지 정한 환경물. Copy()가 얕은 복사라 되돌리기에도 높이가 남는다.</summary>
     public class DecorProp : PlacedProp
     {
-        public float lift;
+        public new float lift;
 
         public static DecorProp From(PlacedProp p) => p as DecorProp ?? new DecorProp
         {

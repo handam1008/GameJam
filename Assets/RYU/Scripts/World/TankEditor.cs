@@ -23,6 +23,10 @@ namespace TinyWorld
         const float UnitVolume = 0.4f;
         const int MaxUndo = 25;
         const float MinBrush = 0.3f, MaxBrush = 2.4f;
+        const float MinScale = 0.4f, MaxScale = 2.2f;
+        const float LiftStep = 0.1f, DragStart = 0.08f;
+
+        static readonly int BaseColor = Shader.PropertyToID("_BaseColor"), Emission = Shader.PropertyToID("_EmissionColor");
 
         public LineRenderer ring;
         public Renderer stream;
@@ -32,14 +36,19 @@ namespace TinyWorld
         public Mat Material { get; private set; } = Mat.Soil;
         public PropData Prop { get; private set; }
         public PlacedProp Held { get; private set; }
+        public PlacedProp Selected { get; private set; }
         public float Brush { get; private set; } = 0.9f;
         public int UndoCount => undo.Count;
+        public CreatureInstance Focused { get; private set; }
 
         readonly List<Snapshot> undo = new List<Snapshot>();
         VivariumTank tank;
         Transform ghost;
-        float yaw = 25f, pitch = 38f, distance = 16f, ghostYaw, ghostScale = 1f, effectTime;
-        bool stroking;
+        float yaw = 25f, pitch = 38f, distance = 16f, reach = 16f, ghostYaw, ghostScale = 1f, ghostLift, effectTime;
+        float closeDistance = 4f;
+        Vector3 lookAt = Vector3.up * 1.2f;
+        Vector3 grabbedAt, grabOffset;
+        bool stroking, moved;
 
         TankSim Sim => tank.Sim;
         Vivarium Vivarium => GameManager.Instance.Vivarium;
@@ -47,7 +56,13 @@ namespace TinyWorld
 
         void Awake() => tank = GetComponent<VivariumTank>();
 
-        public void ResetView() => distance = Sim.size * 2.1f;
+        public void ResetView()
+        {
+            distance = Sim.size * 2.1f;
+            reach = distance * 1.3f;
+            lookAt = Vector3.up * 1.2f;
+            Focused = null;
+        }
 
         public void Select(TankTool tool)
         {
@@ -66,13 +81,24 @@ namespace TinyWorld
             Select(TankTool.Place);
             Prop = prop;
             ghostScale = 1f;
+            ghostLift = 0f;
             ghost = tank.CreateModel(prop);
             ghost.gameObject.SetActive(false);
         }
 
+        public void Focus(CreatureInstance creature)
+        {
+            if (creature != null && tank.ViewOf(creature) == null) return;
+            Focused = creature;
+            Cancel();
+            if (creature == null) return;
+            closeDistance = 1.6f + tank.ViewOf(creature).localScale.x * creature.species.height * 3.4f;
+            Sfx.Play(Sound.Page, 0.5f, 0f, 1.3f);
+        }
+
         public void Cancel()
         {
-            Held = null;
+            Held = Selected = null;
             stroking = false;
             if (ghost != null) Destroy(ghost.gameObject);
             ghost = null;
@@ -90,29 +116,40 @@ namespace TinyWorld
             if (!GameManager.Instance.VivariumOpen || mouse == null || keyboard == null) return;
             if (Tool == TankTool.Place && ghost == null) Select(Prop);
 
+            if (Focused != null && tank.ViewOf(Focused) == null) Focused = null;
             bool overUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
             float wheel = overUi ? 0f : mouse.scroll.ReadValue().y;
             bool shift = keyboard.leftShiftKey.isPressed;
-            Orbit(mouse, keyboard, overUi, shift ? 0f : wheel);
+            Orbit(mouse, keyboard, overUi, shift && Focused == null ? 0f : wheel);
 
-            if (keyboard.zKey.wasPressedThisFrame) Undo();
-            if (keyboard.rKey.wasPressedThisFrame)
+            var pointer = GameManager.Instance.view.GetComponent<Camera>().ScreenPointToRay(mouse.position.ReadValue());
+            pointer = new Ray(transform.InverseTransformPoint(pointer.origin), transform.InverseTransformDirection(pointer.direction));
+            if (mouse.leftButton.wasPressedThisFrame && !overUi)
             {
-                ghostYaw += 30f;
-                if (Held != null) Held.yaw += 30f;
+                var clicked = tank.PickResident(pointer);
+                if (clicked != null || Focused != null) { Focus(clicked); return; }
             }
+            if (Focused != null) return;
+            UseTool(mouse, keyboard, pointer, overUi, wheel, shift);
+        }
+
+        void UseTool(Mouse mouse, Keyboard keyboard, Ray ray, bool overUi, float wheel, bool shift)
+        {
+            if (keyboard.zKey.wasPressedThisFrame) Undo();
+            if (keyboard.rKey.wasPressedThisFrame) Turn(30f);
+            if (keyboard.tKey.wasPressedThisFrame) Raise(LiftStep);
+            if (keyboard.gKey.wasPressedThisFrame) Raise(-LiftStep);
+            if (keyboard.vKey.wasPressedThisFrame) Duplicate();
             if (shift && Mathf.Abs(wheel) > 0.01f) Resize(wheel > 0f ? 1.1f : 0.9f);
             if (keyboard.leftBracketKey.wasPressedThisFrame) SetBrush(Brush - 0.15f);
             if (keyboard.rightBracketKey.wasPressedThisFrame) SetBrush(Brush + 0.15f);
 
-            var ray = GameManager.Instance.view.GetComponent<Camera>().ScreenPointToRay(mouse.position.ReadValue());
-            ray = new Ray(transform.InverseTransformPoint(ray.origin), transform.InverseTransformDirection(ray.direction));
             bool hit = Raycast(ray, out var point) && !overUi;
             bool pressed = mouse.leftButton.wasPressedThisFrame && hit, holding = mouse.leftButton.isPressed;
 
             stream.gameObject.SetActive(false);
-            ring.gameObject.SetActive(hit && UsesBrush);
-            if (hit && UsesBrush) DrawRing(point);
+            ring.gameObject.SetActive(false);
+            if (hit && UsesBrush) DrawRing(point.x, point.z, Brush, Palette.Cream);
             if (ghost != null) DrawGhost(point, hit);
 
             if (UsesBrush)
@@ -123,12 +160,13 @@ namespace TinyWorld
             }
             else if (Tool == TankTool.Place)
             {
-                if (pressed && Place(Prop, point.x, point.z, ghostYaw, ghostScale)) ghostYaw = Random.Range(0f, 360f);
+                if (pressed && Place(Prop, point.x, point.z, ghostYaw, ghostScale, Prop.floats ? 0f : ghostLift)) ghostYaw = Random.Range(0f, 360f);
             }
             else
             {
-                if (pressed) Grab(PickProp(ray));
+                if (pressed) Grab(PickProp(ray), point);
                 if (Held != null) Drag(point, hit, holding);
+                if (Selected != null) DrawRing(Selected.x, Selected.z, Decor.Radius(Selected.data, Selected.scale) + 0.08f, moved && Held != null && Crowded(Held) ? Palette.Danger : Palette.Gold);
             }
         }
 
@@ -143,32 +181,90 @@ namespace TinyWorld
             yaw += ((keyboard.aKey.isPressed ? 1f : 0f) - (keyboard.dKey.isPressed ? 1f : 0f)) * 90f * Time.deltaTime;
             pitch += ((keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f)) * 60f * Time.deltaTime;
             pitch = Mathf.Clamp(pitch, 6f, 86f);
-            if (Mathf.Abs(wheel) > 0.01f) distance = Mathf.Clamp(distance * (wheel > 0f ? 0.9f : 1.1f), 5f, Sim.size * 3f);
-            var rotation = Quaternion.Euler(pitch, yaw, 0f);
-            GameManager.Instance.view.transform.SetPositionAndRotation(transform.position + Vector3.up * 1.2f + rotation * Vector3.back * distance, rotation);
+            float zoom = Mathf.Abs(wheel) > 0.01f ? wheel > 0f ? 0.9f : 1.1f : 1f;
+            var goal = Vector3.up * 1.2f;
+            float length = distance = Mathf.Clamp(distance * (Focused == null ? zoom : 1f), 5f, Sim.size * 3f);
+            if (Focused != null)
+            {
+                var view = tank.ViewOf(Focused);
+                goal = view.localPosition + Vector3.up * (Focused.species.height * 0.5f * view.localScale.x);
+                length = closeDistance = Mathf.Clamp(closeDistance * zoom, 1.2f, 8f);
+            }
+            float ease = 1f - Mathf.Exp(-7f * Time.deltaTime);
+            lookAt = Vector3.Lerp(lookAt, goal, ease);
+            reach = Mathf.Lerp(reach, length, ease);
+            var rotation = Quaternion.Euler(Focused != null ? Mathf.Min(pitch, 32f) : pitch, yaw, 0f);
+            GameManager.Instance.view.transform.SetPositionAndRotation(transform.position + lookAt + rotation * Vector3.back * reach, rotation);
         }
 
         void Resize(float factor)
         {
             if (UsesBrush) SetBrush(Brush * factor);
-            else if (Held != null) Held.scale = Mathf.Clamp(Held.scale * factor, 0.4f, 2.2f);
-            else ghostScale = Mathf.Clamp(ghostScale * factor, 0.4f, 2.2f);
+            else if (Tool == TankTool.Place) ghostScale = Mathf.Clamp(ghostScale * factor, MinScale, MaxScale);
+            else if (Selected != null)
+            {
+                float scale = Mathf.Clamp(Selected.scale * factor, MinScale, MaxScale);
+                if (factor > 1f && Decor.Overlaps(Vivarium.Props, Selected.data, Selected.x, Selected.z, scale, Selected.lift, Selected))
+                {
+                    GameUI.Instance.Toast("옆에 자리가 없습니다");
+                    return;
+                }
+                if (Held == null) Remember();
+                Selected.scale = scale;
+            }
         }
 
-        void DrawRing(Vector3 p)
+        void Turn(float degrees)
         {
+            ghostYaw += degrees;
+            if (Selected == null) return;
+            if (Held == null) Remember();
+            Selected.yaw += degrees;
+        }
+
+        void Raise(float amount)
+        {
+            var data = Tool == TankTool.Place ? Prop : Selected?.data;
+            if (data == null) return;
+            if (data.floats) { GameUI.Instance.Toast("물에 뜨는 것은 높이를 바꿀 수 없습니다"); return; }
+            if (Tool == TankTool.Place) { ghostLift = Mathf.Clamp(ghostLift + amount, Decor.MinLift, Decor.MaxLift); return; }
+            if (Held == null) Remember();
+            Selected.lift = Mathf.Clamp(Selected.lift + amount, Decor.MinLift, Decor.MaxLift);
+        }
+
+        void Duplicate()
+        {
+            var source = Selected;
+            if (source == null) return;
+            if (Vivarium.CountOf(source.data) < 1) { GameUI.Instance.Toast("가방에 남은 것이 없습니다"); return; }
+            Select(source.data);
+            ghostScale = source.scale;
+            ghostYaw = source.yaw;
+            ghostLift = source.lift;
+        }
+
+        bool Crowded(PlacedProp p) => Decor.Overlaps(Vivarium.Props, p.data, p.x, p.z, p.scale, p.lift, p);
+
+        void DrawRing(float centerX, float centerZ, float radius, Color color)
+        {
+            ring.gameObject.SetActive(true);
+            ring.material.SetColor(BaseColor, color);
+            ring.material.SetColor(Emission, color.linear * 0.6f);
             for (int i = 0; i < ring.positionCount; i++)
             {
                 float a = i * Mathf.PI * 2f / ring.positionCount;
-                float x = Mathf.Clamp(p.x + Mathf.Cos(a) * Brush, -tank.Half, tank.Half), z = Mathf.Clamp(p.z + Mathf.Sin(a) * Brush, -tank.Half, tank.Half);
+                float x = Mathf.Clamp(centerX + Mathf.Cos(a) * radius, -tank.Half, tank.Half), z = Mathf.Clamp(centerZ + Mathf.Sin(a) * radius, -tank.Half, tank.Half);
                 ring.SetPosition(i, new Vector3(x, Sim.Surface(x, z) + 0.06f, z));
             }
         }
 
         void DrawGhost(Vector3 p, bool hit)
         {
-            ghost.gameObject.SetActive(hit && Vivarium.CountOf(Prop) > 0);
-            ghost.localPosition = new Vector3(p.x, tank.RestHeight(Prop, p.x, p.z, ghostScale) + 0.08f, p.z);
+            bool ready = hit && Vivarium.CountOf(Prop) > 0;
+            float lift = Prop.floats ? 0f : ghostLift, x = Mathf.Clamp(p.x, -tank.Inner, tank.Inner), z = Mathf.Clamp(p.z, -tank.Inner, tank.Inner);
+            ghost.gameObject.SetActive(ready);
+            if (ready) DrawRing(x, z, Decor.Radius(Prop, ghostScale), Decor.Overlaps(Vivarium.Props, Prop, x, z, ghostScale, lift, null) ? Palette.Danger : Palette.Heal);
+            ghost.localPosition = new Vector3(x, tank.RestHeight(Prop, x, z, ghostScale) + lift + 0.08f, z);
             ghost.localEulerAngles = Vector3.up * ghostYaw;
             ghost.localScale = Vector3.one * Prop.tankScale * ghostScale * (1f + Mathf.Sin(Time.time * 6f) * 0.03f);
         }
@@ -202,27 +298,47 @@ namespace TinyWorld
             return best;
         }
 
-        void Grab(PlacedProp p)
+        void Grab(PlacedProp p, Vector3 point)
         {
+            Selected = p;
             if (p == null) return;
-            Remember();
-            if (Tool == TankTool.Collect) Collect(p);
-            else Held = p;
+            if (Tool == TankTool.Collect) { Remember(); Collect(p); return; }
+            Held = p;
+            moved = false;
+            grabbedAt = new Vector3(p.x, 0f, p.z);
+            grabOffset = grabbedAt - point;
+            Sfx.Play(Sound.Click, 0.5f);
         }
 
         void Drag(Vector3 point, bool hit, bool holding)
         {
             if (!holding)
             {
-                Fx.Burst(tank.ViewOf(Held).position, Palette.Path, 8, 2f);
+                if (moved) Drop();
                 Held = null;
                 return;
             }
             if (!hit) return;
-            Held.x = Mathf.Clamp(point.x, -tank.Inner, tank.Inner);
-            Held.z = Mathf.Clamp(point.z, -tank.Inner, tank.Inner);
+            var to = point + grabOffset;
+            if (!moved)
+            {
+                if (new Vector2(to.x - grabbedAt.x, to.z - grabbedAt.z).magnitude < DragStart) return;
+                Remember();
+                moved = true;
+            }
+            Held.x = Mathf.Clamp(to.x, -tank.Inner, tank.Inner);
+            Held.z = Mathf.Clamp(to.z, -tank.Inner, tank.Inner);
             tank.Settle(Held, 1f);
             tank.ViewOf(Held).localPosition += Vector3.up * 0.25f;
+        }
+
+        void Drop()
+        {
+            if (!Crowded(Held)) { Fx.Burst(tank.ViewOf(Held).position, Palette.Path, 8, 2f); return; }
+            Held.x = grabbedAt.x;
+            Held.z = grabbedAt.z;
+            GameUI.Instance.Toast("다른 것과 겹칩니다");
+            Sfx.Play(Sound.Deny, 0.5f);
         }
 
         public void Remember()
@@ -249,7 +365,7 @@ namespace TinyWorld
             if (undo.Count == 0) { GameUI.Instance.Toast("되돌릴 작업이 없습니다"); return; }
             var last = undo[undo.Count - 1];
             undo.RemoveAt(undo.Count - 1);
-            Held = null;
+            Held = Selected = null;
             stroking = false;
             Sim.Restore(last.sim);
             for (int i = 0; i < Materials.Count; i++) Vivarium.Give((Mat)i, last.spent[i]);
@@ -337,11 +453,19 @@ namespace TinyWorld
             }
         }
 
-        public bool Place(PropData prop, float x, float z, float yaw, float scale)
+        public bool Place(PropData prop, float x, float z, float yaw, float scale, float lift = 0f)
         {
             if (Vivarium.CountOf(prop) < 1)
             {
                 GameUI.Instance.Toast($"{prop.displayName}이(가) 없습니다. 밖에서 잠자리채로 담아 오세요");
+                return false;
+            }
+            x = Mathf.Clamp(x, -tank.Inner, tank.Inner);
+            z = Mathf.Clamp(z, -tank.Inner, tank.Inner);
+            if (Decor.Overlaps(Vivarium.Props, prop, x, z, scale, lift, null))
+            {
+                GameUI.Instance.Toast("다른 것과 겹칩니다");
+                Sfx.Play(Sound.Deny, 0.5f);
                 return false;
             }
             Remember();
@@ -349,9 +473,10 @@ namespace TinyWorld
             var p = new PlacedProp
             {
                 data = prop,
-                x = Mathf.Clamp(x, -tank.Inner, tank.Inner),
-                z = Mathf.Clamp(z, -tank.Inner, tank.Inner),
+                x = x,
+                z = z,
                 yaw = yaw,
+                lift = lift,
                 scale = scale,
                 growth = 0.25f
             };
@@ -365,6 +490,7 @@ namespace TinyWorld
 
         public void Collect(PlacedProp p)
         {
+            if (Selected == p) Selected = null;
             tank.Remove(p);
             Spend(p.data, -1);
             Sfx.Play(Sound.Recall, 0.5f);

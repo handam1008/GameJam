@@ -10,6 +10,7 @@ namespace TinyWorld
         public RawImage portrait;
         public Text count;
         public Image mark;
+        public HoverTip tip;
 
         public void Refresh(int have, bool selected)
         {

@@ -10,15 +10,16 @@ namespace TinyWorld
         {
             public Transform root, model;
             public Vector3 goal;
-            public float wait, gather, time;
+            public float wait, gather, glow, time;
         }
 
         const float Cell = 0.2f;
         const int GridSize = 40;
         const float WallHeight = 4.2f;
         const float WornWidth = 0.85f;
-        const float ResidentScale = 0.6f;
-        const float WornResidentScale = 1.02f;
+        const float ResidentScale = 0.72f;
+        const float WornResidentScale = 1.1f;
+        const float EggScale = 0.55f;
         const int WornResidents = 4;
         const float WarmupSeconds = 4.3f;
 
@@ -30,23 +31,41 @@ namespace TinyWorld
 
         public TankSim Sim { get; private set; }
         public TankEditor Editor { get; private set; }
+        public TankMood Mood { get; private set; }
         public bool Opened { get; private set; }
         public float Half => Sim.size * 0.5f;
         public float Inner => Half - 0.3f;
 
         Vivarium vivarium;
+        GameDatabase database;
         TankMesh mesh;
         readonly Dictionary<CreatureInstance, Resident> residents = new Dictionary<CreatureInstance, Resident>();
+        readonly Dictionary<Egg, Transform> eggs = new Dictionary<Egg, Transform>();
         readonly Dictionary<PlacedProp, Transform> props = new Dictionary<PlacedProp, Transform>();
         readonly System.Random random = new System.Random(5);
         float simTime, meshTime, growTime, grassTime, statTime, pulse;
         Vector3 lastPosition, lastVelocity, tilt, wornScale;
 
-        public void Build(Vivarium vivarium, GameDatabase database)
+        public void Build(Vivarium vivarium, GameDatabase database, SaveData saved)
         {
             this.vivarium = vivarium;
+            this.database = database;
             Editor = GetComponent<TankEditor>();
             Sim = new TankSim(GridSize, Cell, WallHeight);
+            if (saved == null || !Sim.Restore(System.Array.ConvertAll(saved.tank, SaveData.Unpack))) Fill();
+            mesh = new TankMesh(transform, terrainMaterial, grassMaterial, waterMaterial, honeyMaterial);
+            FitShell();
+            Mood = GetComponent<TankMood>();
+            if (Mood != null) Mood.Build(this, saved);
+            if (saved == null) SpawnStarters();
+            else foreach (var p in saved.placed.Select(p => p.Load(database)).Where(p => p != null)) Spawn(p);
+            UpdateStats();
+            Wear();
+            Sync();
+        }
+
+        void Fill()
+        {
             Sim.Starter();
             for (int i = 0; i < WarmupSeconds * 60f; i++)
             {
@@ -54,14 +73,20 @@ namespace TinyWorld
                 if (i % 10 == 0) Sim.Grow(random);
             }
             Sim.Seed(-1f, 1f, 3.2f, 900);
-            mesh = new TankMesh(transform, terrainMaterial, grassMaterial, waterMaterial, honeyMaterial);
-            FitShell();
+        }
+
+        void SpawnStarters()
+        {
             var tree = System.Array.Find(database.props, p => p.tree && p.bonus == 0f);
             var flower = System.Array.Find(database.props, p => p.flower);
             Spawn(new PlacedProp { data = tree, x = -2.2f, z = 1.4f, yaw = 20f });
             Spawn(new PlacedProp { data = flower, x = -0.6f, z = 2.4f, scale = 0.9f });
-            UpdateStats();
-            Wear();
+        }
+
+        public void Save(SaveData data)
+        {
+            data.tank = System.Array.ConvertAll(Sim.Snapshot(), SaveData.Pack);
+            if (Mood != null) Mood.Save(data);
         }
 
         void FitShell()
@@ -105,6 +130,7 @@ namespace TinyWorld
             transform.localPosition = Vector3.zero;
             transform.localRotation = Quaternion.identity;
             tilt = Vector3.zero;
+            if (Mood != null) Mood.Light();
             ApplyDetail();
             RefreshMesh(true);
         }
@@ -120,7 +146,61 @@ namespace TinyWorld
             }
             foreach (var c in vivarium.Residents)
                 if (c != vivarium.Out && !residents.ContainsKey(c)) AddResident(c);
+            foreach (var egg in vivarium.Eggs)
+                if (!eggs.ContainsKey(egg)) LayEgg(egg);
             ApplyDetail();
+        }
+
+        void LayEgg(Egg egg)
+        {
+            var parent = residents.FirstOrDefault(r => r.Key.species == egg.child.species).Value;
+            var view = MeshMerge.Copy(database.egg, transform).transform;
+            var at = parent != null && !egg.child.species.swims ? parent.root.localPosition : PickSpot(false);
+            view.localPosition = new Vector3(at.x, Sim.Ground(at.x, at.z), at.z);
+            eggs[egg] = view;
+        }
+
+        public void Hatch(Egg egg)
+        {
+            var view = eggs[egg];
+            eggs.Remove(egg);
+            var at = view.localPosition;
+            Fx.Burst(view.position, Palette.Cream, Opened ? 26 : 8, Opened ? 3.5f : 1.5f);
+            if (Opened) Fx.Confetti(view.position + Vector3.up, 24);
+            Destroy(view.gameObject);
+            Sync();
+            if (residents.TryGetValue(egg.child, out var baby)) baby.root.localPosition = baby.goal = at;
+        }
+
+        void UpdateEggs()
+        {
+            foreach (var egg in eggs)
+            {
+                var p = egg.Value.localPosition;
+                p.y = Mathf.Max(Sim.Ground(p.x, p.z), Sim.Surface(p.x, p.z) - 0.25f);
+                egg.Value.localPosition = p;
+                float shiver = Mathf.Sin(Time.time * Mathf.Lerp(3f, 26f, egg.Key.Ripe)) * 14f * egg.Key.Ripe * egg.Key.Ripe;
+                egg.Value.localRotation = Quaternion.Euler(shiver * 0.5f, p.x * 90f, shiver);
+                egg.Value.localScale = Vector3.one * EggScale * (0.8f + egg.Key.Ripe * 0.2f);
+            }
+        }
+
+        public Transform ViewOf(CreatureInstance creature) => residents.TryGetValue(creature, out var r) ? r.root : null;
+
+        public CreatureInstance PickResident(Ray ray)
+        {
+            CreatureInstance best = null;
+            float nearest = float.MaxValue;
+            foreach (var r in residents)
+            {
+                float scale = r.Value.root.localScale.x;
+                var center = r.Value.root.localPosition + Vector3.up * (r.Key.species.height * 0.45f * scale);
+                float along = Vector3.Dot(center - ray.origin, ray.direction), off = Vector3.Cross(ray.direction, center - ray.origin).magnitude;
+                if (along < 0f || along >= nearest || off > Mathf.Max(0.3f, 0.8f * scale)) continue;
+                nearest = along;
+                best = r.Key;
+            }
+            return best;
         }
 
         void AddResident(CreatureInstance creature)
@@ -128,8 +208,8 @@ namespace TinyWorld
             var root = new GameObject("Resident " + creature.species.name).transform;
             root.SetParent(transform, false);
             root.localPosition = PickSpot(creature.species.swims);
-            var model = Instantiate(creature.species.model, root).transform;
-            foreach (var c in model.GetComponentsInChildren<Collider>()) c.enabled = false;
+            var model = MeshMerge.Copy(creature.species.model, root).transform;
+            Tint.Apply(model, creature);
             residents[creature] = new Resident
             {
                 root = root,
@@ -148,8 +228,9 @@ namespace TinyWorld
             foreach (var r in residents)
             {
                 r.Value.root.gameObject.SetActive(Opened || worn.Contains(r.Key));
-                r.Value.root.localScale = Vector3.one * (Opened ? ResidentScale : WornResidentScale) * (r.Key.generation > 0 ? 0.8f : 1f);
+                r.Value.root.localScale = Vector3.one * (Opened ? ResidentScale : WornResidentScale) * r.Key.Size;
             }
+            foreach (var egg in eggs.Values) egg.gameObject.SetActive(Opened);
         }
 
         bool Suits(bool swims, float x, float z)
@@ -180,10 +261,15 @@ namespace TinyWorld
                 var species = creature.species;
                 var r = pair.Value;
                 r.time += dt;
-                if (creature.HpRatio >= 1f && (r.gather += dt * (1f + vivarium.Comfort(species))) >= Vivarium.GatherSeconds)
+                if (creature.HpRatio >= 1f && (r.gather += dt * (1f + vivarium.Comfort(species) + (creature.Has(Trait.Busy) ? Traits.BusyGather : 0f))) >= Vivarium.GatherSeconds)
                 {
                     r.gather = 0f;
                     GameManager.Instance.OnGathered(species, r.root.position + Vector3.up);
+                }
+                if (creature.Has(Trait.Shiny) && (r.glow += dt) >= Traits.ShinySeconds)
+                {
+                    r.glow = 0f;
+                    GameManager.Instance.Gather(Mat.Glow, r.root.position + Vector3.up);
                 }
                 if (r.root.gameObject.activeSelf) MoveResident(r, creature, dt);
             }
@@ -248,7 +334,7 @@ namespace TinyWorld
 
         public Transform CreateModel(PropData data)
         {
-            var model = Instantiate(data.model, transform).transform;
+            var model = MeshMerge.Copy(data.model, transform).transform;
             foreach (var c in model.GetComponentsInChildren<Collider>()) c.enabled = false;
             return model;
         }
@@ -279,7 +365,7 @@ namespace TinyWorld
         {
             var t = props[p];
             float sway = p.data.floats && Sim.WaterDepth(p.x, p.z) > 0.12f ? Mathf.Sin(Time.time * 1.7f + p.yaw) * 3f : 0f;
-            t.localPosition = new Vector3(p.x, Mathf.Lerp(t.localPosition.y, RestHeight(p.data, p.x, p.z, p.scale), blend), p.z);
+            t.localPosition = new Vector3(p.x, Mathf.Lerp(t.localPosition.y, RestHeight(p.data, p.x, p.z, p.scale) + p.lift, blend), p.z);
             t.localRotation = Quaternion.Euler(sway, p.yaw, sway * 0.7f);
             t.localScale = Vector3.one * p.Size;
         }
@@ -290,7 +376,7 @@ namespace TinyWorld
             foreach (var p in vivarium.Props)
             {
                 if (p == Editor.Held) continue;
-                float ground = Sim.Ground(p.x, p.z) - 0.03f;
+                float ground = Sim.Ground(p.x, p.z) - 0.03f + p.lift;
                 foreach (var solid in p.data.solids)
                 {
                     var at = Quaternion.Euler(0f, p.yaw, 0f) * solid.center * p.Size;
@@ -338,6 +424,7 @@ namespace TinyWorld
             if ((statTime += dt) > 1f) { statTime = 0f; UpdateStats(); }
             UpdateProps(dt);
             UpdateResidents(dt);
+            UpdateEggs();
             RefreshMesh(false);
         }
 

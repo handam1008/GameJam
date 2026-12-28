@@ -3,6 +3,8 @@ Shader "TinyWorld/Ground"
     Properties
     {
         _GroundMap("Ground (A = lava)", 2D) = "white" {}
+        [NoScaleOffset] _SplatMap("Dirt, Sand, Paving, Pebble", 2D) = "black" {}
+        [NoScaleOffset] _DetailMap("Detail", 2DArray) = "gray" {}
         _MapRect("Map Rect (origin, size)", Vector) = (-240,-172,480,360)
         _ShadowTint("Shadow Tint", Color) = (0.35,0.3,0.6,1)
         _RockColor("Rock", Color) = (0.6,0.57,0.65,1)
@@ -21,6 +23,7 @@ Shader "TinyWorld/Ground"
             float _WaterLevel;
         CBUFFER_END
         TEXTURE2D(_GroundMap); SAMPLER(sampler_GroundMap);
+        TEXTURE2D(_SplatMap); SAMPLER(sampler_SplatMap);
         struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
         struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; half3 normalWS : TEXCOORD1; };
         Varyings Vert(Attributes v)
@@ -49,14 +52,23 @@ Shader "TinyWorld/Ground"
             {
                 float2 p = i.positionWS.xz;
                 half3 normal = normalize(i.normalWS);
-                half4 map = SAMPLE_TEXTURE2D(_GroundMap, sampler_GroundMap, (p - _MapRect.xy) / _MapRect.zw);
+                float2 uv = (p - _MapRect.xy) / _MapRect.zw;
+                half4 map = SAMPLE_TEXTURE2D(_GroundMap, sampler_GroundMap, uv);
+                half4 splat = SAMPLE_TEXTURE2D(_SplatMap, sampler_SplatMap, uv);
+                float2 turned = float2(p.x * 0.83 - p.y * 0.56, p.x * 0.56 + p.y * 0.83);
+                half3 detail = (TinyDetail(p / 3.4, 0) + TinyDetail(turned / 7.9, 0)) * 0.5 * saturate(1 - dot(splat, 1));
+                detail += TinyDetail(turned / 5.2, 1) * splat.r;
+                detail += (TinyDetail(p / 11, 2) + TinyDetail(turned / 5.3, 2)) * 0.5 * splat.g;
+                detail += TinyDetail(turned / 3.6, 3) * splat.b;
+                detail += TinyDetail(p / 4.6, 5) * splat.a;
+                detail = max(0.35, 1 + (detail - 1) * 1.7);
                 float patches = smoothstep(0.45, 0.52, TinyFbm(p * 0.3 + 3.1)) * 0.6 + smoothstep(0.55, 0.6, TinyFbm(p * 1.1)) * 0.4;
-                half3 color = map.rgb * lerp(0.93, 1.05, patches);
+                half3 color = map.rgb * detail * lerp(0.86, 0.98, patches);
 
                 float wobble = TinyFbm(p * 0.35) - 0.5;
                 half outsideShell = smoothstep(_Shell.z, _Shell.z + 2, distance(p, _Shell.xy));
                 half steep = smoothstep(0.8, 0.74, normal.y + wobble * 0.12) * outsideShell;
-                half layers = lerp(0.88, 1.06, smoothstep(0.45, 0.55, frac(i.positionWS.y * 0.42 + wobble)));
+                half3 layers = TinyDetailSides(i.positionWS / 6.5, normal, 4);
                 color = lerp(color, lerp(map.rgb, _RockColor.rgb, 0.6) * layers, steep);
                 color *= lerp(0.8, 1, smoothstep(_WaterLevel + 0.05, _WaterLevel + 0.3, i.positionWS.y + wobble * 0.2));
 

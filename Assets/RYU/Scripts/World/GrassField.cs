@@ -18,10 +18,13 @@ namespace TinyWorld
         readonly List<Vector3> vertices = new List<Vector3>();
         readonly List<Vector3> normals = new List<Vector3>();
         readonly List<Color> colors = new List<Color>();
+        readonly List<Vector2> heights = new List<Vector2>();
         readonly List<int> triangles = new List<int>();
         readonly List<Vector2> waiting = new List<Vector2>();
         readonly List<(Vector2 center, GameObject chunk)> planted = new List<(Vector2, GameObject)>();
         System.Random random;
+        float nextLook;
+        float ground;
 
         float Next(float min, float max) => min + (float)random.NextDouble() * (max - min);
 
@@ -37,7 +40,14 @@ namespace TinyWorld
         void Update()
         {
             BuildNearest();
-            foreach (var (center, chunk) in planted) chunk.SetActive(Vector2.Distance(center, PlayerPoint) < ViewDistance + ChunkSize);
+            if (Time.time < nextLook) return;
+            nextLook = Time.time + 0.1f;
+            var here = PlayerPoint;
+            foreach (var (center, chunk) in planted)
+            {
+                bool near = Vector2.Distance(center, here) < ViewDistance;
+                if (chunk.activeSelf != near) chunk.SetActive(near);
+            }
         }
 
         static Vector2 PlayerPoint
@@ -96,7 +106,7 @@ namespace TinyWorld
 
         void BuildChunk(float x0, float z0)
         {
-            vertices.Clear(); normals.Clear(); colors.Clear(); triangles.Clear();
+            vertices.Clear(); normals.Clear(); colors.Clear(); heights.Clear(); triangles.Clear();
             int count = (int)(ChunkSize * ChunkSize * density);
             for (int i = 0; i < count; i++)
             {
@@ -116,6 +126,7 @@ namespace TinyWorld
                 }
                 float size = Next(0.35f, 0.75f) * (0.6f + patch * 0.7f);
                 var origin = new Vector3(p.x, height, p.y);
+                ground = height;
                 AddTuft(origin, size, root, tip);
                 if (Next(0f, 1f) < 0.035f) AddFlower(origin, size + 0.15f, Flowers[random.Next(Flowers.Length)]);
             }
@@ -129,6 +140,7 @@ namespace TinyWorld
             mesh.SetVertices(vertices);
             mesh.SetNormals(normals);
             mesh.SetColors(colors);
+            mesh.SetUVs(4, heights);
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateBounds();
             var go = new GameObject("GrassChunk", typeof(MeshFilter), typeof(MeshRenderer));
@@ -172,6 +184,7 @@ namespace TinyWorld
             vertices.Add(a); vertices.Add(b); vertices.Add(tip);
             for (int k = 0; k < 3; k++) normals.Add(Vector3.up);
             colors.Add(root); colors.Add(root); colors.Add(tipColor);
+            heights.Add(new Vector2(a.y - ground, 1f)); heights.Add(new Vector2(b.y - ground, 1f)); heights.Add(new Vector2(tip.y - ground, 1f));
             triangles.Add(i); triangles.Add(i + 1); triangles.Add(i + 2);
         }
     }

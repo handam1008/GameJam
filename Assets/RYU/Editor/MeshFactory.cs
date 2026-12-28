@@ -23,10 +23,8 @@ namespace TinyWorld
             { "Boulder", () => Rock(8) },
             { "Crystal", Crystal },
             { "SnailBody", SnailBody },
-            { "ShellTall", () => Lathe(24, Tall) },
             { "ShellCone", () => Lathe(28, Cone) },
             { "ShellLong", () => Lathe(28, Long) },
-            { "TallSeams", () => Ribbons(3, 40, 0.02f, true, (k, s, w) => OnShell(Tall, s, new[] { 0.33f, 0.575f, 0.785f }[k] + w * 0.024f)) },
             { "ConeBands", () => Ribbons(2, 40, 0.004f, true, (k, s, w) => OnShell(Cone, s, (k == 0 ? 0.27f : 0.66f) + w * (k == 0 ? 0.095f : 0.065f) + Mathf.Cos(s * Mathf.PI * 2f) * 0.035f)) },
             { "LongStripes", () => Ribbons(6, 24, 0.004f, true, (k, s, w) => { float y = Mathf.Lerp(0.05f, 0.95f, s); return OnShell(Long, k / 6f + y * 0.4f + w * 0.042f, y); }) },
             { "BallBand", () => Ribbons(1, 48, 0.004f, false, (k, s, w) => Quaternion.Euler(-16, 0, 6) * OnBall(s * Mathf.PI * 2f, w * 0.24f - 0.05f)) },
@@ -61,7 +59,6 @@ namespace TinyWorld
             return Finish(mesh, true);
         }
 
-        static readonly Vector2[] Tall = { P(0, 0), P(0.3f, 0.001f), P(0.46f, 0.06f), P(0.5f, 0.16f), P(0.48f, 0.27f), P(0.42f, 0.33f), P(0.43f, 0.38f), P(0.42f, 0.48f), P(0.33f, 0.575f), P(0.33f, 0.62f), P(0.3f, 0.71f), P(0.21f, 0.785f), P(0.21f, 0.83f), P(0.17f, 0.92f), P(0.08f, 0.98f), P(0, 1) };
         static readonly Vector2[] Cone = { P(0, 0), P(0.22f, 0.001f), P(0.4f, 0.06f), P(0.49f, 0.16f), P(0.5f, 0.24f), P(0.46f, 0.36f), P(0.38f, 0.52f), P(0.28f, 0.7f), P(0.17f, 0.87f), P(0.09f, 0.96f), P(0.04f, 0.99f), P(0, 1) };
         static readonly Vector2[] Long = { P(0, 0), P(0.2f, 0.001f), P(0.35f, 0.06f), P(0.42f, 0.17f), P(0.42f, 0.3f), P(0.36f, 0.44f), P(0.32f, 0.5f), P(0.33f, 0.55f), P(0.3f, 0.65f), P(0.22f, 0.75f), P(0.22f, 0.79f), P(0.18f, 0.88f), P(0.09f, 0.97f), P(0, 1) };
 
@@ -228,6 +225,30 @@ namespace TinyWorld
         static Mesh Finish(Mesh mesh, bool shared)
         {
             mesh.RecalculateNormals();
+            var smooth = Outline(mesh);
+            if (shared) mesh.SetNormals(smooth);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        public static Mesh Merged(IEnumerable<MeshFilter> parts, Matrix4x4 place, int side = 0)
+        {
+            var mesh = new Mesh();
+            mesh.CombineMeshes(parts.Select(p => new CombineInstance { mesh = p.sharedMesh, transform = place * p.transform.localToWorldMatrix }).ToArray());
+            if (side != 0)
+            {
+                var points = mesh.vertices;
+                var all = mesh.triangles;
+                mesh.SetTriangles(Enumerable.Range(0, all.Length / 3)
+                    .Where(i => (points[all[i * 3]].x + points[all[i * 3 + 1]].x + points[all[i * 3 + 2]].x) * side > 0f)
+                    .SelectMany(i => new[] { all[i * 3], all[i * 3 + 1], all[i * 3 + 2] }).ToArray(), 0);
+            }
+            Outline(mesh);
+            return mesh;
+        }
+
+        static List<Vector3> Outline(Mesh mesh)
+        {
             var vertices = mesh.vertices;
             var normals = mesh.normals;
             var sums = new Dictionary<Vector3Int, Vector3>();
@@ -238,10 +259,8 @@ namespace TinyWorld
                 sums[Key(vertices[i])] = sum + normals[i];
             }
             var smooth = vertices.Select(v => sums[Key(v)].normalized).ToList();
-            if (shared) mesh.SetNormals(smooth);
             mesh.SetUVs(3, smooth);
-            mesh.RecalculateBounds();
-            return mesh;
+            return smooth;
         }
     }
 }

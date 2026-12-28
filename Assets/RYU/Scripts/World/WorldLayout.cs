@@ -10,15 +10,17 @@ namespace TinyWorld
         public struct Region { public string key, name; public Vector2 position; }
         public struct Bridge { public Vector3 from, to; }
         public struct Place { public string kind, name; public Vector2 position; }
-        public struct Plant { public Vector2 position; public byte kind; public float size; public Color root, tip; }
+        public struct Plant { public Vector2 position; public byte kind; public float size, turn; }
 
         public const float BaseRadius = 9f;
         public const float WaterLevel = -0.6f;
-        public const float SwimLimit = -1.7f;
+        public const float ShoreLimit = WaterLevel + 0.15f;
+        public const int ShoreLayer = 4;
+        public const int Solid = ~(1 << ShoreLayer);
         const float StandSlope = 0.55f;
 
-        public static readonly Vector3 Arena = new Vector3(0f, 26f, 116.8f);
-        public static readonly Vector3 Gate = new Vector3(-8f, 0f, 59.6f);
+        public static readonly Vector3 Arena = new Vector3(110f, 26f, 187f);
+        public static readonly Vector3 Gate = new Vector3(99f, 0f, 129.8f);
 
         public static int Columns { get; private set; }
         public static int Rows { get; private set; }
@@ -28,6 +30,7 @@ namespace TinyWorld
         public static Region[] Regions { get; private set; }
         public static Bridge[] Bridges { get; private set; }
         public static Place[] Places { get; private set; }
+        public static string[] PlantKinds { get; private set; }
         public static Plant[] Plants { get; private set; }
 
         static short[] heights;
@@ -53,15 +56,16 @@ namespace TinyWorld
                 for (int i = 0; i < Bridges.Length; i++) Bridges[i] = new Bridge { from = ReadVector(reader), to = ReadVector(reader) };
                 Places = new Place[reader.ReadInt32()];
                 for (int i = 0; i < Places.Length; i++) Places[i] = new Place { kind = reader.ReadString(), name = reader.ReadString(), position = ReadPoint(reader) };
+                PlantKinds = new string[reader.ReadInt32()];
+                for (int i = 0; i < PlantKinds.Length; i++) PlantKinds[i] = reader.ReadString();
                 Plants = new Plant[reader.ReadInt32()];
                 for (int i = 0; i < Plants.Length; i++)
-                    Plants[i] = new Plant { position = ReadPoint(reader), kind = reader.ReadByte(), size = reader.ReadSingle(), root = ReadColor(reader), tip = ReadColor(reader) };
+                    Plants[i] = new Plant { position = ReadPoint(reader), kind = reader.ReadByte(), size = reader.ReadSingle(), turn = reader.ReadSingle() };
             }
         }
 
         static Vector2 ReadPoint(BinaryReader reader) => new Vector2(reader.ReadSingle(), reader.ReadSingle());
         static Vector3 ReadVector(BinaryReader reader) => new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
-        static Color ReadColor(BinaryReader reader) => new Color32(reader.ReadByte(), reader.ReadByte(), reader.ReadByte(), 255);
 
         public static float HeightAt(int column, int row) =>
             heights[Mathf.Clamp(row, 0, Rows - 1) * Columns + Mathf.Clamp(column, 0, Columns - 1)] * 0.01f;
@@ -70,7 +74,26 @@ namespace TinyWorld
         {
             float u = (x - Origin.x) / Cell, v = (z - Origin.y) / Cell;
             int i = Mathf.FloorToInt(u), j = Mathf.FloorToInt(v);
-            return Mathf.Lerp(Mathf.Lerp(HeightAt(i, j), HeightAt(i + 1, j), u - i), Mathf.Lerp(HeightAt(i, j + 1), HeightAt(i + 1, j + 1), u - i), v - j);
+            u -= i; v -= j;
+            float side = HeightAt(i + 1, j), up = HeightAt(i, j + 1);
+            if (u + v <= 1f)
+            {
+                float near = HeightAt(i, j);
+                return near + (side - near) * u + (up - near) * v;
+            }
+            float far = HeightAt(i + 1, j + 1);
+            return far + (up - far) * (1f - u) + (side - far) * (1f - v);
+        }
+
+        public static float Lowest(Vector2 point, float radius)
+        {
+            float low = Height(point.x, point.y);
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i * Mathf.PI / 4f;
+                low = Mathf.Min(low, Height(point.x + Mathf.Cos(a) * radius, point.y + Mathf.Sin(a) * radius));
+            }
+            return low;
         }
 
         public static Vector3 OnGround(Vector2 point, float lift = 0f) => new Vector3(point.x, Height(point.x, point.y) + lift, point.y);
@@ -84,7 +107,7 @@ namespace TinyWorld
         public static bool CanStand(float x, float z)
         {
             float height = Height(x, z);
-            return height > SwimLimit + 0.3f
+            return height > ShoreLimit + 0.1f
                 && Mathf.Abs(Height(x + 1f, z) - height) < StandSlope && Mathf.Abs(Height(x - 1f, z) - height) < StandSlope
                 && Mathf.Abs(Height(x, z + 1f) - height) < StandSlope && Mathf.Abs(Height(x, z - 1f) - height) < StandSlope;
         }

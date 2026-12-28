@@ -23,8 +23,16 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
+    - _DetailMap:
+        m_Texture: {fileID: 18700000, guid: 0ae09664d6b3cc04cad10f8c268d9443, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _GroundMap:
         m_Texture: {fileID: 2800000, guid: 25177d96654487f4c95d98bd66236af7, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SplatMap:
+        m_Texture: {fileID: 2800000, guid: 379917c4ac62a12469a35d812f037409, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
@@ -32,9 +40,9 @@ Material:
     - _WaterLevel: -0.6
     m_Colors:
     - _LavaColor: {r: 1.1, g: 0.8756863, b: 0.39686278, a: 1}
-    - _MapRect: {r: -240, g: -172, b: 480, a: 360}
+    - _MapRect: {r: -660, g: -473, b: 1320, a: 990}
     - _RockColor: {r: 0.6039216, g: 0.5764706, b: 0.65882355, a: 1}
     - _ShadowTint: {r: 0.43058825, g: 0.3891765, b: 0.6376471, a: 1}
-    - _Shell: {r: 0, g: 116.8, b: 60, a: 0}
+    - _Shell: {r: 110, g: 187, b: 60, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

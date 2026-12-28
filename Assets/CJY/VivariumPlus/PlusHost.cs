@@ -127,7 +127,7 @@ namespace VivariumPlus
             Game.tank.Sync();
             Sfx.Play(Sound.Birth, 0.9f, 0f);
             if (Game.VivariumOpen) Fx.Confetti(at + Vector3.up * 0.5f, 30);
-            GameUI.Instance.ShowCapture(born);
+            GameUI.Instance.ShowCapture(born, Game.Dex.Own(born));
             string traits = childGenes.traits == Trait.None ? "" : $"   {Traits.List(childGenes.traits)}";
             GameUI.Instance.Toast($"{born.Label} 태어남   잠재력 x{born.potential:0.00}{traits}");
         }
