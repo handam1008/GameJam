@@ -1,0 +1,15 @@
+namespace SnailPlus
+{
+    public static class Korean
+    {
+        /// 받침이 있으면 "을", 없으면 "를"을 붙인다.
+        public static string Object(string word) => word + (EndsClosed(word) ? "을" : "를");
+        public static string Subject(string word) => word + (EndsClosed(word) ? "이" : "가");
+
+        static bool EndsClosed(string word)
+        {
+            char last = word.Length > 0 ? word[word.Length - 1] : ' ';
+            return last >= '가' && last <= '힣' && (last - '가') % 28 != 0;
+        }
+    }
+}
