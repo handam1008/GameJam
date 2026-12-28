@@ -204,18 +204,64 @@ namespace TinyWorld
 
         public static void WorldText(Vector3 position, string content, Color color, float size)
         {
-            var go = new GameObject("WorldText");
-            go.transform.position = position;
-            var text = go.AddComponent<TextMesh>();
+            var text = texts.Take(0);
+            text.gameObject.SetActive(true);
+            text.transform.position = position;
+            text.transform.localScale = Vector3.zero;
+            text.characterSize = size;
+            text.color = color;
+            text.text = content;
+            instance.StartCoroutine(FloatUp(text.transform, text, color));
+        }
+
+        static readonly Pool<int, TextMesh> texts = new Pool<int, TextMesh>(BuildText);
+
+        static TextMesh BuildText(int key)
+        {
+            var text = new GameObject("WorldText").AddComponent<TextMesh>();
             text.font = GameUI.Font;
             text.fontSize = 54;
             text.fontStyle = FontStyle.Bold;
-            text.characterSize = size;
             text.anchor = TextAnchor.MiddleCenter;
-            text.color = color;
-            text.text = content;
-            go.GetComponent<MeshRenderer>().sharedMaterial = GameUI.Font.material;
-            instance.StartCoroutine(FloatUp(go.transform, text, color));
+            text.GetComponent<MeshRenderer>().sharedMaterial = GameUI.Font.material;
+            return text;
+        }
+
+        public static void LevelUp(Vector3 ground, float radius)
+        {
+            Ring(ground, Palette.Gold, radius * 1.6f, 0.7f);
+            Circle(ground, Palette.Gold, radius, 1.1f);
+            Flash(ground + Vector3.up, Palette.Gold, radius * 3f, 0.35f);
+            for (int i = 0; i < 46; i++)
+            {
+                float a = i * 0.7f;
+                var side = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                Emit(i % 4 == 0 ? instance.sparks : instance.dots, ground + side * radius * 0.7f + Vector3.up * 0.1f, Vector3.up * Random.Range(3f, 9f) + side * 0.4f,
+                    Color.Lerp(Palette.Gold, Palette.Cream, Random.value * 0.6f), Random.Range(0.2f, 0.5f), Random.Range(0.5f, 1.1f));
+            }
+        }
+
+        public static void Orbs(Vector3 from, int count, System.Action onArrive) => instance.StartCoroutine(OrbRoutine(from, count, onArrive));
+
+        static IEnumerator OrbRoutine(Vector3 from, int count, System.Action onArrive)
+        {
+            var player = GameManager.Instance.player;
+            var burst = new Vector3[count];
+            for (int i = 0; i < count; i++) burst[i] = Vector3.Scale(Random.onUnitSphere, new Vector3(2f, 1f, 2f)) + Vector3.up * 1.4f;
+            const float duration = 0.75f;
+            for (float t = 0f; t < duration; t += Time.deltaTime)
+            {
+                float k = t / duration;
+                for (int i = 0; i < count; i++)
+                {
+                    var p = Vector3.Lerp(from + burst[i] * Ease.OutCubic(Mathf.Min(1f, k * 2f)), player.Center, k * k * k);
+                    Emit(instance.dots, p, Vector3.zero, Palette.Gold, 0.3f, 0.12f);
+                }
+                yield return null;
+            }
+            Flash(player.Center, Palette.Gold, 1.6f, 0.16f);
+            Sfx.Play(Sound.Orb, 0.5f);
+            onArrive();
         }
 
         static IEnumerator FloatUp(Transform t, TextMesh text, Color color)
@@ -230,10 +276,10 @@ namespace TinyWorld
                 text.color = color.Alpha(1f - Mathf.Clamp01((k - 0.6f) / 0.4f));
                 yield return null;
             }
-            Destroy(t.gameObject);
+            texts.Give(0, text);
         }
 
-        public static void ShrinkInto(Transform target, Vector3 center, float radius, System.Action onDone = null) =>
+        public static void ShrinkInto(Transform target, Vector3 center, float radius, System.Action onDone) =>
             instance.StartCoroutine(instance.ShrinkRoutine(target, center, radius, onDone));
 
         IEnumerator ShrinkRoutine(Transform target, Vector3 center, float radius, System.Action onDone)
@@ -278,8 +324,7 @@ namespace TinyWorld
             Burst(jar.position + Vector3.up * 0.5f, Palette.Gold, 22, 5f);
             Flash(jar.position + Vector3.up * 0.4f, Palette.Gold, 2.2f, 0.25f);
             Sfx.Play(Sound.Capture, 1f, 0f);
-            Destroy(target.gameObject);
-            onDone?.Invoke();
+            onDone();
         }
     }
 }

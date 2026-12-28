@@ -4,13 +4,20 @@ namespace TinyWorld
 {
     public class CatchOddsTests
     {
-        [TestCase(1f, false, 0.1f)]
-        [TestCase(0.5f, false, 0.5f)]
-        [TestCase(0f, false, 0.9f)]
-        [TestCase(1f, true, 0.05f)]
-        [TestCase(0.5f, true, 0.25f)]
-        public void Chance_RisesAsHpFalls(float hpRatio, bool guardian, float expected) =>
-            Assert.AreEqual(expected, CatchOdds.Chance(hpRatio, guardian), 0.001f);
+        [TestCase(1f, Rank.Normal, 0.1f)]
+        [TestCase(0.5f, Rank.Normal, 0.5f)]
+        [TestCase(0f, Rank.Normal, 0.9f)]
+        [TestCase(1f, Rank.Guardian, 0.05f)]
+        [TestCase(0.5f, Rank.Guardian, 0.25f)]
+        public void Chance_RisesAsHpFalls(float hpRatio, Rank rank, float expected) =>
+            Assert.AreEqual(expected, CatchOdds.Chance(hpRatio, rank), 0.001f);
+
+        [Test]
+        public void StrongNet_CatchesBetterButNeverSurely()
+        {
+            Assert.AreEqual(0.16f, CatchOdds.Chance(1f, Rank.Normal, true), 0.001f);
+            Assert.AreEqual(0.95f, CatchOdds.Chance(0f, Rank.Normal, true), 0.001f);
+        }
 
         [TestCase(0f, 3)]
         [TestCase(0.39f, 3)]

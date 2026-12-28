@@ -52,18 +52,37 @@ namespace TinyWorld
             finally { Overwrite = false; }
         }
 
-        static GameDatabase BuildDatabase()
+        [MenuItem("TinyWorld/지도만 다시 만들기")]
+        public static void RebuildMap()
+        {
+            var manager = Object.FindAnyObjectByType<GameManager>();
+            random = new System.Random(7);
+            var field = GameObject.Find("Field").transform;
+            for (int i = field.childCount - 1; i >= 0; i--)
+                if (field.GetChild(i).name != "Base") Object.DestroyImmediate(field.GetChild(i).gameObject);
+            Object.DestroyImmediate(GameObject.Find("Arena"));
+            WorldMapBuilder.Build(field, manager.database);
+            WorldMapBuilder.BuildArena(manager);
+            EditorUtility.SetDirty(manager);
+            EditorSceneManager.MarkSceneDirty(manager.gameObject.scene);
+        }
+
+        internal static GameDatabase BuildDatabase()
         {
             var species = new[]
             {
-                Snail("Volcano", "화산달팽이", Element.Fire, M.VolcanoSnail(), 100f, 14f, 3f, 3f, 1.6f, Habitat.Rocks, 3f, false, Mat.Stone, Mat.Glow),
-                Snail("Desert", "사막달팽이", Element.Fire, M.DesertSnail(), 80f, 11f, 3.5f, 6f, 1.3f, Habitat.Sand, 0.2f, false, Mat.Sand, Mat.Stone),
-                Snail("Apple", "왕우렁이", Element.Water, M.AppleSnail(), 95f, 10f, 4f, 6f, 1.3f, Habitat.Water, 0.12f, true, Mat.Water, Mat.Pearl),
-                Snail("Cone", "청자고둥", Element.Water, M.ConeSnail(), 50f, 16f, 4f, 9f, 2f, Habitat.Water, 0.25f, true, Mat.Pearl, Mat.Water),
-                Snail("Violet", "보라고둥", Element.Wind, M.VioletSnail(), 60f, 11f, 4.5f, 8f, 1.3f, Habitat.Water, 0.12f, true, Mat.Water, Mat.Honey),
-                Snail("SeaButterfly", "바다나비", Element.Wind, M.SeaButterfly(), 45f, 10f, 7f, 7f, 0.9f, Habitat.Water, 0.2f, true, Mat.Glow, Mat.Pearl),
-                Snail("Swing", "휘두름달팽이", Element.Earth, M.SwingSnail(), 105f, 15f, 3.2f, 2.5f, 1.7f, Habitat.Trees, 3f, false, Mat.Wood, Mat.Soil),
-                Snail("Giant", "아프리카왕달팽이", Element.Earth, M.GiantSnail(), 130f, 9f, 3f, 4f, 1.5f, Habitat.Grass, 0.25f, false, Mat.Soil, Mat.Fiber),
+                Snail("Volcano", "화산달팽이", "불타는 땅과 산기슭", "몸 옆에 쇳빛 비늘을 두르고 뜨거운 바위틈에서 삽니다. 화가 나면 껍데기 틈이 붉게 달아오릅니다.", Element.Fire, M.VolcanoSnail(), 100f, 14f, 3f, 3f, 1.6f, Habitat.Rocks, 3f, false, Mat.Stone, Mat.Glow),
+                Snail("Desert", "사막달팽이", "모래바람 부는 땅", "비가 올 때까지 몇 해고 잠을 잡니다. 모래색 껍데기가 햇볕을 튕겨 냅니다.", Element.Fire, M.DesertSnail(), 80f, 11f, 3.5f, 6f, 1.3f, Habitat.Sand, 0.2f, false, Mat.Sand, Mat.Stone),
+                Snail("Apple", "왕우렁이", "초원의 물가와 늪", "물가 풀줄기에 분홍빛 알을 붙입니다. 느긋해서 처음 사귀기 좋습니다.", Element.Water, M.AppleSnail(), 95f, 10f, 4f, 6f, 1.3f, Habitat.Water, 0.12f, true, Mat.Water, Mat.Pearl),
+                Snail("Cone", "청자고둥", "거울 바다와 산호 해안", "예쁜 무늬에 속으면 안 됩니다. 멀리서 작살 같은 이빨을 쏩니다.", Element.Water, M.ConeSnail(), 50f, 16f, 4f, 9f, 2f, Habitat.Water, 0.25f, true, Mat.Pearl, Mat.Water),
+                Snail("Violet", "보라고둥", "바람 부는 언덕", "거품으로 뗏목을 엮어 떠다닙니다. 바람이 부는 쪽으로만 여행합니다.", Element.Wind, M.VioletSnail(), 60f, 11f, 4.5f, 8f, 1.3f, Habitat.Water, 0.12f, true, Mat.Water, Mat.Honey),
+                Snail("SeaButterfly", "바다나비", "언덕 하늘과 먼 섬", "발이 날개로 변한 작은 고둥입니다. 헤엄이라기보다 날갯짓에 가깝습니다.", Element.Wind, M.SeaButterfly(), 45f, 10f, 7f, 7f, 0.9f, Habitat.Water, 0.2f, true, Mat.Glow, Mat.Pearl),
+                Snail("Swing", "휘두름달팽이", "숲과 이끼 땅", "위험하면 껍데기를 몽둥이처럼 휘두릅니다. 도망칠 생각이 별로 없습니다.", Element.Earth, M.SwingSnail(), 105f, 15f, 3.2f, 2.5f, 1.7f, Habitat.Trees, 3f, false, Mat.Wood, Mat.Soil),
+                Snail("Giant", "아프리카왕달팽이", "숲 깊은 곳과 늪", "무엇이든 잘 먹고 끝없이 자랍니다. 비바리움 풀이 자주 사라집니다.", Element.Earth, M.GiantSnail(), 130f, 9f, 3f, 4f, 1.5f, Habitat.Grass, 0.25f, false, Mat.Soil, Mat.Fiber),
+                Snail("Firefly", "반딧불달팽이", "산기슭과 식은 용암 둘레", "어두워지면 껍데기 점이 하나씩 켜집니다. 친구가 많을수록 더 밝게 깜박입니다.", Element.Fire, M.FireflySnail(), 70f, 12f, 4.2f, 7f, 1.2f, Habitat.Flowers, 3f, false, Mat.Glow, Mat.Honey),
+                Snail("Turban", "뿔소라", "산호 해안과 거울 바다", "뿔을 세우고 바위에 붙으면 파도도 떼어 내지 못합니다. 걸음은 아주 느립니다.", Element.Water, M.TurbanSnail(), 125f, 11f, 2.8f, 3f, 1.5f, Habitat.Rocks, 2f, false, Mat.Pearl, Mat.Stone),
+                Snail("Glaucus", "푸른갯민숭이", "언덕 벼랑과 바다 위", "껍데기를 버리고 하늘빛 깃을 얻었습니다. 등을 아래로 하고 떠서 새를 속입니다.", Element.Wind, M.GlaucusSnail(), 55f, 14f, 6f, 6f, 1.1f, Habitat.Water, 0.2f, true, Mat.Water, Mat.Glow),
+                Snail("Slug", "민달팽이", "늪과 비 온 뒤의 초원", "집이 없어 어디든 갑니다. 등에 새싹을 하나 키우는데 누가 심었는지는 모릅니다.", Element.Earth, M.SlugSnail(), 75f, 12f, 5f, 2.5f, 1f, Habitat.WetSoil, 0.2f, false, Mat.Soil, Mat.Honey),
             };
             var props = new[]
             {
@@ -98,7 +117,13 @@ namespace TinyWorld
             var projectile = M.Projectile();
 
             var database = Data<GameDatabase>("GameDatabase", d => { d.species = species; d.props = props; d.bossModel = boss; d.projectile = projectile; });
+            database.species = species;
             database.netCover = M.NetCover();
+            database.crown = M.Crown();
+            database.saddle = M.Saddle();
+            database.egg = M.Egg();
+            database.berry = M.Berry();
+            database.cake = M.Cake();
             database.glowDot = Glow("GlowDot", 0);
             database.glowRing = Glow("GlowRing", 1);
             database.glowTrail = Glow("GlowTrail", 2);
@@ -112,10 +137,12 @@ namespace TinyWorld
             return database;
         }
 
-        static SpeciesData Snail(string key, string name, Element element, GameObject model, float hp, float attack, float speed, float range, float interval, Habitat habitat, float need, bool swims, params Mat[] gathers) =>
+        static SpeciesData Snail(string key, string name, string home, string story, Element element, GameObject model, float hp, float attack, float speed, float range, float interval, Habitat habitat, float need, bool swims, params Mat[] gathers) =>
             Data<SpeciesData>($"Snail_{key}", s =>
             {
                 s.displayName = name;
+                s.home = home;
+                s.story = story;
                 s.element = element;
                 s.model = model;
                 s.maxHp = hp;
@@ -200,6 +227,7 @@ namespace TinyWorld
             var manager = Group("GameManager").gameObject.AddComponent<GameManager>();
             PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(UiPath));
             manager.gameObject.AddComponent<Feel>();
+            manager.gameObject.AddComponent<Hazards>();
             manager.gameObject.AddComponent<Sfx>();
             manager.database = database;
             manager.view = view;
@@ -218,7 +246,7 @@ namespace TinyWorld
             BuildStudio(manager);
         }
 
-        static VolumeProfile Profile(string name, System.Action<VolumeProfile> setup)
+        internal static VolumeProfile Profile(string name, System.Action<VolumeProfile> setup)
         {
             string path = $"{Root}/Materials/{name}.asset";
             var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
@@ -291,13 +319,16 @@ namespace TinyWorld
             var atmosphere = Group("Atmosphere").gameObject.AddComponent<Atmosphere>();
             atmosphere.sun = sun;
             atmosphere.tiltShift = tilt;
-            atmosphere.SetIndoor(false);
+            atmosphere.moods = MoodBuilder.Build(atmosphere.transform);
+            atmosphere.enabled = false;
+            atmosphere.enabled = true;
             return atmosphere;
         }
 
         static void BuildBase(GameManager manager, Transform field)
         {
             var home = Group("Base", field);
+            home.gameObject.AddComponent<Merged>();
             var table = Group("Table", home, V(0, 0, 2f));
             Box(table, V(0, 0.6f, 0), V(8f, 1.1f, 2.4f));
             for (int i = 0; i < 4; i++) Part("Box", table, V(0, 1.02f, -0.9f + i * 0.6f), V(8.2f, 0.24f, 0.58f), i % 2 == 0 ? M.Wood : M.WoodDark);

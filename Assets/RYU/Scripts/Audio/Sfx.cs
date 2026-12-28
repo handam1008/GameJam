@@ -6,7 +6,8 @@ namespace TinyWorld
     public enum Sound
     {
         Shoot, Hit, StrongHit, Hurt, Dodge, Summon, Recall, Beam, Capture, Deny, Click, Faint,
-        Fire, Water, Wind, Earth, ShieldBlock, ShieldBreak, Warning, Slam, Roar, Gate, Birth, EnterJar, Fanfare
+        Fire, Water, Wind, Earth, ShieldBlock, ShieldBreak, Warning, Slam, Roar, Gate, Birth, EnterJar, Fanfare,
+        Step, Jump, LevelUp, Orb, Eat, Craft, Page, Hover
     }
 
     public class Sfx : MonoBehaviour
@@ -89,6 +90,14 @@ namespace TinyWorld
             Add(Sound.Roar, new Synth(2f).Tone(0, 1.8f, 92, 52, 0.8f, 1.2f, square, 0.15f, 0.13f).Tone(0, 1.8f, 139, 74, 0.5f, 1.2f, square, 0.15f, 0.17f).Hiss(0, 1.7f, 900, 200, 0.9f, 1.4f, 0.12f), 1f);
             Add(Sound.Gate, new Synth(3f).Hiss(0, 2.9f, 220, 160, 1.6f, 0.4f, 0.2f).Tone(0, 2.9f, 48, 40, 0.8f, 0.3f, Synth.Wave.Sine, 0.2f, 0.1f), 0.8f);
             Add(Sound.Birth, new Synth(1.8f).Chime(0, 0.12f, 0.4f, 79, 84, 88, 91, 96), 0.7f);
+            Add(Sound.Step, new Synth(0.1f).Hiss(0, 0.08f, 900, 250, 0.8f, 40).Tone(0, 0.06f, 130, 80, 0.5f, 40), 0.4f);
+            Add(Sound.Jump, new Synth(0.22f).Tone(0, 0.2f, 260, 640, 0.6f, 9, tri).Hiss(0, 0.1f, 700, 1800, 0.25f, 20), 0.5f);
+            Add(Sound.LevelUp, new Synth(2.2f).Chime(0, 0.075f, 0.42f, 67, 71, 74, 79, 83, 86, 91).Tone(0.5f, 1.4f, Synth.Note(79), Synth.Note(79), 0.35f, 1.6f, bell).Tone(0.5f, 1.4f, Synth.Note(55), Synth.Note(55), 0.4f, 1.8f, tri).Hiss(0, 0.6f, 900, 7000, 0.2f, 3, 0.2f), 0.9f);
+            Add(Sound.Orb, new Synth(0.35f).Chime(0, 0.035f, 0.4f, 84, 91), 0.45f);
+            Add(Sound.Eat, new Synth(0.4f).Hiss(0, 0.07f, 2400, 700, 0.8f, 30).Hiss(0.12f, 0.07f, 2000, 600, 0.7f, 30).Tone(0.2f, 0.16f, 520, 880, 0.4f, 10, tri), 0.6f);
+            Add(Sound.Craft, new Synth(0.7f).Hiss(0, 0.06f, 2600, 900, 0.8f, 34).Hiss(0.13f, 0.06f, 2600, 900, 0.8f, 34).Chime(0.26f, 0.07f, 0.4f, 79, 84, 88), 0.65f);
+            Add(Sound.Page, new Synth(0.22f).Hiss(0, 0.2f, 1400, 4200, 0.6f, 12, 0.05f), 0.4f);
+            Add(Sound.Hover, new Synth(0.05f).Tone(0, 0.045f, 1700, 1500, 0.5f, 60, tri), 0.25f);
             Add(Sound.EnterJar, new Synth(1.3f).Tone(0, 1.1f, 260, 1900, 0.35f, 1.4f, tri, 0.03f, 0.05f).Chime(0.35f, 0.08f, 0.25f, 84, 88, 91, 96), 0.6f);
             Add(Sound.Fanfare, new Synth(2.8f).Chime(0, 0.13f, 0.4f, 67, 72, 76).Tone(0.4f, 1.6f, Synth.Note(79), Synth.Note(79), 0.45f, 1.4f, bell).Tone(0.4f, 1.6f, Synth.Note(76), Synth.Note(76), 0.35f, 1.4f, bell).Tone(0.4f, 1.6f, Synth.Note(72), Synth.Note(72), 0.35f, 1.4f, bell).Tone(0.4f, 1.6f, Synth.Note(48), Synth.Note(48), 0.4f, 1.5f, tri), 0.9f);
         }

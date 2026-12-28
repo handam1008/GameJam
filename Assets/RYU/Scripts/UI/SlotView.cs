@@ -10,6 +10,7 @@ namespace TinyWorld
         public Image hp;
         public Text key;
         public Text skill;
+        public Text level;
         GameObject shown;
         float pop, hpWidth;
 
@@ -32,10 +33,11 @@ namespace TinyWorld
             hpBack.enabled = hp.enabled = creature != null && (isOut || creature.HpRatio < 1f);
             key.color = Palette.Cream.Alpha(creature == null ? 0.35f : 1f);
             skill.enabled = isOut;
+            level.text = creature != null ? $"Lv.{creature.Level}" : "";
             if (creature == null) return;
             portrait.color = creature.Fainted ? Palette.StoneDark : Color.white;
             hp.rectTransform.sizeDelta = new Vector2(hpWidth * creature.HpRatio, hp.rectTransform.sizeDelta.y);
-            hp.color = creature.HpRatio < Vivarium.ReviveRatio ? Palette.Danger : Palette.Heal;
+            hp.color = Palette.Health(creature.HpRatio);
             if (!isOut) return;
             skill.text = ally.SkillLeft > 0f ? Mathf.CeilToInt(ally.SkillLeft).ToString() : "R";
             skill.color = ally.SkillLeft > 0f ? Palette.Cream.Alpha(0.6f) : Palette.Gold;

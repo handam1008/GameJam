@@ -32,6 +32,7 @@ Shader "TinyWorld/Toon"
             float3 normalOS : NORMAL;
             half4 color : COLOR;
             float3 smoothNormalOS : TEXCOORD3;
+            float2 mergedHeight : TEXCOORD4;
             UNITY_VERTEX_INPUT_INSTANCE_ID
         };
 
@@ -44,17 +45,22 @@ Shader "TinyWorld/Toon"
             float heightOS : TEXCOORD3;
         };
 
-        float3 WorldPosition(float3 positionOS)
+        float RootHeight(Attributes v)
         {
-            float3 p = TransformObjectToWorld(positionOS);
+            return lerp(v.positionOS.y, v.mergedHeight.x, v.mergedHeight.y);
+        }
+
+        float3 WorldPosition(Attributes v)
+        {
+            float3 p = TransformObjectToWorld(v.positionOS.xyz);
             if (_Sway > 0)
             {
-                float bend = positionOS.y * _Sway;
+                float bend = RootHeight(v) * _Sway;
                 float wave = sin(_Time.y * 1.7 + p.x * 0.35 + p.z * 0.22) + 0.5 * sin(_Time.y * 3.9 + p.x * 1.1 + p.z * 0.9);
                 p.xz += float2(0.9, 0.45) * wave * bend * 0.22;
                 float2 away = p.xz - _TWPlayerPos.xz;
                 float d = length(away);
-                p.xz += away / max(d, 0.05) * saturate(1.3 - d) * bend * 1.1;
+                p.xz += away / max(d, 0.05) * saturate(1.3 - d) * bend * 0.6;
             }
             return p;
         }
@@ -63,12 +69,22 @@ Shader "TinyWorld/Toon"
         {
             Varyings o;
             UNITY_SETUP_INSTANCE_ID(v);
-            o.positionWS = WorldPosition(v.positionOS.xyz);
+            o.positionWS = WorldPosition(v);
             o.positionCS = TransformWorldToHClip(o.positionWS);
             o.normalWS = TransformObjectToWorldNormal(v.normalOS);
             o.color = v.color;
-            o.heightOS = v.positionOS.y;
+            o.heightOS = RootHeight(v);
             return o;
+        }
+
+        void CutNear(Varyings i)
+        {
+        #if defined(_NEARCUT)
+            float3 path = _TWPlayerPos.xyz + float3(0, 1.4, 0) - _WorldSpaceCameraPos;
+            float3 offset = i.positionWS - _WorldSpaceCameraPos;
+            float along = clamp(dot(offset, path) / max(dot(path, path), 0.01), 0, 0.9);
+            clip(distance(offset, path * along) - 1.9 + TinyHash(floor(i.positionCS.xy)) * 0.25);
+        #endif
         }
         ENDHLSL
 
@@ -82,6 +98,7 @@ Shader "TinyWorld/Toon"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_instancing
+            #pragma shader_feature_local_fragment _NEARCUT
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _CLUSTER_LIGHT_LOOP
@@ -89,6 +106,7 @@ Shader "TinyWorld/Toon"
 
             half4 Frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
             {
+                CutNear(i);
                 half3 normal = normalize(i.normalWS);
                 if (!front && _Sway <= 0) normal = -normal;
                 half3 albedo = _BaseColor.rgb * i.color.rgb;
@@ -110,6 +128,7 @@ Shader "TinyWorld/Toon"
             #pragma target 4.5
             #pragma vertex OutlineVert
             #pragma fragment OutlineFrag
+            #pragma shader_feature_local_fragment _NEARCUT
             #pragma multi_compile_instancing
 
             Varyings OutlineVert(Attributes v)
@@ -126,6 +145,7 @@ Shader "TinyWorld/Toon"
 
             half4 OutlineFrag(Varyings i) : SV_Target
             {
+                CutNear(i);
                 return half4(TinyFog(lerp(_OutlineColor.rgb, half3(1.6, 1.5, 1.3), _Flash), i.positionWS), 1);
             }
             ENDHLSL
@@ -144,7 +164,7 @@ Shader "TinyWorld/Toon"
             float4 ShadowVert(Attributes v) : SV_POSITION
             {
                 UNITY_SETUP_INSTANCE_ID(v);
-                return TinyShadowClip(WorldPosition(v.positionOS.xyz), TransformObjectToWorldNormal(v.normalOS));
+                return TinyShadowClip(WorldPosition(v), TransformObjectToWorldNormal(v.normalOS));
             }
             half4 ShadowFrag() : SV_Target { return 0; }
             ENDHLSL
@@ -160,8 +180,9 @@ Shader "TinyWorld/Toon"
             #pragma target 4.5
             #pragma vertex Vert
             #pragma fragment DepthFrag
+            #pragma shader_feature_local_fragment _NEARCUT
             #pragma multi_compile_instancing
-            half4 DepthFrag(Varyings i) : SV_Target { return i.positionCS.z; }
+            half4 DepthFrag(Varyings i) : SV_Target { CutNear(i); return i.positionCS.z; }
             ENDHLSL
         }
 
@@ -174,8 +195,9 @@ Shader "TinyWorld/Toon"
             #pragma target 4.5
             #pragma vertex Vert
             #pragma fragment NormalFrag
+            #pragma shader_feature_local_fragment _NEARCUT
             #pragma multi_compile_instancing
-            half4 NormalFrag(Varyings i) : SV_Target { return half4(NormalizeNormalPerPixel(i.normalWS), 0); }
+            half4 NormalFrag(Varyings i) : SV_Target { CutNear(i); return half4(NormalizeNormalPerPixel(i.normalWS), 0); }
             ENDHLSL
         }
     }

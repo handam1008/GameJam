@@ -8,8 +8,8 @@ namespace TinyWorld
         public const float CaptureHpRatio = 0.15f;
         static readonly Element[] ShieldOrder = { Element.Fire, Element.Earth };
 
-        public float maxHp = 900f;
-        public float maxShield = 250f;
+        public float maxHp = 1600f;
+        public float maxShield = 380f;
         public float attackInterval = 2.3f;
         public float slamRadius = 6f;
         public Transform arenaCenter;
@@ -58,6 +58,7 @@ namespace TinyWorld
         {
             StopAllCoroutines();
             Engaged = false;
+            sinceHit = 0f;
             MaxHp = Hp = maxHp;
             Teleport(spawn);
             RaiseShield(0);
@@ -98,11 +99,15 @@ namespace TinyWorld
                     Fx.Ring(transform.position, Palette.Gold, 22f, 1.1f);
                     Fx.Dust(transform.position, 40);
                     GameUI.Instance.Banner("거대 군소", "");
-                    GameUI.Instance.Toast($"{ElementChart.Name(ElementChart.CounterOf(Element))} 달팽이로 보호막을 깨세요");
                 }
                 return;
             }
             if (!playerInside) { ResetFight(); return; }
+            if (Neglected() && (HpRatio < 1f || ShieldRatio < 1f))
+            {
+                Recover();
+                RaiseShield(0);
+            }
 
             var target = Nearest(transform.position, 60f, c => c.Team == Team.Player);
             if (target == null || Weakened) { Move(Vector3.zero); return; }
@@ -192,6 +197,7 @@ namespace TinyWorld
         public override void TakeDamage(float amount, Element element, Combatant source)
         {
             if (!Engaged) return;
+            sinceHit = 0f;
             if (HasShield)
             {
                 if (element != ElementChart.CounterOf(Element))
@@ -261,7 +267,11 @@ namespace TinyWorld
             var game = GameManager.Instance;
             game.BeginEnding();
             Feel.Shake(1f);
-            Fx.ShrinkInto(transform, center, 4f, game.PlayEnding);
+            Fx.ShrinkInto(transform, center, 4f, () =>
+            {
+                gameObject.SetActive(false);
+                game.PlayEnding();
+            });
         }
     }
 }

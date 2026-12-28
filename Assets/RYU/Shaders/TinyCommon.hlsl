@@ -8,7 +8,7 @@ float4 _TWFogColor;
 float4 _TWFogParams;
 float4 _TWPlayerPos;
 float _TWCloud;
-half4 _TWAmbientSky, _TWAmbientEquator, _TWAmbientGround;
+half4 _TWAmbientSky, _TWAmbientEquator, _TWAmbientGround, _TWShadowTint;
 
 float TinyHash(float2 p)
 {
@@ -44,7 +44,7 @@ half3 TinyToon(half3 albedo, half3 shadowTint, float3 positionWS, half3 normalWS
     half x = dot(normalWS, light.direction) * light.shadowAttenuation;
     half band = (smoothstep(0.0, 0.07, x) * 0.82 + smoothstep(0.5, 0.58, x) * 0.18) * cloud;
 
-    half3 color = albedo * lerp(shadowTint, light.color, band);
+    half3 color = albedo * lerp(lerp(shadowTint, _TWShadowTint.rgb, _TWShadowTint.a), light.color, band);
     half3 ambient = lerp(_TWAmbientEquator.rgb, normalWS.y > 0 ? _TWAmbientSky.rgb : _TWAmbientGround.rgb, abs(normalWS.y));
     color += albedo * ambient;
 

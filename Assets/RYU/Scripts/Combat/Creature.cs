@@ -8,19 +8,26 @@ namespace TinyWorld
         enum Mode { Wild, Ally }
 
         public const float SkillCooldown = 8f;
+        public const int RideLevel = 8;
         const float LeashDistance = 24f;
 
         public SpeciesData Species { get; private set; }
         public CreatureInstance Instance { get; private set; }
-        public bool IsGuardian { get; private set; }
+        public Rank Rank { get; private set; }
+        public int Level { get; private set; }
+        public bool IsGuardian => Rank == Rank.Guardian;
         public float SkillLeft { get; private set; }
         public bool Covered { get; private set; }
-        public override bool Targetable => base.Targetable && !Covered;
-        public float CatchChance => CatchOdds.Chance(HpRatio, IsGuardian);
+        public bool Ridden { get; private set; }
+        public float SaddleHeight => Species.height * 0.86f * transform.localScale.y;
+        public override bool Targetable => base.Targetable && !Covered && !Ridden && isActiveAndEnabled;
+        public float CatchChance => CatchOdds.Chance(HpRatio, Rank, GameManager.Instance.Workshop.StrongNetFor(Rank));
         public bool IsAggressive => mode == Mode.Wild && target != null;
 
+        static readonly Pool<SpeciesData, Creature> pool = new Pool<SpeciesData, Creature>(Build);
+
         Mode mode;
-        Transform model;
+        Transform model, crown, saddle;
         Combatant target;
         Vector3 home;
         Vector3 wanderPoint;
@@ -30,14 +37,13 @@ namespace TinyWorld
         float attackLeft;
         float punch;
         float stepLeft;
+        float size;
         bool alerted;
-        System.Action<Creature, bool> onRemoved;
+        System.Action<bool> onRemoved;
 
-        static Creature Create(SpeciesData species, Vector3 position, float scale, string name)
+        static Creature Build(SpeciesData species)
         {
-            var go = new GameObject(name);
-            go.transform.position = position;
-            go.transform.localScale = Vector3.one * scale;
+            var go = new GameObject(species.name);
             var body = go.AddComponent<CharacterController>();
             body.radius = species.radius;
             body.height = Mathf.Max(species.height, species.radius * 2f);
@@ -45,22 +51,59 @@ namespace TinyWorld
             var c = go.AddComponent<Creature>();
             c.Species = species;
             c.Element = species.element;
-            c.model = Instantiate(species.model, go.transform).transform;
-            c.home = c.wanderPoint = position;
+            c.model = MeshMerge.Copy(species.model, go.transform).transform;
+            c.crown = c.Wear(GameManager.Instance.database.crown);
+            c.saddle = c.Wear(GameManager.Instance.database.saddle);
             c.flash = go.AddComponent<HitFlash>();
             c.flash.Bind(c.model);
             return c;
         }
 
-        public static Creature SpawnWild(SpeciesData species, Vector3 position, bool guardian, System.Action<Creature, bool> onRemoved)
+        Transform Wear(GameObject prefab)
         {
-            var c = Create(species, position, guardian ? 2.6f : 1f, "Wild " + species.name);
+            var t = MeshMerge.Copy(prefab, transform).transform;
+            t.localPosition = Vector3.up * Species.height;
+            t.gameObject.SetActive(false);
+            return t;
+        }
+
+        static Creature Create(SpeciesData species, Vector3 position, Rank rank, int level)
+        {
+            var c = pool.Take(species);
+            c.Level = level;
+            c.Rank = rank;
+            c.size = CreatureInstance.SizeAt(level) * (rank == Rank.Guardian ? 2.5f : rank == Rank.Alpha ? 1.7f : 1f);
+            c.transform.localScale = Vector3.one * c.size;
+            c.gameObject.SetActive(true);
+            c.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+            c.Teleport(position);
+            c.home = c.wanderPoint = position;
+            c.crown.gameObject.SetActive(rank == Rank.Guardian);
+            c.saddle.gameObject.SetActive(false);
+            c.model.localPosition = Vector3.zero;
+            c.model.localRotation = Quaternion.identity;
+            c.target = null;
+            c.Instance = null;
+            c.onRemoved = null;
+            c.alerted = c.Covered = c.Ridden = false;
+            c.SkillLeft = c.attackLeft = c.punch = c.wanderWait = c.sinceHit = 0f;
+            return c;
+        }
+
+        public void Release()
+        {
+            Covered = false;
+            pool.Give(Species, this);
+        }
+
+        public static Creature SpawnWild(SpeciesData species, int level, Rank rank, string title, Vector3 position, System.Action<bool> onRemoved)
+        {
+            var c = Create(species, position, rank, level);
             c.mode = Mode.Wild;
             c.Team = Team.Wild;
-            c.IsGuardian = guardian;
-            c.Label = guardian ? species.displayName + " 수호자" : species.displayName;
-            c.MaxHp = c.Hp = species.maxHp * (guardian ? 4f : 1f);
-            c.attack = species.attack * (guardian ? 1.4f : 0.7f);
+            c.Label = $"{title}  Lv.{level}";
+            c.MaxHp = c.Hp = species.maxHp * CreatureInstance.Power(level) * (rank == Rank.Guardian ? 3.2f : rank == Rank.Alpha ? 2f : 1f);
+            c.attack = species.attack * CreatureInstance.Power(level) * (rank == Rank.Guardian ? 1.1f : rank == Rank.Alpha ? 0.9f : 0.7f);
             c.wanderRadius = 6f;
             c.onRemoved = onRemoved;
             return c;
@@ -68,15 +111,49 @@ namespace TinyWorld
 
         public static Creature SpawnAlly(CreatureInstance instance, Vivarium vivarium, Vector3 position)
         {
-            var c = Create(instance.species, position, 1f, "Ally " + instance.species.name);
+            var c = Create(instance.species, position, Rank.Normal, instance.Level);
             c.mode = Mode.Ally;
             c.Team = Team.Player;
             c.Instance = instance;
-            c.Label = instance.Label;
-            c.MaxHp = vivarium.MaxHpOf(instance);
-            c.Hp = c.MaxHp * instance.HpRatio;
-            c.attack = vivarium.AttackOf(instance);
+            c.ReadStats(vivarium);
             return c;
+        }
+
+        void ReadStats(Vivarium vivarium)
+        {
+            Level = Instance.Level;
+            Label = Instance.Label;
+            size = CreatureInstance.SizeAt(Level);
+            MaxHp = vivarium.MaxHpOf(Instance);
+            Hp = MaxHp * Instance.HpRatio;
+            attack = vivarium.AttackOf(Instance);
+        }
+
+        public void LevelUp(Vivarium vivarium)
+        {
+            Instance.HpRatio = 1f;
+            ReadStats(vivarium);
+            punch = 2.5f;
+            Fx.LevelUp(transform.position, Radius * 2f + 0.8f);
+            Fx.WorldText(Center + Vector3.up * (1f + size), $"레벨 {Level}", Palette.Gold, 0.16f);
+            Sfx.Play(Sound.LevelUp, 0.5f, 0f, 1.3f);
+        }
+
+        public void SetRidden(bool ridden)
+        {
+            Ridden = ridden;
+            Body.enabled = !ridden;
+            saddle.gameObject.SetActive(ridden);
+            target = null;
+        }
+
+        void Carried(PlayerController rider)
+        {
+            transform.SetPositionAndRotation(rider.transform.position, rider.transform.rotation);
+            float run = rider.RunBlend;
+            float stretch = Mathf.Sin(Time.time * 13f) * run;
+            model.localScale = new Vector3(1f - stretch * 0.05f, 1f - stretch * 0.05f, 1f + stretch * 0.12f);
+            model.localRotation = Quaternion.identity;
         }
 
         void Update()
@@ -85,6 +162,8 @@ namespace TinyWorld
             attackLeft -= Time.deltaTime;
             SkillLeft = Mathf.Max(0f, SkillLeft - Time.deltaTime);
             punch = Mathf.MoveTowards(punch, 0f, 4f * Time.deltaTime);
+            transform.localScale = Vector3.one * Mathf.MoveTowards(transform.localScale.x, size, 0.5f * Time.deltaTime);
+            if (Ridden) { Carried(GameManager.Instance.player); return; }
             float breathe = Mathf.Sin(Time.time * 2.6f + home.x) * 0.025f;
             model.localScale = new Vector3(1f + punch * 0.22f - breathe, 1f - punch * 0.16f + breathe, 1f + punch * 0.22f - breathe);
 
@@ -93,6 +172,7 @@ namespace TinyWorld
 
         void UpdateWild()
         {
+            if (IsGuardian && Neglected() && HpRatio < 1f) Recover();
             bool tooFar = Vector3.Distance(transform.position, home) > LeashDistance;
             if (target != null && (!target.Targetable || tooFar)) target = null;
             if (tooFar)
@@ -102,7 +182,8 @@ namespace TinyWorld
             }
             else if (target == null)
             {
-                target = Nearest(transform.position, IsGuardian ? 13f : 8f, c => c.Team == Team.Player);
+                target = Nearest(transform.position, IsGuardian ? 14f : 8f, c => c.Team == Team.Player);
+                if (target != null) GameManager.Instance.Dex.See(Species);
                 if (target != null && !alerted)
                 {
                     Fx.WorldText(transform.position + Vector3.up * (Species.height * transform.localScale.y + 0.9f), "!", Palette.Danger, 0.22f);
@@ -202,19 +283,18 @@ namespace TinyWorld
         {
             Sfx.Play(Sound.Faint);
             Fx.Dust(transform.position, 10);
-            if (IsGuardian) { Feel.HitStop(0.16f); Feel.Shake(0.8f); }
+            if (Rank != Rank.Normal) { Feel.HitStop(0.16f); Feel.Shake(0.8f); }
             if (mode == Mode.Ally) GameManager.Instance.OnAllyFainted(this);
             else Die();
         }
 
         void Die()
         {
-            if (IsGuardian) GameManager.Instance.OnGuardianDefeated(Element);
             GameManager.Instance.OnWildKilled(this);
             Fx.Burst(Center, ElementChart.Color(Element), 24);
-            onRemoved?.Invoke(this, false);
-            enabled = false;
-            Destroy(gameObject);
+            Fx.Ring(transform.position, Palette.Cream, 2.4f * size, 0.4f);
+            onRemoved?.Invoke(false);
+            Release();
         }
 
         public bool CanShrink(out string reason)
@@ -223,14 +303,19 @@ namespace TinyWorld
             return true;
         }
 
-        public void Shrink() => StartCoroutine(CatchRoutine());
+        public void Shrink()
+        {
+            float chance = CatchChance;
+            GameManager.Instance.Workshop.Use(GameManager.Instance.Workshop.StrongNetFor(Rank) ? Craft.StrongNet : Craft.Net);
+            StartCoroutine(CatchRoutine(chance));
+        }
 
-        IEnumerator CatchRoutine()
+        IEnumerator CatchRoutine(float chance)
         {
             Covered = true;
             target = GameManager.Instance.player;
             alerted = true;
-            int held = CatchOdds.ShakesHeld(CatchChance, Random.value);
+            int held = CatchOdds.ShakesHeld(chance, Random.value);
             float size = transform.localScale.x;
             Vector3 ground = transform.position;
             Quaternion rest = transform.rotation;
@@ -262,7 +347,7 @@ namespace TinyWorld
                     Escape(cover, i == CatchOdds.Shakes - 1);
                     yield break;
                 }
-                Fx.Ring(ground, Palette.Chance((i + 1f) / CatchOdds.Shakes), 2f * size, 0.45f);
+                Fx.Ring(ground, Palette.Health((i + 1f) / CatchOdds.Shakes), 2f * size, 0.45f);
                 Sfx.Play(Sound.Click, 1f, 0f, 0.8f + i * 0.3f);
             }
 
@@ -277,6 +362,7 @@ namespace TinyWorld
         {
             Destroy(cover.gameObject);
             Covered = false;
+            sinceHit = 0f;
             model.localRotation = Quaternion.identity;
             punch = 2f;
             attackLeft = 0.4f;
@@ -290,20 +376,22 @@ namespace TinyWorld
 
         void Caught()
         {
-            if (IsGuardian) GameManager.Instance.OnGuardianDefeated(Element);
             var caught = new CreatureInstance
             {
                 species = Species,
-                potential = IsGuardian ? 1.4f : Random.Range(0.9f, 1.15f),
+                growth = CreatureInstance.NewGrowth(Level),
+                potential = IsGuardian ? 1.4f : Rank == Rank.Alpha ? 1.25f : Random.Range(0.9f, 1.15f),
                 HpRatio = Mathf.Max(0.35f, HpRatio)
             };
-            GameManager.Instance.Capture(caught);
-            onRemoved?.Invoke(this, true);
-            enabled = false;
-            Covered = false;
+            bool isNew = GameManager.Instance.Capture(caught, this);
+            onRemoved?.Invoke(true);
             Vector3 center = Center;
             Body.enabled = false;
-            Fx.ShrinkInto(transform, center, Radius, () => GameUI.Instance.ShowCapture(caught));
+            Fx.ShrinkInto(transform, center, Radius, () =>
+            {
+                Release();
+                GameUI.Instance.ShowCapture(caught, isNew);
+            });
         }
     }
 }

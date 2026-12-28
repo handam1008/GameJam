@@ -34,11 +34,14 @@ namespace TinyWorld
         public PlacedProp Held { get; private set; }
         public float Brush { get; private set; } = 0.9f;
         public int UndoCount => undo.Count;
+        public CreatureInstance Focused { get; private set; }
 
         readonly List<Snapshot> undo = new List<Snapshot>();
         VivariumTank tank;
         Transform ghost;
-        float yaw = 25f, pitch = 38f, distance = 16f, ghostYaw, ghostScale = 1f, effectTime;
+        float yaw = 25f, pitch = 38f, distance = 16f, reach = 16f, ghostYaw, ghostScale = 1f, effectTime;
+        float closeDistance = 4f;
+        Vector3 lookAt = Vector3.up * 1.2f;
         bool stroking;
 
         TankSim Sim => tank.Sim;
@@ -47,7 +50,13 @@ namespace TinyWorld
 
         void Awake() => tank = GetComponent<VivariumTank>();
 
-        public void ResetView() => distance = Sim.size * 2.1f;
+        public void ResetView()
+        {
+            distance = Sim.size * 2.1f;
+            reach = distance * 1.3f;
+            lookAt = Vector3.up * 1.2f;
+            Focused = null;
+        }
 
         public void Select(TankTool tool)
         {
@@ -70,6 +79,16 @@ namespace TinyWorld
             ghost.gameObject.SetActive(false);
         }
 
+        public void Focus(CreatureInstance creature)
+        {
+            if (creature != null && tank.ViewOf(creature) == null) return;
+            Focused = creature;
+            Cancel();
+            if (creature == null) return;
+            closeDistance = 1.6f + tank.ViewOf(creature).localScale.x * creature.species.height * 3.4f;
+            Sfx.Play(Sound.Page, 0.5f, 0f, 1.3f);
+        }
+
         public void Cancel()
         {
             Held = null;
@@ -90,11 +109,25 @@ namespace TinyWorld
             if (!GameManager.Instance.VivariumOpen || mouse == null || keyboard == null) return;
             if (Tool == TankTool.Place && ghost == null) Select(Prop);
 
+            if (Focused != null && tank.ViewOf(Focused) == null) Focused = null;
             bool overUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
             float wheel = overUi ? 0f : mouse.scroll.ReadValue().y;
             bool shift = keyboard.leftShiftKey.isPressed;
-            Orbit(mouse, keyboard, overUi, shift ? 0f : wheel);
+            Orbit(mouse, keyboard, overUi, shift && Focused == null ? 0f : wheel);
 
+            var pointer = GameManager.Instance.view.GetComponent<Camera>().ScreenPointToRay(mouse.position.ReadValue());
+            pointer = new Ray(transform.InverseTransformPoint(pointer.origin), transform.InverseTransformDirection(pointer.direction));
+            if (mouse.leftButton.wasPressedThisFrame && !overUi)
+            {
+                var clicked = tank.PickResident(pointer);
+                if (clicked != null || Focused != null) { Focus(clicked); return; }
+            }
+            if (Focused != null) return;
+            UseTool(mouse, keyboard, pointer, overUi, wheel, shift);
+        }
+
+        void UseTool(Mouse mouse, Keyboard keyboard, Ray ray, bool overUi, float wheel, bool shift)
+        {
             if (keyboard.zKey.wasPressedThisFrame) Undo();
             if (keyboard.rKey.wasPressedThisFrame)
             {
@@ -105,8 +138,6 @@ namespace TinyWorld
             if (keyboard.leftBracketKey.wasPressedThisFrame) SetBrush(Brush - 0.15f);
             if (keyboard.rightBracketKey.wasPressedThisFrame) SetBrush(Brush + 0.15f);
 
-            var ray = GameManager.Instance.view.GetComponent<Camera>().ScreenPointToRay(mouse.position.ReadValue());
-            ray = new Ray(transform.InverseTransformPoint(ray.origin), transform.InverseTransformDirection(ray.direction));
             bool hit = Raycast(ray, out var point) && !overUi;
             bool pressed = mouse.leftButton.wasPressedThisFrame && hit, holding = mouse.leftButton.isPressed;
 
@@ -143,9 +174,20 @@ namespace TinyWorld
             yaw += ((keyboard.aKey.isPressed ? 1f : 0f) - (keyboard.dKey.isPressed ? 1f : 0f)) * 90f * Time.deltaTime;
             pitch += ((keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f)) * 60f * Time.deltaTime;
             pitch = Mathf.Clamp(pitch, 6f, 86f);
-            if (Mathf.Abs(wheel) > 0.01f) distance = Mathf.Clamp(distance * (wheel > 0f ? 0.9f : 1.1f), 5f, Sim.size * 3f);
-            var rotation = Quaternion.Euler(pitch, yaw, 0f);
-            GameManager.Instance.view.transform.SetPositionAndRotation(transform.position + Vector3.up * 1.2f + rotation * Vector3.back * distance, rotation);
+            float zoom = Mathf.Abs(wheel) > 0.01f ? wheel > 0f ? 0.9f : 1.1f : 1f;
+            var goal = Vector3.up * 1.2f;
+            float length = distance = Mathf.Clamp(distance * (Focused == null ? zoom : 1f), 5f, Sim.size * 3f);
+            if (Focused != null)
+            {
+                var view = tank.ViewOf(Focused);
+                goal = view.localPosition + Vector3.up * (Focused.species.height * 0.5f * view.localScale.x);
+                length = closeDistance = Mathf.Clamp(closeDistance * zoom, 1.2f, 8f);
+            }
+            float ease = 1f - Mathf.Exp(-7f * Time.deltaTime);
+            lookAt = Vector3.Lerp(lookAt, goal, ease);
+            reach = Mathf.Lerp(reach, length, ease);
+            var rotation = Quaternion.Euler(Focused != null ? Mathf.Min(pitch, 32f) : pitch, yaw, 0f);
+            GameManager.Instance.view.transform.SetPositionAndRotation(transform.position + lookAt + rotation * Vector3.back * reach, rotation);
         }
 
         void Resize(float factor)

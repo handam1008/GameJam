@@ -37,8 +37,8 @@ namespace TinyWorld
             return color;
         }
 
-        public static Color Chance(float chance) =>
-            chance < 0.5f ? Color.Lerp(Danger, Gold, chance * 2f) : Color.Lerp(Gold, Heal, chance * 2f - 1f);
+        public static Color Health(float ratio) =>
+            ratio < 0.5f ? Color.Lerp(Danger, Gold, ratio * 2f) : Color.Lerp(Gold, Heal, ratio * 2f - 1f);
 
         public static Color Alpha(this Color color, float alpha) { color.a = alpha; return color; }
 

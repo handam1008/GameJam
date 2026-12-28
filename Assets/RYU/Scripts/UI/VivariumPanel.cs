@@ -20,6 +20,14 @@ namespace TinyWorld
         public Button breedButton;
         public Text breedLabel;
         public Button storeButton;
+        [Tooltip("익어 가는 알")] public SnailCell[] eggs;
+
+        [Header("달팽이를 가까이 볼 때")]
+        public GameObject card;
+        public Text cardName;
+        public UiBar cardExp;
+        public Text cardInfo;
+        public Text cardStory;
 
         [Header("보관함")]
         public Button boxButton;
@@ -39,7 +47,6 @@ namespace TinyWorld
         public Button[] toolButtons;
         public Image[] toolMarks;
         public Button undoButton;
-        public Text hint;
 
         static readonly string[] Habitats = { "풀밭이", "꽃이", "젖은 땅이", "나무가", "물이", "모래밭이", "바위가" };
 
@@ -59,10 +66,10 @@ namespace TinyWorld
             for (int i = 0; i < residents.Length; i++)
             {
                 int index = i;
-                residents[i].button.onClick.AddListener(() => slot = index);
+                residents[i].button.onClick.AddListener(() => Choose(index));
             }
             callButton.onClick.AddListener(Call);
-            breedButton.onClick.AddListener(() => Home.StartBreeding(Selected.species));
+            breedButton.onClick.AddListener(Breed);
             storeButton.onClick.AddListener(Store);
             boxButton.onClick.AddListener(() => ShowBox(!box.activeSelf));
             for (int i = 0; i < toolButtons.Length; i++)
@@ -88,6 +95,8 @@ namespace TinyWorld
                 var mat = (Mat)i;
                 var prop = Array.Find(props, p => p.fromMaterial && p.material == mat);
                 materialCells[i].chip.color = Materials.Color(mat);
+                materialCells[i].tip.title = Materials.Name(mat);
+                materialCells[i].tip.body = Materials.Help(mat);
                 materialCells[i].button.onClick.AddListener(() => { if (prop != null) Editor.Select(prop); else Editor.Select(mat); });
             }
             bagProps = Array.FindAll(props, p => !p.fromMaterial);
@@ -95,15 +104,29 @@ namespace TinyWorld
             {
                 var prop = bagProps[i];
                 propCells[i].portrait.texture = Portraits.Of(prop.model);
+                propCells[i].tip.title = prop.displayName;
+                propCells[i].tip.body = Trait(prop);
                 propCells[i].button.onClick.AddListener(() => Editor.Select(prop));
             }
+        }
+
+        void Choose(int index)
+        {
+            bool again = slot == index;
+            slot = index;
+            if (Selected != null && (again || Editor.Focused != null)) Editor.Focus(Selected);
+        }
+
+        void Breed()
+        {
+            if (!Home.StartBreeding(Selected.species)) return;
+            Game.tank.Sync();
+            Sfx.Play(Sound.Birth, 0.5f, 0f, 1.4f);
         }
 
         void ShowBox(bool open)
         {
             box.SetActive(open);
-            bag.SetActive(!open);
-            tools.SetActive(!open);
             pointed = null;
         }
 
@@ -134,7 +157,19 @@ namespace TinyWorld
         void Update()
         {
             for (int i = 0; i < residents.Length; i++) residents[i].Refresh(Home.Slots[i], i == slot);
-            detail.SetActive(Selected != null);
+            for (int i = 0; i < eggs.Length; i++) eggs[i].ShowEgg(i < Home.Eggs.Count ? Home.Eggs[i] : null, Portraits.Of(Game.database.egg));
+            var close = Editor.Focused;
+            card.SetActive(close != null);
+            boxButton.gameObject.SetActive(close == null);
+            bag.SetActive(close == null && !box.activeSelf);
+            tools.SetActive(close == null && !box.activeSelf);
+            detail.SetActive(close == null && Selected != null);
+            if (close != null)
+            {
+                slot = Array.IndexOf(Home.Slots, close);
+                ShowCard(close);
+                return;
+            }
             if (Selected != null) ShowDetail();
             boxLabel.text = box.activeSelf ? "보관함 닫기" : $"보관함 {Home.Box.Count}";
             if (box.activeSelf) { ShowStored(); return; }
@@ -148,13 +183,25 @@ namespace TinyWorld
         {
             var species = Selected.species;
             detailName.text = Selected.Label;
-            detailName.color = Color.Lerp(ElementChart.Color(species.element), Palette.Cream, 0.35f);
+            detailName.color = Color.Lerp(ElementChart.Color(species.element), Palette.Cream, 0.6f);
             detailInfo.text = $"{Numbers(Selected)}\n{Habitats[(int)species.habitat]} " + (Home.Comfort(species) >= 1f ? "충분합니다" : "더 필요합니다");
             callLabel.text = Home.Out == Selected ? "불러들이기" : "꺼내기";
             callButton.interactable = !Selected.Fainted;
-            breedButton.gameObject.SetActive(Home.Breeding == species || Home.CanBreed(species));
-            breedButton.interactable = Home.Breeding == null;
-            breedLabel.text = Home.Breeding == species ? $"알 {Mathf.CeilToInt(Home.BreedLeft)}초" : "번식";
+            var egg = Home.EggOf(species);
+            breedButton.gameObject.SetActive(egg != null || Home.HasPair(species));
+            breedButton.interactable = Home.CanBreed(species);
+            breedLabel.text = egg != null ? $"알 {Mathf.CeilToInt(egg.left)}초" : Home.CanBreed(species) ? "번식" : $"Lv.{Vivarium.BreedLevel} 둘";
+        }
+
+        void ShowCard(CreatureInstance c)
+        {
+            var species = c.species;
+            cardName.text = c.Label;
+            cardName.color = Color.Lerp(ElementChart.Color(species.element), Palette.Cream, 0.6f);
+            cardExp.Set(c.growth.Ratio);
+            string born = c.generation > 0 ? $"{c.generation + 1}세대   알에서 태어남" : "야생에서 옴";
+            cardInfo.text = $"{Numbers(c)}   빠르기 {species.moveSpeed:0.#}\n{born}\n{Habitats[(int)species.habitat]} {(Home.Comfort(species) >= 1f ? "충분합니다" : "더 필요합니다")}\n모아 오는 것   {string.Join(", ", species.gathers.Select(Materials.Name))}";
+            cardStory.text = species.story;
         }
 
         void ShowStored()
@@ -198,23 +245,9 @@ namespace TinyWorld
         {
             for (int i = 0; i < toolMarks.Length; i++) toolMarks[i].enabled = (int)Editor.Tool == i;
             undoButton.interactable = Editor.UndoCount > 0;
-            hint.text = Hint();
         }
 
-        static string Hint()
-        {
-            switch (Editor.Tool)
-            {
-                case TankTool.Move: return "놓은 것을 끌어서 옮깁니다";
-                case TankTool.Collect: return "누르면 가방으로 돌아옵니다";
-                case TankTool.Dig: return "땅을 파서 되찾습니다";
-                case TankTool.Suck: return "물과 꿀을 되찾습니다";
-                case TankTool.Smooth: return "땅을 고르게 폅니다";
-                case TankTool.Pour: return $"{Materials.Name(Editor.Material)}   {Materials.Help(Editor.Material)}";
-            }
-            var p = Editor.Prop;
-            string trait = p.pumps ? "고인 물을 계속 흐르게 합니다" : p.growsDry ? "마른 땅에서도 자랍니다" : p.grows ? "젖은 땅에서 자랍니다" : p.floats ? "물에 뜹니다" : p.solids.Length > 0 ? "물길을 막습니다" : "";
-            return $"{p.displayName}   {trait}";
-        }
+        static string Trait(PropData p) =>
+            p.pumps ? "고인 물을 계속 흐르게 합니다" : p.growsDry ? "마른 땅에서도 자랍니다" : p.grows ? "젖은 땅에서 자랍니다" : p.floats ? "물에 뜹니다" : p.solids.Length > 0 ? "물길을 막습니다" : "";
     }
 }

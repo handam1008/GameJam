@@ -1,38 +1,111 @@
-using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace TinyWorld
 {
     public class WildZone : MonoBehaviour
     {
+        class Spot
+        {
+            public SpeciesData species;
+            public PropData prop;
+            public Rank rank;
+            public float readyAt;
+            public Component live;
+        }
+
+        public static readonly List<WildZone> All = new List<WildZone>();
+
+        const float WakeDistance = 75f;
+        const float SleepDistance = 95f;
+
         public SpeciesData[] species;
         public PropData[] props;
         public float radius = 19f;
         public float propRadius = 26f;
         public int creatureCount = 4;
         public float respawnSeconds = 20f;
+        public int minLevel = 1;
+        public int maxLevel = 3;
+        public string alphaName;
         public SpeciesData guardian;
+        public string guardianName;
+        public int guardianLevel;
         public Transform guardianPoint;
 
-        void Start()
+        public bool GuardianDefeated { get; private set; }
+
+        readonly List<Spot> spots = new List<Spot>();
+        bool awake;
+        float checkLeft;
+
+        void Awake()
         {
-            for (int i = 0; i < creatureCount; i++) SpawnCreature(species[i % species.Length]);
+            for (int i = 0; i < creatureCount; i++)
+                spots.Add(new Spot { species = species[i % species.Length], rank = string.IsNullOrEmpty(alphaName) ? Rank.Normal : Rank.Alpha });
             foreach (var prop in props)
-                for (int i = 0; i < prop.population; i++) SpawnProp(prop);
-            if (guardian != null) Creature.SpawnWild(guardian, guardianPoint.position, true, null);
+                for (int i = 0; i < prop.population; i++) spots.Add(new Spot { prop = prop });
+            GuardianDefeated = guardian != null && GameManager.Instance.Vivarium.Blessings.Contains(guardian.element);
+            if (guardian != null && !GuardianDefeated) spots.Add(new Spot { species = guardian, rank = Rank.Guardian });
         }
 
-        void SpawnCreature(SpeciesData species) =>
-            Creature.SpawnWild(species, RandomPoint(radius), false,
-                (creature, captured) => StartCoroutine(After(respawnSeconds, () => SpawnCreature(species))));
+        void OnEnable() => All.Add(this);
+        void OnDisable() => All.Remove(this);
 
-        void SpawnProp(PropData prop) =>
-            ShrinkableProp.Spawn(prop, RandomPoint(propRadius), () => StartCoroutine(After(respawnSeconds, () => SpawnProp(prop))));
-
-        static IEnumerator After(float seconds, System.Action action)
+        void Update()
         {
-            yield return new WaitForSeconds(seconds);
-            action();
+            if ((checkLeft -= Time.deltaTime) > 0f) return;
+            checkLeft = Random.Range(0.4f, 0.6f);
+            float distance = Vector3.Distance(GameManager.Instance.player.transform.position, transform.position) - Mathf.Max(radius, propRadius);
+            if (awake && distance > SleepDistance) Sleep();
+            else if (!awake && distance < WakeDistance) awake = true;
+            if (!awake) return;
+            foreach (var spot in spots)
+                if (spot.live == null && Time.time >= spot.readyAt) Spawn(spot);
+        }
+
+        void Sleep()
+        {
+            awake = false;
+            foreach (var spot in spots)
+            {
+                if (spot.live is Creature creature)
+                {
+                    GameManager.Instance.player.ForgetTarget(creature);
+                    creature.Release();
+                }
+                else if (spot.live is ShrinkableProp prop) prop.Release();
+                spot.live = null;
+            }
+        }
+
+        void Spawn(Spot spot)
+        {
+            if (spot.prop != null)
+            {
+                spot.live = ShrinkableProp.Spawn(spot.prop, RandomPoint(propRadius), () => Clear(spot, respawnSeconds * 2f));
+                return;
+            }
+            if (spot.rank == Rank.Guardian)
+            {
+                spot.live = Creature.SpawnWild(guardian, guardianLevel, Rank.Guardian, guardianName, guardianPoint.position, captured =>
+                {
+                    GuardianDefeated = true;
+                    Clear(spot, float.PositiveInfinity);
+                    GameManager.Instance.OnGuardianDefeated(this);
+                });
+                return;
+            }
+            bool alpha = spot.rank == Rank.Alpha;
+            spot.live = Creature.SpawnWild(spot.species, Random.Range(minLevel, maxLevel + 1), spot.rank, alpha ? alphaName : spot.species.displayName,
+                RandomPoint(radius), captured => Clear(spot, alpha ? respawnSeconds * 9f : respawnSeconds));
+        }
+
+        static void Clear(Spot spot, float wait)
+        {
+            if (spot.live is Creature creature) GameManager.Instance.player.ForgetTarget(creature);
+            spot.live = null;
+            spot.readyAt = Time.time + wait;
         }
 
         Vector3 RandomPoint(float range)

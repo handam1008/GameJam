@@ -14,11 +14,11 @@ namespace TinyWorld
 
         public const float BaseRadius = 9f;
         public const float WaterLevel = -0.6f;
-        public const float SwimLimit = -1.7f;
+        public const float ShoreLimit = WaterLevel + 0.15f;
         const float StandSlope = 0.55f;
 
-        public static readonly Vector3 Arena = new Vector3(0f, 26f, 116.8f);
-        public static readonly Vector3 Gate = new Vector3(-8f, 0f, 59.6f);
+        public static readonly Vector3 Arena = new Vector3(65f, 26f, 110.5f);
+        public static readonly Vector3 Gate = new Vector3(52f, 0f, 42.65f);
 
         public static int Columns { get; private set; }
         public static int Rows { get; private set; }
@@ -84,7 +84,7 @@ namespace TinyWorld
         public static bool CanStand(float x, float z)
         {
             float height = Height(x, z);
-            return height > SwimLimit + 0.3f
+            return height > ShoreLimit + 0.1f
                 && Mathf.Abs(Height(x + 1f, z) - height) < StandSlope && Mathf.Abs(Height(x - 1f, z) - height) < StandSlope
                 && Mathf.Abs(Height(x, z + 1f) - height) < StandSlope && Mathf.Abs(Height(x, z - 1f) - height) < StandSlope;
         }

@@ -23,7 +23,12 @@ namespace TinyWorld
             transform.localScale = Vector3.one;
         }
 
-        public void OnPointerEnter(PointerEventData e) => target = 1.06f;
+        public void OnPointerEnter(PointerEventData e)
+        {
+            target = 1.06f;
+            if (button.interactable) Sfx.Play(Sound.Hover, 0.35f);
+        }
+
         public void OnPointerExit(PointerEventData e) => target = 1f;
         public void OnPointerClick(PointerEventData e) { if (button.interactable) Sfx.Play(Sound.Click); }
 

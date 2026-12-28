@@ -20,6 +20,9 @@ namespace TinyWorld
             return new PlacedProp { data = p };
         }
 
+        static CreatureInstance Grown(SpeciesData species, float potential = 1f) =>
+            new CreatureInstance { species = species, potential = potential, growth = CreatureInstance.NewGrowth(Vivarium.BreedLevel) };
+
         static Vivarium With(params CreatureInstance[] creatures)
         {
             var v = new Vivarium();
@@ -48,8 +51,8 @@ namespace TinyWorld
             var v = With(fire, water);
             v.Blessings.Add(Element.Fire);
             v.Props.Add(Prop(Element.Fire));
-            Assert.AreEqual(15.5f, v.AttackOf(fire), 0.001f);
-            Assert.AreEqual(10f, v.AttackOf(water), 0.001f);
+            Assert.AreEqual(15.5f * CreatureInstance.Power(1), v.AttackOf(fire), 0.001f);
+            Assert.AreEqual(10f * CreatureInstance.Power(1), v.AttackOf(water), 0.001f);
         }
 
         [Test]
@@ -102,11 +105,11 @@ namespace TinyWorld
         public void Breeding_FinishesAfterParentsAreStored()
         {
             var s = Species(Element.Wind);
-            var v = With(new CreatureInstance { species = s }, new CreatureInstance { species = s });
+            var v = With(Grown(s), Grown(s));
             v.StartBreeding(s);
             v.Store(0);
             v.Store(1);
-            Assert.IsNotNull(v.TickBreeding(Vivarium.BreedSeconds + 1f));
+            Assert.IsNotNull(v.TickEggs(Vivarium.HatchSeconds + 1f));
         }
 
         [Test]
@@ -135,15 +138,49 @@ namespace TinyWorld
         public void Breeding_ChildIsStrongerThanBestParent()
         {
             var s = Species(Element.Wind);
-            var v = With(new CreatureInstance { species = s, potential = 1f });
+            var v = With(Grown(s));
             Assert.IsFalse(v.StartBreeding(s));
-            v.Add(new CreatureInstance { species = s, potential = 1.2f });
+            v.Add(Grown(s, 1.2f));
             Assert.IsTrue(v.StartBreeding(s));
-            Assert.IsNull(v.TickBreeding(Vivarium.BreedSeconds - 1f));
-            var child = v.TickBreeding(2f);
+            Assert.IsNull(v.TickEggs(Vivarium.HatchSeconds - 1f));
+            var child = v.TickEggs(2f).child;
+            Assert.AreEqual(1, child.Level);
             Assert.AreEqual(1.32f, child.potential, 0.001f);
             Assert.AreEqual(1, child.generation);
             Assert.AreEqual(3, v.Residents.Count());
+        }
+
+        [Test]
+        public void Breeding_NeedsTwoGrownParentsAndOneEggPerSpecies()
+        {
+            var s = Species(Element.Earth);
+            var v = With(Grown(s), new CreatureInstance { species = s });
+            Assert.IsTrue(v.HasPair(s));
+            Assert.IsFalse(v.StartBreeding(s));
+            v.Add(Grown(s));
+            Assert.IsTrue(v.StartBreeding(s));
+            Assert.IsFalse(v.StartBreeding(s));
+        }
+
+        [Test]
+        public void GainExp_GivesAllToTheOneOutAndPartToOthers()
+        {
+            var a = new CreatureInstance { species = Species(Element.Fire) };
+            var b = new CreatureInstance { species = Species(Element.Water) };
+            var v = With(a, b);
+            v.Out = a;
+            CollectionAssert.AreEqual(new[] { a }, v.GainExp(a.growth.Need));
+            Assert.AreEqual(2, a.Level);
+            Assert.AreEqual(1, b.Level);
+            Assert.Greater(b.growth.Exp, 0);
+        }
+
+        [Test]
+        public void Size_GrowsWithLevel()
+        {
+            for (int level = 1; level < CreatureInstance.MaxLevel; level++)
+                Assert.Greater(CreatureInstance.SizeAt(level + 1), CreatureInstance.SizeAt(level));
+            Assert.Less(CreatureInstance.SizeAt(1), 0.4f);
         }
     }
 }

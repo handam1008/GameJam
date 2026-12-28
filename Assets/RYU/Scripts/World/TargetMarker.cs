@@ -23,7 +23,7 @@ namespace TinyWorld
             aim.enabled = enemy != null;
             if (canShrink)
             {
-                block.SetColor("_Color", Palette.Chance(shrinkable.CatchChance).Bright(1.8f));
+                block.SetColor("_Color", Palette.Health(shrinkable.CatchChance).Bright(1.8f));
                 capturable.SetPropertyBlock(block);
                 Place(capturable.transform, shrinkable.transform.position, (shrinkable is Combatant c ? c.Radius : 1f) * 3.4f + Mathf.Sin(Time.time * 7f) * 0.2f);
             }

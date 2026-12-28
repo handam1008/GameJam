@@ -8,7 +8,7 @@ namespace TinyWorld
     {
         public const int Count = 9;
 
-        static readonly string[] Names = { "흙", "모래", "돌", "물", "꿀", "풀씨", "나무", "물방울구슬", "빛가루" };
+        static readonly string[] Names = { "흙", "모래", "돌", "물", "꿀", "풀", "나무", "물방울구슬", "빛가루" };
 
         static readonly string[] Helps =
         {
