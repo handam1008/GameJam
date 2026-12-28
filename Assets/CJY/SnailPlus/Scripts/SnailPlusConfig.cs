@@ -38,7 +38,7 @@ namespace SnailPlus
 
         [Header("아이콘")]
         public Sprite camera;
-        public Sprite pencil, heart, hand, leaf, cake, drop, ball, smile, bubble;
+        public Sprite pencil, heart, hand, leaf, cake, drop, ball, smile, bubble, bubbleTail;
 
         [Header("놀아 주기 공")]
         public Material ballMaterial;

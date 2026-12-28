@@ -20,6 +20,7 @@ namespace SnailPlus
         class Choice { public Button button; public Text note; }
 
         const float GaugeWidth = 230f, GaugeHeight = 12f;
+        const float BubbleHeight = 76f, BubbleTail = 22f, ToastGap = 8f;
         const float PetPixels = 170f, PetHold = 0.35f;
         const float WantSeconds = 9f, PlayRest = 5f;
         const float Full = 95f, Low = 50f;
@@ -33,6 +34,8 @@ namespace SnailPlus
         readonly Action left;
         readonly RectTransform root, bubble;
         readonly CanvasGroup bubbleGroup;
+        readonly RectTransform toast;
+        readonly Vector2 toastHome;
         readonly Text title, bubbleText, loveText;
         readonly Image[] hearts;
         readonly Gauge food, clean, mood;
@@ -85,15 +88,16 @@ namespace SnailPlus
             wash = MakeChoice("씻기기", config.drop, 3, Wash);
             play = MakeChoice("놀아주기", config.ball, 4, Play);
 
-            bubble = PlusUi.Rect("Bubble", root, Vector2.one * 0.5f, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(200f, 74f));
+            bubble = PlusUi.Rect("Bubble", root, Vector2.one * 0.5f, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(200f, BubbleHeight));
             bubbleGroup = bubble.gameObject.AddComponent<CanvasGroup>();
             bubbleGroup.blocksRaycasts = false;
-            var back = PlusUi.Screen("Back", bubble).gameObject.AddComponent<Image>();
-            back.sprite = config.bubble;
+            var back = PlusUi.Picture("Back", bubble, Vector2.zero, Vector2.zero, Vector2.zero, config.bubble, Palette.Cream);
             back.type = Image.Type.Sliced;
-            back.color = Palette.Cream;
-            back.raycastTarget = false;
-            bubbleText = PlusUi.Label("Text", bubble, new Vector2(0.5f, 1f), new Vector2(0f, -8f), new Vector2(200f, 42f), 24, TextAnchor.MiddleCenter);
+            back.pixelsPerUnitMultiplier = 2f;
+            back.rectTransform.anchorMax = Vector2.one;
+            back.rectTransform.offsetMin = new Vector2(0f, BubbleTail);
+            PlusUi.Picture("Tail", bubble, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(28f, BubbleTail + 2f), config.bubbleTail, Palette.Cream);
+            bubbleText = PlusUi.Label("Text", bubble, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(200f, BubbleHeight - BubbleTail), 24, TextAnchor.MiddleCenter);
             bubbleText.color = Palette.Ink;
             foreach (var outline in bubbleText.GetComponents<Shadow>()) UnityEngine.Object.Destroy(outline);
             hand = PlusUi.Picture("Hand", root, Vector2.zero, Vector2.zero, Vector2.one * 58f, config.hand, Palette.Cream);
@@ -103,6 +107,8 @@ namespace SnailPlus
             fade.transform.SetSiblingIndex(root.GetSiblingIndex() + 1);
             fade.raycastTarget = false;
             fade.enabled = false;
+            toast = (RectTransform)GameUI.Instance.toastGroup.transform;
+            toastHome = toast.anchoredPosition;
             Plus.Early += GoHome;
         }
 
@@ -163,6 +169,7 @@ namespace SnailPlus
             foreach (var heart in flying) UnityEngine.Object.Destroy(heart.image.gameObject);
             flying.Clear();
             root.gameObject.SetActive(false);
+            toast.anchoredPosition = toastHome;
             Cursor.visible = true;
             Plus.Book.Touch();
             GoHome();
@@ -513,12 +520,25 @@ namespace SnailPlus
             if (speaking)
             {
                 bubbleText.text = line;
-                bubble.sizeDelta = new Vector2(bubbleText.preferredWidth + 56f, 74f);
+                bubble.sizeDelta = new Vector2(bubbleText.preferredWidth + 56f, BubbleHeight);
             }
             bubbleGroup.alpha = Mathf.MoveTowards(bubbleGroup.alpha, speaking ? 1f : 0f, 6f * dt);
             if (PlusUi.Project(camera.Camera, root, World(Body.localPosition + Vector3.up * (top + Height * 0.08f)), out var above))
+            {
                 bubble.anchoredPosition = above + Vector2.up * (10f + Mathf.Sin(time * 3f) * 4f);
+                LiftToast(above.y + 14f + BubbleHeight + ToastGap);
+            }
             FlyHearts(dt);
+        }
+
+        /// 안내 문구가 말풍선을 가리지 않게 그 위에 띄운다.
+        void LiftToast(float y)
+        {
+            float height = toast.rect.height;
+            y = Mathf.Min(y, root.rect.yMax - height) + height * toast.pivot.y;
+            var at = toast.position;
+            at.y = root.TransformPoint(new Vector3(0f, y)).y;
+            toast.position = at;
         }
 
         static void Fill(Gauge gauge, float value, float dt)
