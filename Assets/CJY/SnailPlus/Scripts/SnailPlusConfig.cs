@@ -1,0 +1,55 @@
+using System;
+using TinyWorld;
+using UnityEngine;
+
+namespace SnailPlus
+{
+    public enum Rarity { Normal, Rare, Epic, Legendary }
+
+    [CreateAssetMenu(menuName = "TinyWorld/달팽이 플러스 설정")]
+    public class SnailPlusConfig : ScriptableObject
+    {
+        [Serializable]
+        public class RarityRule
+        {
+            public string name;
+            public Color color = Color.white;
+            [Tooltip("야생에서 나오는 최소 레벨. 알에서 태어날 때의 레벨이기도 하다")] public int minLevel = 1;
+            [Tooltip("야생에서 나오는 최대 레벨")] public int maxLevel = 10;
+        }
+
+        [Serializable]
+        public class SpeciesRule
+        {
+            [Tooltip("생물 데이터 파일 이름")] public string species;
+            public Rarity rarity;
+            [Tooltip("비워 두면 원래 이름")] public string displayName;
+            [Tooltip("None이면 원래 속성")] public Element element;
+            [Tooltip("비워 두면 원래 설명")] [TextArea] public string story;
+        }
+
+        [Header("등급 (노멀, 레어, 에픽, 레전더리 순서)")]
+        public RarityRule[] rarities;
+        [Tooltip("여기 없는 생물은 노멀")] public SpeciesRule[] species;
+
+        [Header("개체마다 다른 크기 (배율)")]
+        public float minSize = 0.8f;
+        public float maxSize = 1.25f;
+
+        [Header("아이콘")]
+        public Sprite camera;
+        public Sprite pencil, heart, hand, leaf, cake, drop, ball, smile, bubble;
+
+        [Header("놀아 주기 공")]
+        public Material ballMaterial;
+
+        public SpeciesRule EntryOf(SpeciesData data) => Array.Find(species, s => s.species == data.name);
+        public Rarity RarityOf(SpeciesData data) => EntryOf(data)?.rarity ?? Rarity.Normal;
+
+        public RarityRule RuleOf(SpeciesData data) => rarities[(int)RarityOf(data)];
+        public Color ColorOf(SpeciesData data) => RuleOf(data).color;
+
+        public float RollSize(System.Random random) =>
+            Mathf.Lerp(minSize, maxSize, (float)(random.NextDouble() + random.NextDouble()) * 0.5f);
+    }
+}
