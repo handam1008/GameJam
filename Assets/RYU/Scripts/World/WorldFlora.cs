@@ -13,29 +13,32 @@ namespace TinyWorld
         {
             public string name;
             public Mesh mesh;
-            [Tooltip("멀리서 쓰는 가벼운 모양. 비우면 멀리서 안 보인다")] public Mesh farMesh;
+            [Tooltip("멀리서 쓰는 가벼운 모양")] public Mesh farMesh;
             public Material[] materials;
             [Tooltip("땅에 닿는 반지름 (크기 1일 때)")] public float foot;
             [Tooltip("부딪히는 기둥 반지름. 0이면 지나간다")] public float trunk;
             [Tooltip("모양 그대로 부딪힌다")] public bool rock;
+            [Tooltip("물 위에 뜬다")] public bool floats;
             [Tooltip("이 거리까지 자세한 모양으로 보인다")] public float range;
+            [Tooltip("이 거리부터 안 보인다")] public float reach;
         }
 
         class Drawing
         {
-            public readonly List<Matrix4x4> near = new List<Matrix4x4>(), far = new List<Matrix4x4>();
+            public readonly List<Matrix4x4> near = new List<Matrix4x4>(), middle = new List<Matrix4x4>(), far = new List<Matrix4x4>();
         }
 
         class Patch
         {
             public Bounds bounds;
-            public List<Matrix4x4>[] plants;
+            public readonly List<(int kind, List<Matrix4x4> places)> plants = new List<(int, List<Matrix4x4>)>();
         }
 
         public Kind[] kinds;
 
         const float PatchSize = 30f;
         const float ShadowReach = 40f;
+        const float ShadowEnd = 100f;
         const int Batch = 450;
 
         readonly List<Patch> patches = new List<Patch>();
@@ -48,7 +51,8 @@ namespace TinyWorld
             drawings = kinds.Select(k => new Drawing()).ToArray();
             foreach (var group in WorldLayout.Plants.GroupBy(p => (Mathf.FloorToInt(p.position.x / PatchSize), Mathf.FloorToInt(p.position.y / PatchSize))))
             {
-                var patch = new Patch { plants = new List<Matrix4x4>[kinds.Length] };
+                var patch = new Patch();
+                var places = new List<Matrix4x4>[kinds.Length];
                 var solids = new GameObject("Flora") { hideFlags = HideFlags.DontSave };
                 solids.transform.SetParent(transform, false);
                 bool first = true;
@@ -57,7 +61,8 @@ namespace TinyWorld
                     int index = order[plant.kind];
                     var kind = kinds[index];
                     var matrix = Stand(plant, kind);
-                    (patch.plants[index] ?? (patch.plants[index] = new List<Matrix4x4>())).Add(matrix);
+                    if (places[index] == null) patch.plants.Add((index, places[index] = new List<Matrix4x4>()));
+                    places[index].Add(matrix);
                     var bounds = new Bounds(matrix.MultiplyPoint3x4(kind.mesh.bounds.center), Vector3.one * kind.mesh.bounds.size.magnitude * plant.size);
                     if (first) patch.bounds = bounds; else patch.bounds.Encapsulate(bounds);
                     first = false;
@@ -84,7 +89,12 @@ namespace TinyWorld
             float x = WorldLayout.Height(at.x + reach, at.z) - WorldLayout.Height(at.x - reach, at.z);
             float z = WorldLayout.Height(at.x, at.z + reach) - WorldLayout.Height(at.x, at.z - reach);
             var turn = Quaternion.Euler(0f, plant.turn, 0f);
-            if (kind.rock || kind.trunk == 0f) turn = Quaternion.FromToRotation(Vector3.up, new Vector3(-x, 2f * reach, -z)) * turn;
+            if (kind.floats) return Matrix4x4.TRS(new Vector3(at.x, WorldLayout.WaterLevel + 0.02f, at.z), turn, Vector3.one * plant.size);
+            if (kind.rock || kind.trunk == 0f)
+            {
+                turn = Quaternion.FromToRotation(Vector3.up, new Vector3(-x, 2f * reach, -z)) * turn;
+                at.y -= reach * 0.18f;
+            }
             else at.y = WorldLayout.Lowest(plant.position, reach);
             return Matrix4x4.TRS(at, turn, Vector3.one * plant.size);
         }
@@ -93,14 +103,14 @@ namespace TinyWorld
         {
             if (kind.rock)
             {
-                if (size < 0.4f) return;
+                if (kind.mesh.bounds.size.y * size < 0.5f) return;
                 var rock = new GameObject("Rock") { hideFlags = HideFlags.DontSave };
                 rock.transform.SetParent(owner.transform, false);
                 rock.transform.SetPositionAndRotation(matrix.GetPosition(), matrix.rotation);
                 rock.transform.localScale = Vector3.one * size;
                 var shape = rock.AddComponent<MeshCollider>();
                 shape.convex = true;
-                shape.sharedMesh = kind.mesh;
+                shape.sharedMesh = kind.farMesh;
                 return;
             }
             if (kind.trunk == 0f) return;
@@ -119,16 +129,16 @@ namespace TinyWorld
             {
                 float distance = Mathf.Sqrt(patch.bounds.SqrDistance(eye));
                 if (distance > camera.farClipPlane || distance > ShadowReach && !GeometryUtility.TestPlanesAABB(planes, patch.bounds)) continue;
-                for (int i = 0; i < kinds.Length; i++)
+                foreach (var (kind, places) in patch.plants)
                 {
-                    if (patch.plants[i] == null) continue;
-                    if (distance < kinds[i].range) drawings[i].near.AddRange(patch.plants[i]);
-                    else if (kinds[i].farMesh != null) drawings[i].far.AddRange(patch.plants[i]);
+                    if (distance < kinds[kind].range) drawings[kind].near.AddRange(places);
+                    else if (distance < kinds[kind].reach) (distance < ShadowEnd ? drawings[kind].middle : drawings[kind].far).AddRange(places);
                 }
             }
             for (int i = 0; i < kinds.Length; i++)
             {
                 Render(camera, kinds[i].mesh, kinds[i].materials, drawings[i].near, ShadowCastingMode.On);
+                Render(camera, kinds[i].farMesh, kinds[i].materials, drawings[i].middle, ShadowCastingMode.On);
                 Render(camera, kinds[i].farMesh, kinds[i].materials, drawings[i].far, ShadowCastingMode.Off);
             }
         }
@@ -143,7 +153,7 @@ namespace TinyWorld
                         camera = camera,
                         shadowCastingMode = shadows,
                         receiveShadows = true,
-                        worldBounds = new Bounds(camera.transform.position, Vector3.one * 2000f)
+                        worldBounds = new Bounds(camera.transform.position, Vector3.one * 4000f)
                     };
                     Graphics.RenderMeshInstanced(how, mesh, part, places, Mathf.Min(Batch, places.Count - start), start);
                 }

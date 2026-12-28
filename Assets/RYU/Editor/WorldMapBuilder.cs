@@ -16,22 +16,27 @@ namespace TinyWorld
         const float PlanScale = 1.1f;
         const float ZoneScale = 1.5f;
 
-        static Material Wood => Textured("Wood", M.Wood, 6f, 0.55f);
-        static Material WoodDark => Textured("WoodDark", M.WoodDark, 6f, 0.55f);
-        static Material Stone => Textured("Stone", M.Stone, 4f, 0.3f);
-        static Material MossStone => Textured("MossStone", M.MossStone, 4f, 0.3f);
-        static Material DarkStone => Textured("DarkStone", M.DarkStone, 4f, 0.3f);
+        static Material Wood => Textured("Wood", M.Wood, 6f, 0.4f);
+        static Material WoodDark => Textured("WoodDark", M.WoodDark, 6f, 0.4f);
+        static Material Stone => Textured("Stone", M.Stone, 7f, 0.3f, 0.6f);
+        static Material MossStone => Textured("MossStone", M.MossStone, 7f, 0.3f, 0.6f);
+        static Material OldShell => Textured("BuriedShell", Toon("BuriedShell", Palette.Cream, Palette.Horizon, 0.5f), 2f, 0.3f, 0.35f);
+        static Material DarkStone => Textured("DarkStone", M.DarkStone, 5f, 0.25f, 0.6f);
 
-        static Material Textured(string name, Material like, float layer, float scale) => Material("Map" + name, "Toon", m =>
+        static Material Textured(string name, Material like, float layer, float scale, float age = 0f) => Material("Map" + name, "Toon", m =>
         {
             m.CopyPropertiesFromMaterial(like);
+            Color paint = m.GetColor("_BaseColor"), moss = m.GetColor("_TopColor");
+            m.SetColor("_BaseColor", Color.Lerp(paint, new Color(1f, 0.97f, 0.9f) * paint.grayscale, age));
+            m.SetColor("_TopColor", Color.Lerp(moss, new Color(0.38f, 0.52f, 0.22f, moss.a), age));
             m.EnableKeyword("_TRIPLANAR");
-            m.SetTexture("_DetailMap", Detail);
+            m.SetTexture("_DetailMap", Picture("GroundColor"));
+            m.SetTexture("_DetailNormal", Picture("GroundNormal"));
             m.SetFloat("_DetailLayer", layer);
             m.SetFloat("_DetailScale", scale);
         });
 
-        static Texture Detail => AssetDatabase.LoadAssetAtPath<Texture>($"{Root}/Nature/Textures/GroundDetail.png");
+        static Texture Picture(string name) => AssetDatabase.LoadAssetAtPath<Texture>($"{Root}/Nature/Textures/{name}.png");
 
         public static void Build(Transform parent, GameDatabase data)
         {
@@ -44,10 +49,12 @@ namespace TinyWorld
             {
                 m.SetTexture("_GroundMap", Map("WorldGround", true));
                 m.SetTexture("_SplatMap", Map("WorldSplat", false));
-                m.SetTexture("_DetailMap", Detail);
+                m.SetTexture("_BiomeMap", Map("WorldBiome", false));
+                m.SetTexture("_DetailMap", Picture("GroundColor"));
+                m.SetTexture("_DetailNormal", Picture("GroundNormal"));
                 m.SetVector("_MapRect", rect);
                 m.SetColor("_ShadowTint", Color.Lerp(Palette.Shadow, Color.white, 0.12f));
-                m.SetColor("_RockColor", Palette.Stone);
+                m.SetColor("_RockColor", new Color(0.56f, 0.53f, 0.5f));
                 m.SetColor("_LavaColor", Palette.Gold.Bright(1.1f));
                 m.SetVector("_Shell", new Vector4(WorldLayout.Arena.x, WorldLayout.Arena.z, 60f));
                 m.SetFloat("_WaterLevel", WorldLayout.WaterLevel);
@@ -56,15 +63,19 @@ namespace TinyWorld
 
             Fit("WorldGround", rect);
             Fit("Sea", rect);
+            Fit("GrassBlade", rect);
+            BuildVista();
 
-            var sea = Decal(field, V(0, WorldLayout.WaterLevel, 0), 3200f, Material("Sea", "Sea", m =>
+            var sea = Decal(field, V(0, WorldLayout.WaterLevel, 0), 4400f, Material("Sea", "Sea", m =>
             {
                 m.SetTexture("_DepthMap", Map("WorldDepth", false));
+                m.SetTexture("_WaveMap", Picture("SeaWaves"));
+                m.SetTexture("_FoamMap", Picture("SeaFoam"));
                 m.SetVector("_MapRect", rect);
-                m.SetColor("_ShallowColor", Color.Lerp(Palette.Wind, Palette.SkyMid, 0.55f));
-                m.SetColor("_DeepColor", Color.Lerp(Palette.Water, Palette.SkyTop, 0.45f));
-                m.SetColor("_SwampColor", Color.Lerp(Palette.GrassDark, Palette.Shadow, 0.35f));
-                m.SetColor("_FoamColor", Palette.Cream);
+                m.SetColor("_ShallowColor", new Color(0.1f, 0.42f, 0.42f));
+                m.SetColor("_DeepColor", new Color(0.015f, 0.14f, 0.24f));
+                m.SetColor("_SwampColor", new Color(0.09f, 0.13f, 0.08f));
+                m.SetColor("_FoamColor", new Color(0.93f, 0.96f, 0.97f));
             }));
             sea.name = "Sea";
 
@@ -74,7 +85,14 @@ namespace TinyWorld
             flora.gameObject.SetActive(true);
 
             var grass = Group("Grass", field).gameObject.AddComponent<GrassField>();
-            grass.material = Toon("GrassBlade", Color.white, null, 0f, 0f, 1f, false);
+            grass.material = Material("GrassBlade", "Grass", m =>
+            {
+                m.SetTexture("_GroundMap", Map("WorldGround", true));
+                m.SetTexture("_SplatMap", Map("WorldSplat", false));
+                m.SetTexture("_BiomeMap", Map("WorldBiome", false));
+                m.SetVector("_MapRect", rect);
+            });
+            Restart(grass);
 
             Group("Berries", field).gameObject.AddComponent<BerryField>();
             BuildBridges();
@@ -93,9 +111,49 @@ namespace TinyWorld
             {
                 material.SetVector("_Shell", new Vector4(WorldLayout.Arena.x, WorldLayout.Arena.z, 60f));
                 material.SetTexture("_SplatMap", Map("WorldSplat", false));
-                material.SetTexture("_DetailMap", Detail);
+                material.SetTexture("_BiomeMap", Map("WorldBiome", false));
             }
             EditorUtility.SetDirty(material);
+        }
+
+        static void BuildVista()
+        {
+            const int turns = 420, rings = 26;
+            var mesh = Mesh("Vista", () =>
+            {
+                var points = new Vector3[(turns + 1) * (rings + 1)];
+                var uvs = new Vector2[points.Length];
+                var colors = new Color[points.Length];
+                var triangles = new int[turns * rings * 6];
+                for (int j = 0, v = 0, t = 0; j <= rings; j++)
+                    for (int i = 0; i <= turns; i++, v++)
+                    {
+                        float a = i % turns * Mathf.PI * 2f / turns, k = j / (float)rings, reach = Mathf.Lerp(1050f, 1850f, k);
+                        var at = new Vector2(Mathf.Cos(a) * reach * 1.08f, Mathf.Sin(a) * reach);
+                        float ridge = 0f, weight = 1f, size = 1f / 420f;
+                        for (int o = 0; o < 5; o++, weight *= 0.48f, size *= 2.1f)
+                            ridge += weight * Mathf.Pow(Mathf.Clamp01(1f - Mathf.Abs(Mathf.PerlinNoise(at.x * size + 91f + o * 13f, at.y * size + 57f) * 2f - 1f)), 2.2f);
+                        float gap = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3f, 0.62f, Mathf.PerlinNoise(Mathf.Cos(a) * 2.1f + 5f, Mathf.Sin(a) * 2.1f + 9f)));
+                        float height = -40f + 290f * ridge * gap * Mathf.Sin(Mathf.PI * Mathf.Pow(k, 0.8f));
+                        points[v] = new Vector3(at.x, height, at.y);
+                        uvs[v] = new Vector2(i / 14f, (height + reach) / 170f);
+                        colors[v] = new Color(1f, 1f, 1f, Mathf.InverseLerp(110f, 190f, height));
+                        if (i == turns || j == rings) continue;
+                        foreach (int c in new[] { v, v + 1, v + turns + 1, v + 1, v + turns + 2, v + turns + 1 }) triangles[t++] = c;
+                    }
+                var vista = new Mesh { vertices = points, uv = uvs, colors = colors, triangles = triangles };
+                vista.RecalculateNormals();
+                return vista;
+            });
+            var hills = Part(mesh, field, Vector3.zero, Vector3.one, Material("Vista", "Rock", m =>
+            {
+                m.SetTexture("_BaseMap", Picture("Scan_mountainside"));
+                m.SetTexture("_BumpMap", Picture("Scan_mountainside_Normal"));
+                m.SetColor("_BaseColor", new Color(0.42f, 0.47f, 0.46f));
+                m.SetColor("_CapColor", new Color(0.93f, 0.96f, 1f, 1f));
+                m.SetFloat("_CapEdge", 0.42f);
+            }));
+            hills.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
         }
 
         static void Restart(Behaviour behaviour)
@@ -360,13 +418,12 @@ namespace TinyWorld
 
         static void Circle(Transform t, string region, string name)
         {
-            var rock = RockOf(region);
             for (int i = 0; i < 8; i++)
             {
                 if (i == 0) continue;
                 float yaw = i * 45f, h = i % 3 == 0 ? 2.2f : Next(3.4f, 5f);
                 var at = Seat(t, Quaternion.Euler(0, yaw, 0) * V(0, 0, 7f), 0.6f);
-                Part("Boulder", t, at + V(0, h * 0.32f, 0), V(1.9f, h, 1.3f), rock, V(Next(-5, 5), yaw, Next(-6, 6)));
+                FloraBuilder.Boulder(i % 2 == 0 ? "Boulder_2" : "Boulder_3", LookOf(region), t, at + V(0, h * 0.32f, 0), V(2.1f, h, 1.6f), V(Next(-5, 5), yaw, Next(-6, 6)));
                 Solid(t, at + V(0, 1.5f, 0), 0.7f, 4f);
             }
             foreach (int s in new[] { -1, 1 }) Place(M.CrystalCluster(WorldLayout.ElementOf(region)), t, Seat(t, V(8.4f * s, 0, 3f), 0.6f), Next(1f, 1.6f));
@@ -377,7 +434,7 @@ namespace TinyWorld
 
         static void Garden(Transform t, string region)
         {
-            for (int i = 0; i < 12; i++) if (i % 4 != 0) Part("Rock", t, Seat(t, Quaternion.Euler(0, i * 30, 0) * V(0, 0.1f, 3f)), V(0.9f, 0.6f, 0.7f), MossStone, V(0, i * 53, 0));
+            for (int i = 0; i < 12; i++) if (i % 4 != 0) FloraBuilder.Boulder("Moss_" + (i % 3 + 1), LookOf(region), t, Seat(t, Quaternion.Euler(0, i * 30, 0) * V(0, 0.1f, 3f)), V(1.1f, 0.7f, 0.9f), V(0, i * 53, 0));
             foreach (int s in new[] { -1, 1 })
             {
                 var bench = Group("Bench", t, Seat(t, V(4.6f * s, 0, 0), 0.8f), V(0, 90, 0));
@@ -398,12 +455,11 @@ namespace TinyWorld
 
         static void Shells(Transform t)
         {
-            var paint = Textured("BuriedShell", Toon("BuriedShell", Color.Lerp(Palette.Cream, Palette.Danger, 0.18f), Palette.Horizon, 0.5f), 6f, 0.22f);
             for (int i = 0; i < 5; i++)
             {
                 float size = i == 0 ? 5.6f : Next(2f, 3.6f);
                 var at = i == 0 ? Vector3.zero : Seat(t, Quaternion.Euler(0, i * 90 + 25, 0) * V(0, 0, Next(5f, 7.5f)));
-                var shell = Part(i % 2 == 0 ? "ShellLong" : "ShellCone", t, at + V(0, -size * 0.2f, 0), V(size, size * 1.3f, size), paint, V(Next(18, 40), i * 80, Next(-14, 14)));
+                var shell = Part(i % 2 == 0 ? "ShellLong" : "ShellCone", t, at + V(0, -size * 0.2f, 0), V(size, size * 1.3f, size), OldShell, V(Next(18, 40), i * 80, Next(-14, 14)));
                 shell.gameObject.AddComponent<MeshCollider>();
             }
             var zone = t.gameObject.AddComponent<WildZone>();
@@ -430,7 +486,7 @@ namespace TinyWorld
         static void Lone(Transform t, string region, string name)
         {
             var species = database.species.First(s => name.EndsWith(s.displayName) || s.displayName.EndsWith("왕달팽이") && name.EndsWith("왕달팽이") || name == "문지기 달팽이" && s.name == "Snail_Apple");
-            for (int i = 0; i < 6; i++) Part("Rock", t, Seat(t, Quaternion.Euler(0, i * 60 + 12, 0) * V(0, 0.2f, 4.6f)), V(Next(1f, 1.7f), Next(0.9f, 1.6f), Next(1f, 1.5f)), RockOf(region), V(0, i * 77, 0));
+            for (int i = 0; i < 6; i++) FloraBuilder.Boulder("Boulder_" + (i % 3 + 1), LookOf(region), t, Seat(t, Quaternion.Euler(0, i * 60 + 12, 0) * V(0, 0.2f, 4.6f)), V(Next(1.3f, 2.1f), Next(1f, 1.8f), Next(1.3f, 1.9f)), V(0, i * 77, 0));
             Guard(t, region, name, species, 2);
         }
 
@@ -466,7 +522,7 @@ namespace TinyWorld
 
         static void Stump(Transform t)
         {
-            var bark = Textured("StumpBark", Toon("StumpBark", Palette.Wood, Palette.Path, 0.85f, 0f, 0f, true, new Vector2(0.44f, 0.46f)), 1f, 0.35f);
+            var bark = Textured("StumpBark", Toon("StumpBark", Palette.Wood, Palette.Path, 0.85f, 0f, 0f, true, new Vector2(0.44f, 0.46f)), 6f, 0.35f);
             const int sides = 14;
             for (int i = 0; i < sides; i++)
             {
@@ -510,7 +566,7 @@ namespace TinyWorld
 
         static void Shell(Transform t)
         {
-            var shell = Part("ShellLong", t, V(0, -2.4f, 0), V(11f, 15f, 11f), Toon("BuriedShell", Palette.Cream, Palette.Horizon, 0.5f), V(24, 40, 12));
+            var shell = Part("ShellLong", t, V(0, -2.4f, 0), V(11f, 15f, 11f), OldShell, V(24, 40, 12));
             shell.gameObject.AddComponent<MeshCollider>();
         }
 
@@ -579,15 +635,15 @@ namespace TinyWorld
             Mark(t, LandmarkKind.Chest, at + V(0, 0.5f, 0), 3f, closed, open);
         }
 
-        static Material RockOf(string region) => region == "fire" ? DarkStone : region == "desert" ? Textured("SandRock", Toon("SandRock", Palette.Earth, Palette.Path, 0.8f), 4f, 0.3f) : MossStone;
+        static string LookOf(string region) => region == "fire" ? "Dark" : region == "desert" || region == "coral" ? "Desert" : region == "mount" ? "Snow" : "Moss";
 
         static void Cave(Transform t, string region)
         {
             FaceHome(t);
-            var rock = RockOf(region);
-            Part("Boulder", t, V(0, 1.4f, -1.2f), V(7f, 6f, 5f), rock);
-            Part("Boulder", t, V(-3f, 0.8f, 0.4f), V(3.4f, 4f, 3.4f), rock, V(0, 70, 0));
-            Part("Boulder", t, V(3f, 0.8f, 0.4f), V(3.4f, 4.4f, 3.4f), rock, V(0, 200, 0));
+            string look = LookOf(region);
+            FloraBuilder.Boulder("Boulder_1", look, t, V(0, 1.4f, -1.4f), V(8.4f, 7f, 6f));
+            FloraBuilder.Boulder("Boulder_2", look, t, V(-3.2f, 0.9f, 0.5f), V(4f, 4.6f, 4f), V(0, 70, 0));
+            FloraBuilder.Boulder("Boulder_3", look, t, V(3.2f, 0.9f, 0.5f), V(4f, 5f, 4f), V(0, 200, 0));
             Part("Ball", t, V(0, 1.1f, 0.9f), V(2.8f, 3.4f, 1.4f), M.Black);
             Solid(t, V(0, 1.5f, -0.8f), 3.4f, 7f);
             Treasure(t, V(0, 0, 3.7f));
@@ -652,7 +708,7 @@ namespace TinyWorld
         {
             var arena = Group("Arena");
             var center = WorldLayout.Arena;
-            var brick = Textured("ArenaWall", Toon("ArenaWall", Color.Lerp(Palette.Stone, Palette.StoneDark, 0.6f), Palette.Leaf, 0.95f, 0f, 0f, true, new Vector2(0.4f, 0.43f)), 5f, 0.3f);
+            var brick = Textured("ArenaWall", Toon("ArenaWall", Color.Lerp(Palette.Stone, Palette.StoneDark, 0.6f), Palette.Leaf, 0.95f, 0f, 0f, true, new Vector2(0.4f, 0.43f)), 7f, 0.3f);
             var scenery = Group("Scenery", arena);
             scenery.gameObject.AddComponent<Merged>();
             const int blocks = 34;

@@ -47,9 +47,11 @@ namespace TinyWorld
         {
             foreach (var plant in WorldLayout.Plants)
             {
-                Assert.Greater(WorldLayout.Height(plant.position.x, plant.position.y), WorldLayout.WaterLevel, plant.position.ToString());
+                string kind = WorldLayout.PlantKinds[plant.kind];
+                if (!kind.StartsWith("Lily") && !kind.StartsWith("Coral") && !kind.StartsWith("Boulder") && !kind.StartsWith("Crag"))
+                    Assert.Greater(WorldLayout.Height(plant.position.x, plant.position.y), WorldLayout.WaterLevel, plant.position.ToString());
                 Assert.AreNotEqual(Surface.Lava, WorldLayout.SurfaceAt(plant.position.x, plant.position.y), plant.position.ToString());
-                if (WorldLayout.PlantKinds[plant.kind].StartsWith("CommonTree"))
+                if (kind.StartsWith("Oak") || kind.StartsWith("Giant") || kind.StartsWith("Pine"))
                     Assert.AreNotEqual(Surface.Road, WorldLayout.SurfaceAt(plant.position.x, plant.position.y), plant.position.ToString());
             }
         }

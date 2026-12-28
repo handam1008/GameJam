@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: GrassBlade
-  m_Shader: {fileID: 4800000, guid: bbf2c833f1045a6498993f35299080fc, type: 3}
+  m_Shader: {fileID: 4800000, guid: e946ee3715003a14da5d0c785eccecbc, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -18,24 +18,28 @@ Material:
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
   stringTagMap: {}
-  disabledShaderPasses:
-  - SRPDEFAULTUNLIT
+  disabledShaderPasses: []
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - _BiomeMap:
+        m_Texture: {fileID: 2800000, guid: 8c464f8635817454c8c1e898dfa8249c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GroundMap:
+        m_Texture: {fileID: 2800000, guid: 25177d96654487f4c95d98bd66236af7, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SplatMap:
+        m_Texture: {fileID: 2800000, guid: 379917c4ac62a12469a35d812f037409, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Flash: 0
-    - _OutlineWidth: 2.2
-    - _Rim: 0
-    - _Sway: 1
+    - _Height: 0.62
     m_Colors:
-    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
-    - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
-    - _OutlineColor: {r: 0.16862746, g: 0.13725491, b: 0.3137255, a: 1}
-    - _ShadowTint: {r: 0.48235294, g: 0.4447059, b: 0.67058825, a: 1}
-    - _TopColor: {r: 1, g: 1, b: 1, a: 0}
-    - _TopRange: {r: 0, g: 1, b: 0, a: 0}
+    - _MapRect: {r: -660, g: -473, b: 1320, a: 990}
+    - _ShadowTint: {r: 0.34999996, g: 0.29999998, b: 0.6, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
