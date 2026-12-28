@@ -216,7 +216,7 @@ namespace TinyWorld
             camera.tag = "MainCamera";
             camera.clearFlags = CameraClearFlags.Skybox;
             camera.nearClipPlane = 0.1f;
-            camera.farClipPlane = 600f;
+            camera.farClipPlane = 900f;
             camera.fieldOfView = 62f;
             camera.gameObject.AddComponent<AudioListener>();
             var data = camera.GetUniversalAdditionalCameraData();

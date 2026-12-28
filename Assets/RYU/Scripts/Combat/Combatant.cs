@@ -19,18 +19,24 @@ namespace TinyWorld
         public bool IsDown => Hp <= 0f;
         public float HpRatio => MaxHp > 0f ? Hp / MaxHp : 0f;
         public virtual bool Targetable => !IsDown;
+        public float LastHit { get; protected set; } = float.NegativeInfinity;
+        public bool InFight => Time.time - LastHit < RecoverSeconds;
         public float Radius => Body.radius * transform.localScale.x;
         public Vector3 Center => transform.position + Vector3.up * (Body.height * 0.5f * transform.localScale.y);
 
         CharacterController body;
         protected CharacterController Body => body != null ? body : body = GetComponent<CharacterController>();
         protected const float Gravity = 25f;
+        const float SwimDepth = 0.7f;
         const float RecoverSeconds = 10f;
         protected float sinceHit;
         protected float fallSpeed;
         protected float gravity = Gravity;
         Vector3 push;
         protected HitFlash flash;
+
+        public bool Swimming { get; private set; }
+        float FloatHeight => WorldLayout.WaterLevel - Body.height * transform.localScale.y * SwimDepth;
 
         protected virtual void OnEnable() => All.Add(this);
         protected virtual void OnDisable() => All.Remove(this);
@@ -39,6 +45,7 @@ namespace TinyWorld
         {
             if (!Targetable) return;
             sinceHit = 0f;
+            LastHit = Time.time;
             float multiplier = ElementChart.Multiplier(element, Element);
             float damage = amount * multiplier;
             Hp = Mathf.Max(0f, Hp - damage);
@@ -83,7 +90,11 @@ namespace TinyWorld
 
         protected void Move(Vector3 velocity)
         {
-            fallSpeed = Body.isGrounded && fallSpeed <= 0f ? -2f : fallSpeed - gravity * Time.deltaTime;
+            var at = transform.position;
+            float lift = FloatHeight - at.y;
+            Swimming = lift > -0.15f && fallSpeed < 4f && WorldLayout.Height(at.x, at.z) < FloatHeight;
+            if (Swimming) fallSpeed = Mathf.Lerp(fallSpeed, Mathf.Clamp(lift * 6f, -3f, 3f), 8f * Time.deltaTime);
+            else fallSpeed = Body.isGrounded && fallSpeed <= 0f ? -2f : fallSpeed - gravity * Time.deltaTime;
             velocity += push;
             push = Vector3.Lerp(push, Vector3.zero, 9f * Time.deltaTime);
             velocity.y = fallSpeed;

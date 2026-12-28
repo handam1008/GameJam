@@ -84,7 +84,7 @@ namespace TinyWorld
                 return;
             }
 
-            if (Physics.Raycast(from, step, out var hit, step.magnitude, ~0, QueryTriggerInteraction.Ignore) && hit.collider.GetComponent<Combatant>() == null)
+            if (Physics.Raycast(from, step, out var hit, step.magnitude, WorldLayout.Solid, QueryTriggerInteraction.Ignore) && hit.collider.GetComponent<Combatant>() == null)
             {
                 Hit(null);
                 return;

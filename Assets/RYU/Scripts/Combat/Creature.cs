@@ -90,6 +90,7 @@ namespace TinyWorld
             c.onRemoved = null;
             c.alerted = c.Covered = c.Ridden = false;
             c.SkillLeft = c.attackLeft = c.punch = c.wanderWait = c.sinceHit = 0f;
+            c.LastHit = float.NegativeInfinity;
             return c;
         }
 
@@ -103,6 +104,7 @@ namespace TinyWorld
         {
             var c = Create(species, position, rank, level);
             c.mode = Mode.Wild;
+            c.Body.excludeLayers = 0;
             c.Team = Team.Wild;
             c.Label = $"{title}  Lv.{level}";
             c.MaxHp = c.Hp = species.maxHp * CreatureInstance.Power(level) * (rank == Rank.Guardian ? 3.2f : rank == Rank.Alpha ? 2f : 1f);
@@ -116,6 +118,7 @@ namespace TinyWorld
         {
             var c = Create(instance.species, position, Rank.Normal, instance.Level);
             c.mode = Mode.Ally;
+            c.Body.excludeLayers = 1 << WorldLayout.ShoreLayer;
             c.Team = Team.Player;
             c.Instance = instance;
             Tint.Apply(c.model, instance);

@@ -15,7 +15,7 @@ namespace TinyWorld
         const float ShowDistance = 60f;
         const float PickDistance = 1.5f;
 
-        public int count = 110;
+        public int count = 240;
         public float gap = 16f;
         public float regrowSeconds = 90f;
         [Tooltip("하나를 먹으면 차는 체력 비율")] public float heal = 0.2f;
@@ -29,7 +29,7 @@ namespace TinyWorld
         {
             prefab = GameManager.Instance.database.berry;
             var random = new System.Random(4);
-            for (int i = 0; i < 20000 && berries.Count < count; i++)
+            for (int i = 0; i < 60000 && berries.Count < count; i++)
             {
                 float x = WorldLayout.Origin.x + (float)random.NextDouble() * WorldLayout.Size.x;
                 float z = WorldLayout.Origin.y + (float)random.NextDouble() * WorldLayout.Size.y;

@@ -6,8 +6,10 @@ from scipy.spatial import cKDTree
 from layout import *
 
 OUT = os.environ.get('OUT') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../Assets/RYU')
-S = float(os.environ.get('PIXELS', '2.5'))
-CELL = 1.5 / SCALE
+S = float(os.environ.get('PIXELS', '3.2'))
+CELL = 2 / SCALE
+ROAD = 1.4
+HABITAT = 1.5
 W, H = SIZE
 w, h = int(W * S), int(H * S)
 rng = np.random.default_rng(5)
@@ -94,7 +96,8 @@ soft = {k: blur(R[k], 14) for k in ids}
 
 roads = [spline(p) for p in ROADS]
 spiral = dist(roads[:1])
-dr = np.minimum(dist(roads[1:]), spiral - 3)
+spiral *= ROAD
+dr = np.minimum(dist(roads[1:]) * ROAD, spiral - 3)
 dv = np.full((h, w), 999, np.float32)
 inlet_lines = []
 for p, width in INLETS:
@@ -113,7 +116,7 @@ turn = (np.arctan2(Y - my, X - mx) - math.pi / 2) % (2 * math.pi) / (2 * math.pi
 for x, y, _, *_ in POIS:
     dv = np.maximum(dv, 14 - np.hypot(X - x, Y - y))
 for x, y, radius in WILD:
-    dv = np.maximum(dv, radius * .8 / SCALE - np.hypot(X - x, Y - y))
+    dv = np.maximum(dv, radius * HABITAT * .8 / SCALE - np.hypot(X - x, Y - y))
 inlet = land & (dv < 0) & (rr > RIM_START)
 land &= ~inlet
 dl, dsea = nd.distance_transform_edt(land) / S, nd.distance_transform_edt(~land) / S
@@ -135,13 +138,14 @@ for x, y, rx, ry, rise in HILLS:
     r = ((X - x)/rx)**2 + ((Y - y)/ry)**2
     g += rise * np.maximum(1 - r, 0)**2
 g += 3.5 * np.exp(-((dg - 25) / 21)**2)
+g *= 1.3
 g *= ss(3, 36, dl)
 g *= ss(7, 35, dv)
 g += 2.3 * ss(34, 7, spiral) * ss(8, 27, dl) * ss(6, 28, dv)
 level = blur(g, 12)
 g += (level - g) * ss(23, 6, dr)
 for x, y, radius in WILD:
-    g += (level - g) * ss(radius * 1.2 / SCALE, radius * .7 / SCALE, np.hypot(X - x, Y - y)) * .8
+    g += (level - g) * ss(radius * HABITAT * 1.2 / SCALE, radius * HABITAT * .7 / SCALE, np.hypot(X - x, Y - y)) * .8
 g = np.maximum(g, 21 * ss(78, 18, vr) - ss(20, 10, vr) * 4)
 for x, y, clear, kind, _ in POIS:
     if kind in ('gate', 'volcano'): continue
@@ -262,6 +266,8 @@ def ground(x, y): return float(height[min(h - 1, max(0, int(y * S))), min(w - 1,
 
 
 bridges = []
+natural = height.copy()
+underpass = np.zeros_like(height, bool)
 wet_lines = inlet_lines + [gorge_line]
 for q in roads:
     seg = np.concatenate([np.linspace(q[i], q[i + 1], 6, endpoint=False) for i in range(len(q) - 1)])
@@ -271,7 +277,7 @@ for q in roads:
         if dd[i] > 2 or i < 4 or i > len(seg) - 5: continue
         along = seg[min(len(seg) - 1, i + 6)] - seg[max(0, i - 6)]
         along = along / np.hypot(*along)
-        half = 17 if n == len(wet_lines) - 1 else 36
+        half = 17 if n == len(wet_lines) - 1 else 15
         a, b = seg[i] - along * half, seg[i] + along * half
         (ax, az), (bx, bz) = world(*a), world(*b)
         if any(math.hypot((ax + bx) / 2 - (o[0] + o[3]) / 2, (az + bz) / 2 - (o[2] + o[5]) / 2) < 6 for o in bridges): continue
@@ -286,6 +292,7 @@ for q in roads:
         height = height * (1 - end) + deck * end
         under = (beyond <= 0) & (side < 3.2)
         height = np.where(under, deck - .25, height)
+        underpass |= under & (bridge_wet | (natural < -.6))
 
 GRADE = .36
 
@@ -329,6 +336,11 @@ for n, q in enumerate(roads):
     print('길', n, '최대 경사', round(math.degrees(math.atan(grade[~fixed[ok]].max())), 1))
 
 
+walk = height
+wet = ((height < -.6) | underpass) & ~pool
+away = nd.distance_transform_edt(wet) / S * SCALE
+height = np.where(wet, -.6 - np.minimum(away * .6, np.maximum(-.6 - height, 2.2)), height).astype(np.float32)
+
 TREES = {'plain': [(0, 4.6, '4f9f5e', '7cc46f'), (0, 5.2, '5fae62', '97d47c'), (0, 4.2, 'ee93b1', 'ffc7d5'), (1, 4.4, '3f8a66', '66b582')],
          'lake': [(0, 4.8, '5fae62', '97d47c'), (1, 5, '3d8f86', '63b8a5'), (0, 4.2, '8cc9e8', 'c5e8f6')],
          'fire': [(1, 4.4, '3b3150', '584a6c'), (2, 3.4, '4a4060', '75688c'), (1, 4, 'a3432f', 'e0693f')],
@@ -345,16 +357,16 @@ gh, gw = np.gradient(nd.zoom(height, .25, order=1), 4 * SCALE / S)
 free = up(np.hypot(gh, gw)) < .5
 free = free & land & (dl > 9) & (dv > 9) & ~pool & (dr > 13) & (rr > RIM_START + 5) & (vr > 66) & (dg > 20) & ~nd.binary_dilation(lava, iterations=int(8 * S))
 trees, cells = [], {}
-for x, y in rng.random((60000, 2)) * [W, H]:
+for x, y in rng.random((150000, 2)) * [W, H]:
     j, i = int(y * S), int(x * S)
     if not free[j, i]: continue
     if 85 < x < 260 and 535 < y < 610: continue
     k = ids[region[j, i]]
     if cluster[j, i] < (1 - DENSITY[k]) * .75 - .42: continue
     if any((x - q[0]) ** 2 + (y - q[1]) ** 2 < q[2] ** 2 for q in POIS): continue
-    if any((x - a) ** 2 + (y - b) ** 2 < (c / SCALE) ** 2 and rng.random() < .93 for a, b, c in WILD): continue
+    if any((x - a) ** 2 + (y - b) ** 2 < (c * HABITAT / SCALE) ** 2 and rng.random() < .93 for a, b, c in WILD): continue
     if math.hypot(x - 600, y - 470) < 40: continue
-    gap = 8.6 if DENSITY[k] > .5 else 10.5
+    gap = 6 if DENSITY[k] > .5 else 7.4
     cx, cy = int(x / 14), int(y / 14)
     if any((x - a) ** 2 + (y - b) ** 2 < gap * gap for u in (-1, 0, 1) for v in (-1, 0, 1) for a, b in cells.get((cx + u, cy + v), [])): continue
     cells.setdefault((cx, cy), []).append((x, y))
@@ -380,12 +392,14 @@ img = nd.gaussian_filter(img, (1, 1, 0))
 rgba = np.dstack([img[::-1].clip(0, 255), emission[::-1]]).astype(np.uint8)
 if S >= 2.5:
     Image.fromarray(rgba[::-1], 'RGBA').save(OUT + '/Materials/WorldGround.png', optimize=False)
-    depth = np.clip((-.6 - height) / 4, 0, 1) * 255
+    deep = -.6 - height
+    deep = deep - .55 * ss(0, 2.2, deep) * (1 - ss(2.2, 3, deep))
+    depth = np.clip(deep / 4, 0, 1) * 255
     depth[face] = 255
     sy, sx = np.gradient(height, SCALE / S)
     shade = np.clip(128 - (sy + sx) * 70, 0, 255)
     swamp_water = soft['swamp'] * pool
-    Image.fromarray(np.dstack([depth, swamp_water * 255, shade]).astype(np.uint8)).resize((1200, 900), Image.BILINEAR).save(OUT + '/Materials/WorldDepth.png')
+    Image.fromarray(np.dstack([depth, swamp_water * 255, shade]).astype(np.uint8)).resize((1800, 1350), Image.BILINEAR).save(OUT + '/Materials/WorldDepth.png')
 
 
 def text(s):
@@ -408,9 +422,10 @@ with open(OUT + '/Resources/WorldMap.bytes', 'wb') as f:
     for x, y, kind, size, a, b in trees:
         f.write(struct.pack('<ffBf', *world(x, y), kind, size * .42 * float(rng.uniform(.85, 1.2))) + bytes.fromhex(a + b))
 
-gh, gw = np.gradient(grid_h, CELL * SCALE)
+grid_walk = nd.map_coordinates(walk, at, order=1)
+gh, gw = np.gradient(grid_walk, CELL * SCALE)
 slope = np.degrees(np.arctan(np.hypot(gh, gw)))
-stand = (grid_h > -.6) & (slope < 42)
+stand = (grid_walk > -.6) & (slope < 42)
 labels, _ = nd.label(stand)
 row, col = int(round(ORIGIN[1] / CELL)), int(round(ORIGIN[0] / CELL))
 home = labels[row, col]
@@ -422,11 +437,11 @@ for x, y, *_ in HILLS:
     r0, c0 = int(round(y / CELL)), int(round(x / CELL))
     if home not in labels[r0 - 2:r0 + 3, c0 - 2:c0 + 3]: print('언덕에 못 올라감:', x, y)
 for x, y, r in WILD:
-    m = np.hypot(gx - x, gy - y) * SCALE < r
+    m = np.hypot(gx - x, gy - y) * SCALE < r * HABITAT
     print('서식지', x, y, '설 수 있는 비율', round(float((labels[m] == home).mean()), 2), '평균 경사', round(float(slope[m].mean()), 1))
 print('정상 연결', labels[int(my / CELL), int(mx / CELL)] == home)
 gate_closed = stand.copy()
-gate_closed[(np.abs(gx - GATE_X) * SCALE < 6.25) & (np.abs(gy - POIS[0][1]) * SCALE < 1)] = False
+gate_closed[(np.abs(gx - GATE_X) * SCALE < 6.25) & (np.abs(gy - POIS[0][1]) * SCALE < 2)] = False
 closed, _ = nd.label(gate_closed)
 print('관문을 닫으면 정상 연결', closed[int(my / CELL), int(mx / CELL)] == closed[row, col])
 if len(sys.argv) > 1:

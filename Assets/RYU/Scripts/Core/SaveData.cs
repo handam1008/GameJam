@@ -82,7 +82,7 @@ namespace TinyWorld
         public int version = CurrentVersion;
         public int level, exp;
         public Vector3 position;
-        public float yaw, playTime;
+        public float yaw, playTime, mapWidth;
         public int creaturesCaught, propsCaught, births;
         public bool openedVivarium, placedProp, summoned, climbed, crafted;
         public int[] crafts;

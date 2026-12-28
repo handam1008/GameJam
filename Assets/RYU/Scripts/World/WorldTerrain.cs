@@ -89,7 +89,7 @@ namespace TinyWorld
             var mesh = new Mesh { indexFormat = IndexFormat.UInt32 };
             mesh.SetVertices(vertices);
             mesh.SetTriangles(triangles, 0);
-            Child("Shore", mesh);
+            Child("Shore", mesh).layer = WorldLayout.ShoreLayer;
         }
 
         static void Cross(List<Vector3> crossings, int c0, int r0, int c1, int r1)

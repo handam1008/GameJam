@@ -13,7 +13,8 @@ namespace TinyWorld
         static GameDatabase database;
         static Transform field;
 
-        const float PlanScale = 0.65f;
+        const float PlanScale = 1.1f;
+        const float ZoneScale = 1.5f;
 
         public static void Build(Transform parent, GameDatabase data)
         {
@@ -37,7 +38,7 @@ namespace TinyWorld
             Fit("WorldGround", rect);
             Fit("Sea", rect);
 
-            var sea = Decal(field, V(0, WorldLayout.WaterLevel, 0), 1600f, Material("Sea", "Sea", m =>
+            var sea = Decal(field, V(0, WorldLayout.WaterLevel, 0), 3200f, Material("Sea", "Sea", m =>
             {
                 m.SetTexture("_DepthMap", Map("WorldDepth", false));
                 m.SetVector("_MapRect", rect);
@@ -137,9 +138,9 @@ namespace TinyWorld
         {
             var root = Group("Zone " + region, field, WorldLayout.OnGround(FromPlan(x, y)));
             var zone = root.gameObject.AddComponent<WildZone>();
-            zone.radius = radius;
-            zone.propRadius = radius * 1.4f;
-            zone.creatureCount = count;
+            zone.radius = radius * ZoneScale;
+            zone.propRadius = zone.radius * 1.4f;
+            zone.creatureCount = Mathf.RoundToInt(count * ZoneScale);
             zone.minLevel = minLevel;
             zone.maxLevel = maxLevel;
             zone.species = snails.Select(Snail).ToArray();
@@ -433,11 +434,11 @@ namespace TinyWorld
         static void BuildWeather()
         {
             var dot = Glow("GlowDot", 0);
-            Ambient(field, V(0, 4, 0), V(150, 7, 138), Palette.Sun.Alpha(0.7f), 26f, 0.16f, V(0.5f, 0.12f, 0.25f), dot, 8f);
-            Ambient(field, On(-112, 134, 3f), V(150, 4, 124), Palette.Fire, 34f, 0.24f, V(0.3f, 1.2f, 0.1f), dot, 6f);
-            Ambient(field, On(-165, -127, 4f), V(165, 7, 124), Color.Lerp(Palette.Wind, Palette.Cream, 0.4f), 40f, 0.22f, V(3.2f, 0.2f, 1.2f), dot, 6f);
-            Ambient(field, On(168, -75, 3f), V(138, 5, 110), Palette.Gold, 26f, 0.22f, V(0.2f, 0.1f, 0.1f), dot, 7f);
-            Ambient(field, On(0, -166, 2f), V(110, 2, 70), Color.Lerp(Palette.Magic, Palette.Wind, 0.5f), 22f, 0.26f, V(0.2f, 0.25f, 0.1f), dot, 7f);
+            Ambient(field, V(0, 4, 0), V(254, 7, 234), Palette.Sun.Alpha(0.7f), 42f, 0.16f, V(0.5f, 0.12f, 0.25f), dot, 8f);
+            Ambient(field, On(-190, 227, 3f), V(254, 4, 210), Palette.Fire, 56f, 0.24f, V(0.3f, 1.2f, 0.1f), dot, 6f);
+            Ambient(field, On(-279, -215, 4f), V(279, 7, 210), Color.Lerp(Palette.Wind, Palette.Cream, 0.4f), 64f, 0.22f, V(3.2f, 0.2f, 1.2f), dot, 6f);
+            Ambient(field, On(284, -127, 3f), V(234, 5, 186), Palette.Gold, 42f, 0.22f, V(0.2f, 0.1f, 0.1f), dot, 7f);
+            Ambient(field, On(0, -281, 2f), V(186, 2, 118), Color.Lerp(Palette.Magic, Palette.Wind, 0.5f), 36f, 0.26f, V(0.2f, 0.25f, 0.1f), dot, 7f);
         }
 
         static Vector3 OnSummit(float turn, float radius, float lift = 0f)

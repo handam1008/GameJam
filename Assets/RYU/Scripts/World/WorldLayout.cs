@@ -15,10 +15,12 @@ namespace TinyWorld
         public const float BaseRadius = 9f;
         public const float WaterLevel = -0.6f;
         public const float ShoreLimit = WaterLevel + 0.15f;
+        public const int ShoreLayer = 4;
+        public const int Solid = ~(1 << ShoreLayer);
         const float StandSlope = 0.55f;
 
-        public static readonly Vector3 Arena = new Vector3(65f, 26f, 110.5f);
-        public static readonly Vector3 Gate = new Vector3(52f, 0f, 42.65f);
+        public static readonly Vector3 Arena = new Vector3(110f, 26f, 187f);
+        public static readonly Vector3 Gate = new Vector3(99f, 0f, 129.8f);
 
         public static int Columns { get; private set; }
         public static int Rows { get; private set; }
