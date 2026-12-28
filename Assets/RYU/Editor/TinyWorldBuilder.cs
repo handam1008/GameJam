@@ -15,6 +15,7 @@ namespace TinyWorld
     public static class TinyWorldBuilder
     {
         const string ScenePath = Root + "/Scenes/TinyWorld.unity";
+        const string UiPath = Root + "/Prefabs/UI/UI.prefab";
         static System.Random random;
 
         [MenuItem("TinyWorld/씬 다시 만들기")]
@@ -24,6 +25,7 @@ namespace TinyWorld
             foreach (var folder in new[] { "Meshes", "Materials", "Models", "Prefabs", "Data", "Scenes" })
                 if (!AssetDatabase.IsValidFolder($"{Root}/{folder}")) AssetDatabase.CreateFolder(Root, folder);
 
+            KeepUiEdits();
             random = new System.Random(7);
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             BuildScene(BuildDatabase());
@@ -33,6 +35,15 @@ namespace TinyWorld
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) }.Concat(others).ToArray();
             AssetDatabase.SaveAssets();
             Debug.Log("TinyWorld 씬을 만들었습니다: " + ScenePath);
+        }
+
+        /// 하이어라키에서 고친 UI를 프리팹에 저장해, 새로 만든 씬에도 그대로 놓는다.
+        static void KeepUiEdits()
+        {
+            if (!System.IO.File.Exists(ScenePath)) return;
+            EditorSceneManager.OpenScene(ScenePath);
+            var ui = Object.FindAnyObjectByType<GameUI>(FindObjectsInactive.Include);
+            if (ui != null && PrefabUtility.IsPartOfPrefabInstance(ui)) PrefabUtility.ApplyPrefabInstance(ui.gameObject, InteractionMode.AutomatedAction);
         }
 
         [MenuItem("TinyWorld/임시 모델과 재질까지 다시 만들기")]
@@ -46,25 +57,20 @@ namespace TinyWorld
 
         static GameDatabase BuildDatabase()
         {
-            string[] creatureNames = { "불도마뱀", "물방울이", "바람새", "돌거북" };
             string[] propNames = { "화산석", "샘물", "바람개비나무", "거목" };
-            float[] hp = { 65f, 75f, 55f, 100f };
-            float[] attack = { 15f, 12f, 13f, 10f };
-            float[] speed = { 5f, 4.5f, 6f, 3.5f };
 
-            var species = WorldLayout.Elements.Select((e, i) =>
+            // 속성마다 앞에 있는 종이 지역 수호자가 된다.
+            var species = new[]
             {
-                var model = M.Creature(e);
-                return Data<SpeciesData>("Species_" + e, s =>
-                {
-                    s.displayName = creatureNames[i];
-                    s.element = e;
-                    s.model = model;
-                    s.maxHp = hp[i];
-                    s.attack = attack[i];
-                    s.moveSpeed = speed[i];
-                });
-            }).ToArray();
+                Snail("Volcano", "화산달팽이", Element.Fire, M.VolcanoSnail(), 100f, 14f, 3f, 3f, 1.6f),
+                Snail("Desert", "사막달팽이", Element.Fire, M.DesertSnail(), 80f, 11f, 3.5f, 6f, 1.3f),
+                Snail("Apple", "왕우렁이", Element.Water, M.AppleSnail(), 95f, 10f, 4f, 6f, 1.3f),
+                Snail("Cone", "청자고둥", Element.Water, M.ConeSnail(), 50f, 16f, 4f, 9f, 2f),
+                Snail("Violet", "보라고둥", Element.Wind, M.VioletSnail(), 60f, 11f, 4.5f, 8f, 1.3f),
+                Snail("SeaButterfly", "바다나비", Element.Wind, M.SeaButterfly(), 45f, 10f, 7f, 7f, 0.9f),
+                Snail("Swing", "휘두름달팽이", Element.Earth, M.SwingSnail(), 105f, 15f, 3.2f, 2.5f, 1.7f),
+                Snail("Giant", "아프리카왕달팽이", Element.Earth, M.GiantSnail(), 130f, 9f, 3f, 4f, 1.5f),
+            };
             var props = WorldLayout.Elements.Select((e, i) =>
             {
                 var model = M.Prop(e);
@@ -80,6 +86,7 @@ namespace TinyWorld
 
             // 생물 목록은 처음 만들 때만 채운다. 나중에 추가한 종은 그대로 둔다.
             var database = Data<GameDatabase>("GameDatabase", d => { d.species = species; d.props = props; d.bossModel = boss; d.projectile = projectile; });
+            database.net = M.ThrownNet();
             database.glowDot = Glow("GlowDot", 0);
             database.glowRing = Glow("GlowRing", 1);
             database.glowTrail = Glow("GlowTrail", 2);
@@ -92,6 +99,19 @@ namespace TinyWorld
             EditorUtility.SetDirty(database);
             return database;
         }
+
+        static SpeciesData Snail(string key, string name, Element element, GameObject model, float hp, float attack, float speed, float range, float interval) =>
+            Data<SpeciesData>($"Snail_{key}", s =>
+            {
+                s.displayName = name;
+                s.element = element;
+                s.model = model;
+                s.maxHp = hp;
+                s.attack = attack;
+                s.moveSpeed = speed;
+                s.attackRange = range;
+                s.attackInterval = interval;
+            });
 
         // ── 씬 ───────────────────────────────────────────
 
@@ -130,7 +150,7 @@ namespace TinyWorld
             var view = camera.gameObject.AddComponent<ThirdPersonCamera>();
 
             var manager = Group("GameManager").gameObject.AddComponent<GameManager>();
-            manager.gameObject.AddComponent<GameUI>();
+            PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(UiPath));
             manager.gameObject.AddComponent<Feel>();
             manager.gameObject.AddComponent<Sfx>();
             manager.database = database;
@@ -426,7 +446,7 @@ namespace TinyWorld
             Place(M.BlossomTree, showcase, V(0.06f, 0.09f, 0.05f), 0.19f, 0f);
             Place(M.Mushroom, showcase, V(-0.26f, 0.09f, -0.12f), 0.17f, 0f);
             Place(M.CrystalCluster(Element.Water), showcase, V(0.24f, 0.09f, -0.24f), 0.1f, 0f);
-            Place(M.Creature(Element.Water), showcase, V(-0.08f, 0.09f, -0.29f), 0.13f, 200f);
+            Place(M.AppleSnail(), showcase, V(-0.08f, 0.09f, -0.29f), 0.13f, 200f);
             Lamp(monument, V(0, 3.4f, 0), Palette.Magic, 8f, 6f);
             Ambient(monument, V(0, 2.6f, 0), V(3.6f, 3, 3.6f), Palette.Magic, 9f, 0.2f, V(0, 0.4f, 0), Glow("GlowDot", 0), 4f);
             for (int i = 0; i < 3; i++) Part("Rod", home, V(-3.4f + i * 1.3f, 0.35f, 8f + i % 2), V(1.1f, 0.7f, 1.1f), M.Wood);
@@ -444,11 +464,11 @@ namespace TinyWorld
             // 구를 때 몸 가운데를 축으로 돈다.
             var pivot = Group("Pivot", root, V(0, 0.9f, 0));
             var model = Group("Model", pivot);
-            var wizard = Group("Offset", model, V(0, -0.9f, 0));
-            PrefabUtility.InstantiatePrefab(M.Wizard(), wizard);
+            var offset = Group("Offset", model, V(0, -0.9f, 0));
+            PrefabUtility.InstantiatePrefab(M.Collector(), offset);
             player.model = model;
-            player.staffTip = Group("StaffTip", root, V(0.5f, 1.85f, 0.55f));
-            var jar = Place(M.Jar(), wizard, V(0, 0.42f, -0.66f), 0.72f, 0f);
+            player.netTip = Group("NetTip", root, V(0.5f, 1.85f, 0.55f));
+            var jar = Place(M.Jar(), offset, V(0, 0.42f, -0.66f), 0.72f, 0f);
             player.backJar = jar.GetComponent<JarView>();
             player.view = view;
             view.target = root;
@@ -524,8 +544,22 @@ namespace TinyWorld
         {
             var root = Group("VivariumRoom", null, V(1000, 0, 0));
             var room = root.gameObject.AddComponent<VivariumRoom>();
-            room.ground = Part("Rod", root, V(0, -0.5f, 0), V(28, 1, 28), Toon("VivariumGround", Palette.Grass, null, 0f, 0f, 0f, false)).GetComponent<Renderer>();
-            Box(root, V(0, -0.5f, 0), V(32, 1, 32));
+            // 흙을 쌓고 파고 물을 부을 수 있는 땅. 옆면은 따로 막는다.
+            var soil = Toon("VivariumGround", Palette.Grass, null, 0f, 0f, 0f, false);
+            Part("Tube", root, V(0, -1, 0), V(28, 1, 28), soil);
+            Box(root, V(0, -1.6f, 0), V(32, 1, 32));
+            Transform Layer(string name, Material material)
+            {
+                var layer = Group(name, root);
+                layer.gameObject.AddComponent<MeshFilter>();
+                layer.gameObject.AddComponent<MeshRenderer>().sharedMaterial = material;
+                return layer;
+            }
+            var ground = Layer("Ground", soil);
+            ground.gameObject.AddComponent<MeshCollider>();
+            room.ground = ground.GetComponent<Renderer>();
+            room.land = ground.gameObject.AddComponent<TerrariumView>();
+            room.land.water = Layer("Water", M.Water).GetComponent<MeshFilter>();
             for (int i = 0; i < 24; i++)
             {
                 float yaw = i * 15f;
@@ -551,6 +585,7 @@ namespace TinyWorld
             var grass = Group("Grass", root).gameObject.AddComponent<GrassField>();
             grass.material = Toon("GrassBlade", Color.white, null, 0f, 0f, 1f, false);
             grass.discRadius = 13f;
+            room.land.grass = grass;
             var tube = Part("Tube", root, V(0, -2.4f, 0), V(29.4f, 21f, 29.4f), M.Glass);
             room.glassRim = tube.GetComponent<Renderer>();
             Part("Torus", root, V(0, 18.5f, 0), V(31.5f, 12, 31.5f), M.Gold);

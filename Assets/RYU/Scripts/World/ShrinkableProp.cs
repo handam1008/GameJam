@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace TinyWorld
 {
-    /// 필드에 놓인 나무, 바위 등. 축소 마법으로 바로 담을 수 있다.
+    /// 필드에 놓인 나무, 바위 등. 그물로 바로 담을 수 있다.
     public class ShrinkableProp : MonoBehaviour, IShrinkable
     {
         public static readonly List<ShrinkableProp> All = new List<ShrinkableProp>();

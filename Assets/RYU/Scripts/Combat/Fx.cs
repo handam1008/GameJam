@@ -240,9 +240,9 @@ namespace TinyWorld
             Destroy(t.gameObject);
         }
 
-        // ── 축소 마법 ─────────────────────────────────────
+        // ── 잡아서 작게 만들기 ─────────────────────────────────────
 
-        /// 지팡이에서 빛줄기가 나가 대상을 붙잡고, 작아진 대상이 소용돌이치며 병으로 들어간다. 끝나면 대상을 없앤다.
+        /// 그물에 덮인 대상이 버둥대다가, 작아져 소용돌이치며 병으로 들어간다. 끝나면 대상을 없앤다.
         public static void ShrinkInto(Transform target, Vector3 center, float radius, System.Action onDone = null) =>
             instance.StartCoroutine(instance.ShrinkRoutine(target, center, radius, onDone));
 
@@ -257,30 +257,15 @@ namespace TinyWorld
             Circle(ground, magic, radius * 1.9f, 1.1f);
             Feel.Kick(-5f);
 
-            var beam = new GameObject("Beam").AddComponent<LineRenderer>();
-            beam.sharedMaterial = GameManager.Instance.database.glowTrail;
-            beam.positionCount = 14;
-            beam.textureMode = LineTextureMode.Stretch;
             const float hold = 0.45f;
             for (float t = 0f; t < hold; t += Time.deltaTime)
             {
                 float k = t / hold;
-                Vector3 from = player.staffTip.position;
-                for (int i = 0; i < 14; i++)
-                {
-                    float s = i / 13f;
-                    float swing = Mathf.Sin(s * Mathf.PI);
-                    beam.SetPosition(i, Vector3.Lerp(from, center, Mathf.Clamp01(s * (0.3f + k * 3f))) + new Vector3(Mathf.Sin(s * 11f + t * 34f), Mathf.Cos(s * 9f + t * 28f), 0f) * (0.22f * swing));
-                }
-                beam.startColor = magic;
-                beam.endColor = Palette.Cream;
-                beam.widthMultiplier = 0.55f * (1f - k * 0.4f);
                 target.localScale = startScale * (1f + Mathf.Sin(t * 55f) * 0.05f * (1f + k));
                 float a = t * 14f;
                 Trail(center + new Vector3(Mathf.Cos(a), Mathf.Sin(a * 0.7f) * 0.7f, Mathf.Sin(a)) * radius * 1.3f, magic);
                 yield return null;
             }
-            Destroy(beam.gameObject);
             Flash(center, magic, radius * 5f, 0.25f);
             Burst(center, Palette.Magic, 34, 8f);
 

@@ -27,6 +27,15 @@ namespace TinyWorld
             { "Boulder", () => Rock(8) },
             { "Crystal", Crystal },
             { "Terrain", Terrain },
+            { "SnailBody", SnailBody },
+            { "ShellTall", () => Lathe(24, Tall) },
+            { "ShellCone", () => Lathe(28, Cone) },
+            { "ShellLong", () => Lathe(28, Long) },
+            { "TallSeams", () => Ribbons(3, 40, 0.02f, true, (k, s, w) => OnShell(Tall, s, new[] { 0.33f, 0.575f, 0.785f }[k] + w * 0.024f)) },
+            { "ConeBands", () => Ribbons(2, 40, 0.004f, true, (k, s, w) => OnShell(Cone, s, (k == 0 ? 0.27f : 0.66f) + w * (k == 0 ? 0.095f : 0.065f) + Mathf.Cos(s * Mathf.PI * 2f) * 0.035f)) },
+            { "LongStripes", () => Ribbons(6, 24, 0.004f, true, (k, s, w) => { float y = Mathf.Lerp(0.05f, 0.95f, s); return OnShell(Long, k / 6f + y * 0.4f + w * 0.042f, y); }) },
+            { "BallBand", () => Ribbons(1, 48, 0.004f, false, (k, s, w) => Quaternion.Euler(-16, 0, 6) * OnBall(s * Mathf.PI * 2f, w * 0.24f - 0.05f)) },
+            { "BallSpiral", () => Ribbons(2, 90, 0.012f, false, (k, s, w) => { var p = OnBall(s * Mathf.PI * 4.6f, Mathf.Lerp(1.42f, 0.12f, s) + w * 0.05f); return new Vector3(p.y * (k == 0 ? 1f : -1f), p.x, p.z); }) },
         };
 
         static Vector2 P(float r, float y) => new Vector2(r, y);
@@ -52,6 +61,74 @@ namespace TinyWorld
                     if (profile[ring].x > 0f) triangles.AddRange(new[] { a, c, b });
                     if (profile[ring + 1].x > 0f) triangles.AddRange(new[] { b, c, d });
                 }
+            var mesh = new Mesh();
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            return Finish(mesh, true);
+        }
+
+        // 달팽이 껍데기의 옆모습 (반지름, 높이)
+        static readonly Vector2[] Tall = { P(0, 0), P(0.3f, 0.001f), P(0.46f, 0.06f), P(0.5f, 0.16f), P(0.48f, 0.27f), P(0.42f, 0.33f), P(0.43f, 0.38f), P(0.42f, 0.48f), P(0.33f, 0.575f), P(0.33f, 0.62f), P(0.3f, 0.71f), P(0.21f, 0.785f), P(0.21f, 0.83f), P(0.17f, 0.92f), P(0.08f, 0.98f), P(0, 1) };
+        static readonly Vector2[] Cone = { P(0, 0), P(0.22f, 0.001f), P(0.4f, 0.06f), P(0.49f, 0.16f), P(0.5f, 0.24f), P(0.46f, 0.36f), P(0.38f, 0.52f), P(0.28f, 0.7f), P(0.17f, 0.87f), P(0.09f, 0.96f), P(0.04f, 0.99f), P(0, 1) };
+        static readonly Vector2[] Long = { P(0, 0), P(0.2f, 0.001f), P(0.35f, 0.06f), P(0.42f, 0.17f), P(0.42f, 0.3f), P(0.36f, 0.44f), P(0.32f, 0.5f), P(0.33f, 0.55f), P(0.3f, 0.65f), P(0.22f, 0.75f), P(0.22f, 0.79f), P(0.18f, 0.88f), P(0.09f, 0.97f), P(0, 1) };
+
+        static Vector3 OnShell(Vector2[] profile, float turn, float y)
+        {
+            int i = 0;
+            while (i < profile.Length - 2 && y > profile[i + 1].y) i++;
+            float r = Mathf.Lerp(profile[i].x, profile[i + 1].x, Mathf.InverseLerp(profile[i].y, profile[i + 1].y, y));
+            return new Vector3(Mathf.Cos(turn * Mathf.PI * 2f) * r, y, Mathf.Sin(turn * Mathf.PI * 2f) * r);
+        }
+
+        static Vector3 OnBall(float around, float up) =>
+            new Vector3(Mathf.Cos(around) * Mathf.Cos(up), Mathf.Sin(up), Mathf.Sin(around) * Mathf.Cos(up)) * 0.5f;
+
+        /// 껍데기 위에 도톰하게 얹는 띠. at(몇 번째 띠, 길이 0~1, 너비 -1~1)은 껍데기 표면의 점이다.
+        static Mesh Ribbons(int count, int steps, float lift, bool upright, Func<int, float, float, Vector3> at)
+        {
+            const int across = 6;
+            var faces = new List<Vector3>();
+            for (int k = 0; k < count; k++)
+                for (int i = 0; i < steps; i++)
+                    for (int j = 0; j < across; j++)
+                    {
+                        Vector3 At(int a, int b)
+                        {
+                            float w = b * 2f / across - 1f;
+                            var p = at(k, (float)a / steps, w);
+                            var side = upright ? new Vector3(p.x, 0f, p.z) : p;
+                            return p + side.normalized * (0.002f + lift * (1f - w * w));
+                        }
+                        faces.AddRange(new[] { At(i, j), At(i + 1, j), At(i, j + 1), At(i + 1, j), At(i + 1, j + 1), At(i, j + 1) });
+                    }
+            return FromFaces(faces, upright ? Vector3.up * 0.4f : Vector3.zero, true);
+        }
+
+        /// 달팽이 몸. 꼬리(-Z)에서 머리(+Z)로 단면을 이어 붙인다.
+        static Mesh SnailBody()
+        {
+            // z, 반너비, 바닥, 윗면
+            var cut = new[] { new Vector4(-0.94f, 0.001f, 0.23f, 0.24f), new Vector4(-0.88f, 0.08f, 0.13f, 0.27f), new Vector4(-0.7f, 0.2f, 0.01f, 0.27f), new Vector4(-0.3f, 0.33f, 0, 0.38f), new Vector4(0.1f, 0.38f, 0, 0.52f), new Vector4(0.45f, 0.38f, 0.01f, 0.66f), new Vector4(0.72f, 0.34f, 0.05f, 0.68f), new Vector4(0.88f, 0.23f, 0.13f, 0.59f), new Vector4(0.95f, 0.1f, 0.24f, 0.46f), new Vector4(0.965f, 0.001f, 0.34f, 0.35f) };
+            const int rings = 45, segments = 22;
+            var vertices = new List<Vector3>();
+            var triangles = new List<int>();
+            for (int i = 0; i <= rings; i++)
+            {
+                float f = (float)i / rings * (cut.Length - 1);
+                int k = Mathf.Min((int)f, cut.Length - 2);
+                float t = f - k;
+                Vector4 a = cut[Mathf.Max(k - 1, 0)], b = cut[k], c = cut[k + 1], d = cut[Mathf.Min(k + 2, cut.Length - 1)];
+                Vector4 q = 0.5f * (2f * b + (c - a) * t + (2f * a - 5f * b + 4f * c - d) * (t * t) + (3f * b - a - 3f * c + d) * (t * t * t));
+                for (int j = 0; j < segments; j++)
+                {
+                    float angle = j * Mathf.PI * 2f / segments, up = Mathf.Sin(angle);
+                    if (up < 0f) up = -Mathf.Pow(-up, 0.55f);
+                    vertices.Add(new Vector3(Mathf.Cos(angle) * Mathf.Max(q.y, 0f), Mathf.Lerp(q.z, q.w, up * 0.5f + 0.5f), q.x));
+                    if (i == rings) continue;
+                    int p = i * segments + j, r = i * segments + (j + 1) % segments;
+                    triangles.AddRange(new[] { p, r, p + segments, r, r + segments, p + segments });
+                }
+            }
             var mesh = new Mesh();
             mesh.SetVertices(vertices);
             mesh.SetTriangles(triangles, 0);

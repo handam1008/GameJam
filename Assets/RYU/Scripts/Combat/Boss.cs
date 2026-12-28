@@ -30,8 +30,9 @@ namespace TinyWorld
         float attackLeft;
         float shieldHintLeft;
         Vector3 spawn;
-        Transform armL, armR;
-        float raise;      // 팔을 든 정도 (내려치기 예고)
+        Transform flapL, flapR;
+        Quaternion restL, restR;
+        float raise;      // 날개막을 펼친 정도 (내려치기 예고)
         float kneel;
         float shieldHit;
         float stepLeft;
@@ -39,17 +40,17 @@ namespace TinyWorld
 
         void Start()
         {
-            Label = "고대 거인";
+            Label = "거대 군소";
             Team = Team.Wild;
             spawn = transform.position;
             shieldBlock = new MaterialPropertyBlock();
             flash = gameObject.AddComponent<HitFlash>();
             flash.Bind(model);
-            // 모델에 ArmL, ArmR이 있으면 내려칠 때 팔을 든다. 없어도 동작한다.
+            // 모델에 FlapL, FlapR이 있으면 펄럭인다. 없어도 동작한다.
             foreach (var t in model.GetComponentsInChildren<Transform>())
             {
-                if (t.name == "ArmL") armL = t;
-                if (t.name == "ArmR") armR = t;
+                if (t.name == "FlapL") { flapL = t; restL = t.localRotation; }
+                if (t.name == "FlapR") { flapR = t; restR = t.localRotation; }
             }
             ResetFight();
         }
@@ -97,8 +98,8 @@ namespace TinyWorld
                     Feel.Shake(1f);
                     Fx.Ring(transform.position, Palette.Gold, 22f, 1.1f);
                     Fx.Dust(transform.position, 40);
-                    GameUI.Instance.Banner("고대 거인", "잠든 세계의 수문장");
-                    GameUI.Instance.Toast($"보호막은 {ElementChart.Name(ElementChart.CounterOf(Element))} 생물로만 깰 수 있습니다!");
+                    GameUI.Instance.Banner("거대 군소", "보랏빛 먹물을 뿜는 바다의 주인");
+                    GameUI.Instance.Toast($"보호막은 {ElementChart.Name(ElementChart.CounterOf(Element))} 달팽이로만 깰 수 있습니다!");
                 }
                 return;
             }
@@ -138,11 +139,14 @@ namespace TinyWorld
             kneel = Mathf.MoveTowards(kneel, Weakened ? 1f : 0f, 1.6f * Time.deltaTime);
             shieldHit = Mathf.MoveTowards(shieldHit, 0f, 4f * Time.deltaTime);
             float idle = Mathf.Sin(Time.time * 1.6f);
-            float lift = Mathf.Sin(Mathf.Clamp01(raise) * Mathf.PI) * -165f;
-            if (armL != null) armL.localRotation = Quaternion.Euler(lift + idle * 5f, 0f, -6f);
-            if (armR != null) armR.localRotation = Quaternion.Euler(lift - idle * 5f, 0f, 6f);
-            model.localPosition = new Vector3(0f, idle * 0.05f - kneel * 1.1f, 0f);
-            model.localRotation = Quaternion.Euler(kneel * 16f, 0f, Weakened ? Mathf.Sin(Time.time * 5f) * 2.5f : 0f);
+            float lift = Mathf.Sin(Mathf.Clamp01(raise) * Mathf.PI);
+            float open = lift * 55f + idle * 9f;
+            if (flapL != null) flapL.localRotation = restL * Quaternion.Euler(0f, 0f, open);
+            if (flapR != null) flapR.localRotation = restR * Quaternion.Euler(0f, 0f, -open);
+            // 내려치기 전에는 몸을 세우고, 지치면 옆으로 늘어진다.
+            model.localPosition = new Vector3(0f, lift * 0.8f, 0f);
+            model.localRotation = Quaternion.Euler(lift * -16f, 0f, kneel * 10f + (Weakened ? Mathf.Sin(Time.time * 5f) * 2.5f : 0f));
+            model.localScale = new Vector3(1f, 1f - kneel * 0.18f + idle * 0.02f, 1f);
             if (Weakened && Random.value < 14f * Time.deltaTime) Fx.Trail(Center + Random.onUnitSphere * 2.5f, Palette.Gold, 0.6f);
 
             shieldBlock.SetFloat("_Hit", shieldHit);
@@ -162,7 +166,9 @@ namespace TinyWorld
         void Ring()
         {
             Vector3 from = transform.position + Vector3.up;
+            raise = 0.45f;
             Fx.Ring(from, ElementChart.Color(Element), 8f, 0.5f);
+            Fx.Burst(Center + Vector3.up * 1.5f, Palette.Magic, 40, 9f); // 먹물
             Sfx.Play(Sfx.Of(Element), 0.8f);
             Feel.Shake(0.3f);
             for (int i = 0; i < 16; i++)
@@ -196,7 +202,7 @@ namespace TinyWorld
                     Sfx.Play(Sound.ShieldBlock, 0.6f);
                     if (shieldHintLeft > 0f) return;
                     shieldHintLeft = 4f;
-                    GameUI.Instance.Toast($"막혔다! {ElementChart.Name(ElementChart.CounterOf(Element))} 생물이 필요합니다");
+                    GameUI.Instance.Toast($"막혔다! {ElementChart.Name(ElementChart.CounterOf(Element))} 달팽이가 필요합니다");
                     return;
                 }
                 float damage = amount * ElementChart.Strong;
@@ -219,7 +225,7 @@ namespace TinyWorld
                 return;
             }
 
-            // 축소로만 끝낼 수 있도록 체력은 1 아래로 내려가지 않는다.
+            // 그물로만 끝낼 수 있도록 체력은 1 아래로 내려가지 않는다.
             float before = Hp;
             float dealt = amount * ElementChart.Multiplier(element, Element);
             ShowHit(element, ElementChart.Multiplier(element, Element));
@@ -230,13 +236,13 @@ namespace TinyWorld
             if (secondShieldPending && HpRatio <= 0.5f)
             {
                 RaiseShield(shieldIndex + 1);
-                GameUI.Instance.Toast($"새 보호막! 이번엔 {ElementChart.Name(ElementChart.CounterOf(Element))} 생물이 필요합니다");
+                GameUI.Instance.Toast($"새 보호막! 이번엔 {ElementChart.Name(ElementChart.CounterOf(Element))} 달팽이가 필요합니다");
             }
             else if (Weakened && before / MaxHp > CaptureHpRatio)
             {
                 Feel.HitStop(0.2f);
                 Feel.Shake(1f);
-                GameUI.Instance.Banner("거인이 무릎을 꿇었다", "F로 축소 마법!");
+                GameUI.Instance.Banner("군소가 지쳤다", "우클릭으로 그물을 던지세요!");
             }
         }
 
@@ -244,7 +250,7 @@ namespace TinyWorld
 
         public bool CanShrink(out string reason)
         {
-            reason = Weakened ? null : HasShield ? "보호막이 마법을 튕겨냅니다" : "거인이 아직 버티고 있습니다";
+            reason = Weakened ? null : HasShield ? "보호막이 그물을 튕겨냅니다" : "군소가 아직 버티고 있습니다";
             return Weakened;
         }
 

@@ -1,0 +1,37 @@
+// Render the actual Unity prefabs in a temporary preview scene, then dispose it.
+var folder = "Assets/RYU/Models/RealSnails";
+var names = new [] {"Chrysomallon_squamiferum", "Sphincterochila_boissieri", "Conus_textile", "Pomacea_canaliculata", "Limacina_helicina", "Janthina_janthina", "Karaftohelix_gainesi", "Lissachatina_fulica"};
+var preview = new PreviewRenderUtility();
+try
+{
+    preview.camera.orthographic = true;
+    preview.camera.orthographicSize = 2.7f;
+    preview.camera.nearClipPlane = .1f;
+    preview.camera.farClipPlane = 40f;
+    preview.camera.clearFlags = CameraClearFlags.SolidColor;
+    preview.camera.backgroundColor = new Color(.93f, .92f, .88f, 1);
+    preview.camera.transform.position = new Vector3(5, 3.2f, 7).normalized * 15;
+    preview.camera.transform.LookAt(Vector3.zero);
+    preview.ambientColor = new Color(.55f, .53f, .55f, 1);
+    preview.lights[0].intensity = 1.15f;
+    preview.lights[0].transform.rotation = Quaternion.Euler(35, -30, 0);
+    preview.lights[1].intensity = .4f;
+    preview.lights[1].transform.rotation = Quaternion.Euler(40, 150, 0);
+    var right = preview.camera.transform.right;
+    var up = preview.camera.transform.up;
+    for (int i = 0; i < names.Length; i++)
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(folder + "/" + names[i] + "/" + names[i] + ".prefab");
+        var instance = preview.InstantiatePrefabInScene(prefab);
+        var bounds = instance.GetComponentsInChildren<Renderer>()[0].bounds;
+        foreach (var renderer in instance.GetComponentsInChildren<Renderer>()) bounds.Encapsulate(renderer.bounds);
+        instance.transform.position = right * ((i % 4 - 1.5f) * 2.7f) + up * (i < 4 ? 1.3f : -1.3f) - bounds.center;
+    }
+    preview.BeginStaticPreview(new Rect(0, 0, 2048, 1024));
+    preview.Render(true, false);
+    var image = preview.EndStaticPreview();
+    System.IO.File.WriteAllBytes(folder + "/RealSnails-rounded-unity-preview.png", image.EncodeToPNG());
+    UnityEngine.Object.DestroyImmediate(image);
+    return "Saved actual mesh preview: " + folder + "/RealSnails-rounded-unity-preview.png";
+}
+finally { preview.Cleanup(); }

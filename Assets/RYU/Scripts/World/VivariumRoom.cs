@@ -8,16 +8,20 @@ namespace TinyWorld
         public Transform entry;
         public Transform exit;
         public Renderer ground;
+        public TerrariumView land;
         public Renderer glassRim;
         public Transform residents;
         public float radius = 11f;
 
         public Vivarium Current { get; private set; }
 
+        void Awake() => land.SoilChanged = Settle;
+
         public void Show(Vivarium jar)
         {
             Clear();
             Current = jar;
+            land.Show(jar.Land);
             Color theme = ElementChart.Color(jar.Theme);
             float amount = jar.Theme == Element.None ? 0f : 0.55f;
             ground.material.SetColor("_BaseColor", Color.Lerp(Palette.Grass, theme, amount));
@@ -29,12 +33,32 @@ namespace TinyWorld
                 Instantiate(jar.Props[i].model, transform.position + offset, Quaternion.Euler(0f, i * 60f, 0f), residents);
             }
             foreach (var c in jar.Creatures) AddCreature(c);
+            Settle();
+        }
+
+        /// 땅 높이가 바뀌면 그 위의 것들을 함께 올리고 내린다.
+        void Settle()
+        {
+            foreach (Transform child in residents)
+            {
+                if (child.GetComponent<Combatant>() != null) continue;
+                var p = child.position;
+                child.position = new Vector3(p.x, land.HeightAt(p), p.z);
+            }
+            foreach (var c in Combatant.All)
+            {
+                var p = c.transform.position;
+                if (Vector3.Distance(p, transform.position) > radius + 4f) continue;
+                float height = land.HeightAt(p);
+                if (p.y < height) c.Teleport(new Vector3(p.x, height + 0.03f, p.z));
+            }
         }
 
         public void AddCreature(CreatureInstance creature)
         {
             Vector2 offset = Random.insideUnitCircle * (radius * 0.5f);
-            Vector3 position = transform.position + new Vector3(offset.x, 0.05f, offset.y);
+            Vector3 position = transform.position + new Vector3(offset.x, 0f, offset.y);
+            position.y = land.HeightAt(position) + 0.05f;
             Creature.SpawnResident(creature, transform.position, position, radius * 0.7f).transform.SetParent(residents, true);
         }
 
@@ -43,6 +67,7 @@ namespace TinyWorld
         {
             var boss = Instantiate(model, transform.position, Quaternion.Euler(0f, 180f, 0f), residents).transform;
             boss.localScale = Vector3.one * 0.45f;
+            Settle();
             return boss;
         }
 

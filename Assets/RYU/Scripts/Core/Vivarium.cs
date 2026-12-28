@@ -28,6 +28,7 @@ namespace TinyWorld
         public readonly Element Theme;
         public readonly List<CreatureInstance> Creatures = new List<CreatureInstance>();
         public readonly List<PropData> Props = new List<PropData>();
+        public readonly Terrarium Land = new Terrarium();
 
         public SpeciesData Breeding { get; private set; }
         public float BreedLeft { get; private set; }

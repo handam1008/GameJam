@@ -49,116 +49,108 @@ namespace TinyWorld
                 Part("Ball", t, V(x * side, y, z), V(size, size * 0.6f, size * 0.25f), Blush, V(0, turn * side, 0));
         }
 
-        public static GameObject Creature(Element e)
+        // ── 달팽이 8종 (Docs/Concepts/SnailVariants-v1.png) ──
+
+        /// 모두 같은 몸을 쓰고 색, 껍데기, 장식만 다르다.
+        static GameObject Snail(string name, Color skin, Action<Transform> dress, float lift = 0f) => Model(name, t =>
         {
-            var main = Of(e);
-            var bright = Bright(e);
-            switch (e)
+            var body = Group("Body", t, V(0, lift, 0));
+            if (lift > 0f) Wobble(body, 2.4f, V(3, 0, 0), V(0, 0.06f, 0));
+            var m = Toon(name + "Skin", skin);
+            Part("SnailBody", body, Vector3.zero, Vector3.one, m);
+            foreach (int s in new[] { -1, 1 })
             {
-                case Element.Fire:
-                    return Model("FireLizard", t =>
-                    {
-                        var belly = Toon("FireBelly", Color.Lerp(Palette.Fire, Palette.Cream, 0.65f));
-                        Part("Ball", t, V(0, 0.52f, -0.05f), V(0.78f, 0.74f, 1.05f), main);
-                        Part("Ball", t, V(0, 0.44f, 0.08f), V(0.62f, 0.62f, 0.92f), belly);
-                        var head = Group("Head", t, V(0, 0.98f, 0.42f));
-                        Wobble(head, 1.7f, V(4, 0, 3));
-                        Part("Ball", head, Vector3.zero, V(0.86f, 0.74f, 0.8f), main);
-                        Part("Ball", head, V(0, -0.13f, 0.25f), V(0.56f, 0.36f, 0.5f), belly);
-                        Eyes(head, 0.25f, 0.07f, 0.33f, 0.25f, 28f);
-                        Cheeks(head, 0.31f, -0.1f, 0.27f, 0.15f, 42f);
-                        foreach (int s in new[] { -1, 1 })
-                        {
-                            Part("Drop", head, V(0.32f * s, 0.12f, -0.12f), V(0.28f, 0.52f, 0.1f), bright, V(-25, 0, -58 * s));
-                            Part("Ball", t, V(0.33f * s, 0.16f, 0.3f), V(0.27f, 0.34f, 0.32f), main);
-                            Part("Ball", t, V(0.35f * s, 0.16f, -0.35f), V(0.3f, 0.34f, 0.34f), main);
-                        }
-                        for (int i = 0; i < 3; i++) Part("Drop", t, V(0, 0.8f - i * 0.05f, 0.05f - i * 0.23f), V(0.2f, 0.34f - i * 0.05f, 0.16f), bright, V(-28, 0, 0));
-                        var tail = Group("Tail", t, V(0, 0.45f, -0.5f));
-                        Wobble(tail, 3.2f, V(0, 16, 0));
-                        Part("Ball", tail, V(0, 0.02f, -0.14f), V(0.36f, 0.34f, 0.5f), main);
-                        Part("Ball", tail, V(0, 0.13f, -0.42f), V(0.24f, 0.24f, 0.4f), main, V(35, 0, 0));
-                        var fire = Group("TailFlame", tail, V(0, 0.18f, -0.6f));
-                        Wobble(fire, 11f, V(0, 0, 7), default, V(0.1f, 0.18f, 0.1f));
-                        Part("Drop", fire, Vector3.zero, V(0.46f, 0.76f, 0.46f), bright);
-                        Part("Drop", fire, V(0, -0.02f, 0.13f), V(0.26f, 0.46f, 0.26f), Flame);
-                    });
-                case Element.Water:
-                    return Model("WaterDrop", t =>
-                    {
-                        var body = Group("Body", t);
-                        Wobble(body, 3f, default, default, V(0.04f, -0.05f, 0.04f));
-                        Part("Drop", body, V(0, 0.02f, 0), V(1.25f, 1.6f, 1.2f), Toon("WaterBody", Palette.Water, Color.Lerp(Palette.Water, Palette.Cream, 0.7f), 0.8f, 0.1f, 0f, true, new Vector2(0.45f, 1.05f)));
-                        Part("Ball", body, V(0, 0.36f, 0.2f), V(0.82f, 0.62f, 0.72f), Toon("WaterBelly", Color.Lerp(Palette.Water, Palette.Cream, 0.72f)));
-                        Eyes(body, 0.25f, 0.68f, 0.55f, 0.29f, 24f);
-                        Cheeks(body, 0.4f, 0.5f, 0.49f, 0.17f, 38f);
-                        foreach (int s in new[] { -1, 1 })
-                        {
-                            var fin = Group("Fin", body, V(0.5f * s, 0.55f, 0), V(0, 0, -70 * s));
-                            Wobble(fin, 4.5f, V(0, 0, 16));
-                            Part("Drop", fin, Vector3.zero, V(0.3f, 0.5f, 0.13f), bright);
-                            Part("Ball", t, V(0.24f * s, 0.07f, 0.2f), V(0.32f, 0.18f, 0.42f), main);
-                        }
-                        for (int i = 0; i < 3; i++)
-                        {
-                            var bubble = Part("Ball", t, Quaternion.Euler(0, i * 120, 0) * V(0.62f, 1.15f + i * 0.13f, 0), 0.16f - i * 0.025f, bright);
-                            Wobble(bubble, 1.8f, default, V(0, 0.14f, 0), default, default, i * 2f);
-                        }
-                    });
-                case Element.Wind:
-                    return Model("WindBird", t =>
-                    {
-                        var body = Group("Body", t, V(0, 0.82f, 0));
-                        Wobble(body, 3.4f, V(3, 0, 0), V(0, 0.1f, 0));
-                        Part("Ball", body, Vector3.zero, V(0.98f, 0.94f, 1f), main);
-                        Part("Ball", body, V(0, -0.13f, 0.13f), V(0.78f, 0.68f, 0.8f), White);
-                        Eyes(body, 0.25f, 0.13f, 0.38f, 0.24f, 30f);
-                        Cheeks(body, 0.35f, -0.03f, 0.34f, 0.14f, 45f);
-                        Part("Cone", body, V(0, 0.02f, 0.46f), V(0.2f, 0.26f, 0.15f), Gold, V(96, 0, 0));
-                        for (int i = -1; i <= 1; i++)
-                        {
-                            Part("Drop", body, V(0.07f * i, 0.4f, 0.03f), V(0.15f, 0.42f - Mathf.Abs(i) * 0.1f, 0.09f), bright, V(-22, 0, -24 * i));
-                            Part("Drop", body, V(0.1f * i, -0.06f, -0.4f), V(0.2f, 0.62f, 0.09f), i == 0 ? bright : main, V(-72, 0, -26 * i));
-                        }
-                        foreach (int s in new[] { -1, 1 })
-                        {
-                            var wing = Group("Wing", body, V(0.42f * s, 0.1f, -0.03f), V(0, 0, -78 * s));
-                            Wobble(wing, 13f, V(0, 0, 34 * s));
-                            Part("Drop", wing, V(0, -0.05f, 0), V(0.52f, 0.92f, 0.13f), main, V(0, 90, 0));
-                            Part("Drop", wing, V(0.03f * s, -0.02f, -0.02f), V(0.34f, 0.7f, 0.15f), White, V(0, 90, 0));
-                            Part("Ball", body, V(0.17f * s, -0.47f, 0.08f), V(0.13f, 0.12f, 0.22f), Gold);
-                        }
-                    });
-                default:
-                    return Model("StoneTurtle", t =>
-                    {
-                        var skin = Toon("TurtleSkin", Color.Lerp(Palette.Leaf, Palette.GrassTip, 0.45f));
-                        Part("Dome", t, V(0, 0.36f, -0.1f), V(1.45f, 1.5f, 1.55f), Toon("TurtleShell", Palette.Earth, Palette.Leaf, 0.95f));
-                        Part("Torus", t, V(0, 0.42f, -0.1f), V(1.52f, 2f, 1.62f), Toon("TurtleRim", Color.Lerp(Palette.Earth, Palette.Cream, 0.4f)));
-                        Part("Ball", t, V(0, 0.38f, -0.1f), V(1.15f, 0.45f, 1.25f), skin);
-                        for (int i = 0; i < 5; i++)
-                        {
-                            var at = Quaternion.Euler(0, i * 72 + 20, 0) * V(0, 0, 0.5f);
-                            Part("Rock", t, V(at.x, 0.78f, at.z - 0.1f), V(0.34f, 0.24f, 0.34f), main, V(0, i * 50, 0));
-                        }
-                        var sprout = Group("Sprout", t, V(0, 1.06f, -0.1f));
-                        Wobble(sprout, 2f, V(0, 0, 7));
-                        Part("Rod", sprout, V(0, 0.12f, 0), V(0.07f, 0.28f, 0.07f), WoodDark);
-                        foreach (int s in new[] { -1, 1 }) Part("Drop", sprout, V(0, 0.22f, 0), V(0.24f, 0.38f, 0.08f), Leaf, V(0, 0, -52 * s));
-                        var head = Group("Head", t, V(0, 0.62f, 0.86f));
-                        Wobble(head, 1.6f, V(5, 0, 3), V(0, 0.02f, 0.03f));
-                        Part("Ball", head, Vector3.zero, V(0.66f, 0.6f, 0.62f), skin);
-                        Eyes(head, 0.2f, 0.05f, 0.24f, 0.2f, 26f);
-                        Cheeks(head, 0.25f, -0.09f, 0.21f, 0.12f, 42f);
-                        foreach (int s in new[] { -1, 1 })
-                        {
-                            Part("Ball", t, V(0.52f * s, 0.18f, 0.42f), V(0.34f, 0.38f, 0.4f), skin);
-                            Part("Ball", t, V(0.52f * s, 0.18f, -0.6f), V(0.34f, 0.38f, 0.4f), skin);
-                        }
-                        Part("Cone", t, V(0, 0.3f, -0.82f), V(0.2f, 0.32f, 0.2f), skin, V(-105, 0, 0));
-                    });
+                var horn = Group("Horn", body, V(0.17f * s, 0.6f, 0.62f), V(8, 0, -14 * s));
+                Wobble(horn, 2.1f, V(5, 0, 4), default, default, default, s);
+                Part("Ball", horn, V(0, 0.08f, 0), V(0.13f, 0.34f, 0.13f), m);
+                Part("Ball", body, V(0.225f * s, 0.43f, 0.85f), V(0.09f, 0.1f, 0.07f), Black, V(0, 40 * s, 0));
             }
-        }
+            Part("Ball", body, V(0, 0.27f, 0.87f), V(0.34f, 0.026f, 0.2f), Black);
+            dress(body);
+        });
+
+        public static GameObject VolcanoSnail() => Snail("VolcanoSnail", Color.Lerp(Palette.StoneDark, Palette.Stone, 0.55f), t =>
+        {
+            var iron = Toon("IronShell", Color.Lerp(Palette.Ink, Palette.StoneDark, 0.5f));
+            var shell = Group("Shell", t, V(0, 0.2f, -0.12f), V(-10, 0, 0));
+            shell.localScale = V(1.12f, 1.32f, 1.12f);
+            Part("ShellTall", shell, Vector3.zero, Vector3.one, iron);
+            Part("TallSeams", shell, Vector3.zero, Vector3.one, Toon("LavaSeam", Palette.Fire, null, 0f, 0.5f, 0f, false));
+            // 발을 덮은 검은 비늘
+            foreach (int s in new[] { -1, 1 })
+                for (int i = 0; i < 5; i++) Part("Ball", t, V((0.24f + 0.035f * Mathf.Min(i, 3)) * s, 0.09f, -0.6f + i * 0.27f), V(0.22f, 0.24f, 0.32f), iron, V(0, 0, 18 * s));
+        });
+
+        public static GameObject DesertSnail() => Snail("DesertSnail", Color.Lerp(Palette.Horizon, Palette.Fire, 0.14f), t =>
+        {
+            var shell = Group("Shell", t, V(0, 0.77f, -0.2f));
+            shell.localScale = Vector3.one * 1.24f;
+            Part("Ball", shell, Vector3.zero, Vector3.one, Toon("DesertShell", Color.Lerp(Palette.Path, Palette.Cream, 0.25f)));
+            Part("BallBand", shell, Vector3.zero, Vector3.one, Toon("DesertBand", Color.Lerp(Palette.Fire, Palette.Path, 0.4f), null, 0f, 0f, 0f, false));
+        });
+
+        public static GameObject AppleSnail() => Snail("AppleSnail", Color.Lerp(Palette.Wind, Palette.Cream, 0.4f), t =>
+        {
+            var shell = Group("Shell", t, V(0, 0.77f, -0.2f));
+            shell.localScale = V(1.12f, 1.26f, 1.26f);
+            Part("Ball", shell, Vector3.zero, Vector3.one, Of(Element.Water));
+            Part("BallSpiral", shell, Vector3.zero, Vector3.one, Toon("WaterSpiral", Color.Lerp(Palette.Water, Palette.Shadow, 0.55f), null, 0f, 0f, 0f, false));
+            // 입구를 막는 뚜껑
+            foreach (int s in new[] { -1, 1 }) Part("Ball", t, V(0.4f * s, 0.42f, 0.12f), V(0.1f, 0.24f, 0.44f), White, V(-28, 0, 0));
+        });
+
+        public static GameObject ConeSnail() => Snail("ConeSnail", Color.Lerp(Palette.SkyMid, Palette.Cream, 0.2f), t =>
+        {
+            var shell = Group("Shell", t, V(0, 0.2f, -0.12f), V(-14, 0, 0));
+            shell.localScale = V(1.12f, 1.36f, 1.12f);
+            Part("ShellCone", shell, Vector3.zero, Vector3.one, White);
+            Part("ConeBands", shell, Vector3.zero, Vector3.one, Toon("WaterBand", Palette.Water, null, 0f, 0f, 0f, false));
+            Part("Cone", t, V(0, 0.36f, 0.93f), V(0.16f, 0.24f, 0.16f), Toon("ConeSnailSkin", Color.Lerp(Palette.SkyMid, Palette.Cream, 0.2f)), V(88, 0, 0));
+        });
+
+        public static GameObject VioletSnail() => Snail("VioletSnail", Color.Lerp(Palette.Wind, Palette.Cream, 0.5f), t =>
+        {
+            Part("Ball", t, V(0, 0.75f, -0.2f), 1.18f, Toon("VioletShell", Palette.Magic));
+            // 거품 뗏목
+            var foam = Toon("Foam", Color.Lerp(Color.Lerp(Palette.Magic, Palette.SkyMid, 0.45f), Palette.Cream, 0.35f));
+            for (int i = 0; i < 7; i++)
+            {
+                var at = Quaternion.Euler(0, i * 360f / 7f + 12f, 0) * V(0, -0.12f, 0.48f);
+                var bubble = Part("Ball", t, V(at.x, at.y, at.z * 1.35f), 0.44f + i % 2 * 0.06f, foam);
+                Wobble(bubble, 2.2f, default, default, V(0.06f, 0.06f, 0.06f), default, i);
+                Part("Ball", t, V(at.x * 1.25f, at.y + 0.13f, at.z * 1.6f), 0.08f, Glint);
+            }
+        }, 0.36f);
+
+        public static GameObject SeaButterfly() => Snail("SeaButterfly", Palette.Cream, t =>
+        {
+            Part("Ball", t, V(0, 0.74f, -0.2f), 1.12f, Toon("ButterflyShell", Color.Lerp(Palette.Wind, Palette.Cream, 0.35f), Palette.Cream, 0.6f, 0.08f, 0f, true, new Vector2(0.1f, 0.6f)));
+            Part("Ball", t, V(0.27f, 1.1f, 0.12f), V(0.2f, 0.26f, 0.08f), Glint, V(-38, 32, 30));
+            Part("Ball", t, V(0.42f, 0.87f, 0.12f), V(0.09f, 0.11f, 0.05f), Glint, V(-15, 52, 0));
+            foreach (int s in new[] { -1, 1 })
+            {
+                var wing = Group("Wing", t, V(0.3f * s, 0.24f, 0.05f));
+                Wobble(wing, 5f, V(0, 0, 24 * s));
+                Part("Ball", wing, V(0.42f * s, 0.02f, -0.04f), V(0.95f, 0.1f, 0.56f), Of(Element.Wind), V(0, 14 * s, 10 * s));
+            }
+        }, 0.5f);
+
+        public static GameObject SwingSnail() => Snail("SwingSnail", Color.Lerp(Palette.Horizon, Palette.Cream, 0.45f), t =>
+        {
+            // 옆으로 기운 크고 납작한 껍데기
+            var shell = Group("Shell", t, V(0.05f, 0.82f, -0.2f), V(0, 0, -14));
+            shell.localScale = V(0.86f, 1.4f, 1.4f);
+            Part("Ball", shell, Vector3.zero, Vector3.one, Of(Element.Earth));
+            Part("BallSpiral", shell, Vector3.zero, Vector3.one, Toon("EarthSpiral", Color.Lerp(Palette.Earth, Palette.WoodDark, 0.6f), null, 0f, 0f, 0f, false));
+        });
+
+        public static GameObject GiantSnail() => Snail("GiantAfricanSnail", Color.Lerp(Palette.Earth, Palette.Horizon, 0.45f), t =>
+        {
+            var shell = Group("Shell", t, V(0, 0.2f, -0.08f), V(-22, 0, 0));
+            shell.localScale = V(1.34f, 1.62f, 1.34f);
+            Part("ShellLong", shell, Vector3.zero, Vector3.one, Toon("AfricanShell", Color.Lerp(Palette.Wood, Palette.WoodDark, 0.25f)));
+            Part("LongStripes", shell, Vector3.zero, Vector3.one, Toon("AfricanStripe", Color.Lerp(Palette.Horizon, Palette.Cream, 0.35f), null, 0f, 0f, 0f, false));
+        });
 
         public static GameObject Prop(Element e)
         {
@@ -286,64 +278,67 @@ namespace TinyWorld
                 Part("Crystal", t, Quaternion.Euler(0, i * 78, 0) * V(0, -0.1f, i == 0 ? 0f : 0.35f), V(1.1f, 1.9f - i * 0.25f, 1.1f), m, i == 0 ? Vector3.zero : V(24, i * 78, 0));
         });
 
-        public static GameObject Boss() => Model("AncientGiant", t =>
+        /// 거대 군소. 껍데기 대신 등의 날개막(FlapL, FlapR)을 펄럭인다.
+        public static GameObject Boss() => Model("GiantSeaHare", t =>
         {
-            var rock = Toon("GiantRock", Color.Lerp(Palette.Stone, Palette.StoneDark, 0.4f), Palette.Leaf, 0.9f);
-            var dark = DarkStone;
-            var rune = Toon("GiantEye", Color.Lerp(Palette.Gold, Palette.Fire, 0.25f), null, 0f, 0.9f, 0f, false);
-            Part("Boulder", t, V(0, 3.35f, 0), V(5f, 3.9f, 3.6f), rock);
-            Part("Rock", t, V(0, 2.05f, 0), V(3.2f, 1.9f, 2.6f), dark);
-            Part("Ball", t, V(0, 3.5f, 1.32f), V(1.15f, 1.15f, 0.5f), dark);
-            var core = Part("Crystal", t, V(0, 3.05f, 1.45f), V(1.15f, 0.95f, 0.8f), rune);
-            Wobble(core, 2.5f, default, default, V(0.08f, 0.08f, 0.08f));
-            var head = Group("Head", t, V(0, 5.15f, 0.55f));
-            Wobble(head, 1.3f, V(3, 6, 0));
-            Part("Box", head, Vector3.zero, V(1.9f, 1.55f, 1.6f), rock);
-            Part("Box", head, V(0, 0.32f, 0.68f), V(1.95f, 0.42f, 0.55f), dark, V(8, 0, 0));
-            Part("Box", head, V(0, -0.55f, 0.42f), V(1.45f, 0.7f, 1.1f), dark);
+            var skin = Toon("SeaHareSkin", Color.Lerp(Color.Lerp(Palette.Wood, Palette.Shadow, 0.45f), Palette.Danger, 0.12f), Color.Lerp(Palette.Earth, Palette.Magic, 0.3f), 0.55f, 0f, 0f, true, new Vector2(0.15f, 0.7f));
+            var flap = Toon("SeaHareFlap", Color.Lerp(Palette.Shadow, Palette.Magic, 0.35f));
+            var rim = Toon("SeaHareRim", Color.Lerp(Palette.Magic, Palette.Cream, 0.35f), null, 0f, 0.15f);
+            var spot = Toon("SeaHareSpot", Color.Lerp(Palette.Earth, Palette.Cream, 0.55f), null, 0f, 0.1f, 0f, false);
+            Part("SnailBody", t, V(0, 0, 0), V(6.6f, 5.4f, 5.2f), skin);
+            Part("Ball", t, V(0, 2.7f, -0.9f), V(3.7f, 3.4f, 5.2f), skin);
+            // 등에 난 먹물 주머니
+            var ink = Part("Ball", t, V(0, 4.25f, -1f), V(1.5f, 1.1f, 2f), Magic);
+            Wobble(ink, 2.5f, default, default, V(0.07f, 0.1f, 0.07f));
             foreach (int s in new[] { -1, 1 })
             {
-                Part("Ball", head, V(0.44f * s, 0.02f, 0.78f), V(0.42f, 0.26f, 0.2f), rune, V(0, 0, 14 * s));
-                Part("Crystal", head, V(0.85f * s, 0.45f, -0.1f), V(1.1f, 1.7f, 1.1f), Magic, V(-10, 0, -32 * s));
-                for (int i = 0; i < 2; i++) Part("Drop", head, V(0.32f * s * (1 - i * 0.5f), -0.7f, 0.95f - i * 0.05f), V(0.42f, 1f, 0.24f), Leaf, V(180, 0, 8 * s));
+                var wing = Group(s < 0 ? "FlapL" : "FlapR", t, V(1.25f * s, 2.9f, -0.9f), V(0, 0, -20 * s));
+                Part("Ball", wing, V(0.25f * s, 1.05f, 0), V(0.55f, 3f, 5f), rim);
+                Part("Ball", wing, V(0.32f * s, 1f, 0), V(0.62f, 2.7f, 4.6f), flap);
 
-                var arm = Group(s < 0 ? "ArmL" : "ArmR", t, V(2.35f * s, 4.3f, 0.1f));
-                Part("Rock", arm, V(0.2f * s, 0.05f, 0), V(2.4f, 2f, 2.3f), rock);
-                Part("Boulder", arm, V(0.42f * s, -1.35f, 0.1f), V(1.5f, 2.2f, 1.5f), dark);
-                Part("Rock", arm, V(0.5f * s, -2.85f, 0.25f), V(2.1f, 2.2f, 2.1f), rock);
-                Part("Torus", arm, V(0.46f * s, -1.95f, 0.17f), V(1.75f, 2.6f, 1.75f), rune);
-                Part("Crystal", arm, V(0.55f * s, 0.55f, -0.35f), V(1f, 1.5f, 1f), Magic, V(-20, 0, -28 * s));
+                // 토끼 귀 같은 더듬이와 입가의 넓은 더듬이
+                var ear = Group("Ear", t, V(0.75f * s, 3.3f, 2.5f), V(-6, 0, -20 * s));
+                Wobble(ear, 1.7f, V(6, 0, 5), default, default, default, s);
+                Part("Ball", ear, V(0, 1f, 0), V(0.85f, 2.6f, 0.65f), skin);
+                Part("Ball", ear, V(0, 1.15f, 0.16f), V(0.48f, 1.9f, 0.42f), rim);
+                var lip = Group("Lip", t, V(1f * s, 1.5f, 4.3f), V(70, 40 * s, 0));
+                Wobble(lip, 2.3f, V(8, 0, 6), default, default, default, s);
+                Part("Ball", lip, V(0, 0.5f, 0), V(1f, 1.7f, 0.5f), skin);
 
-                Part("Box", t, V(1.05f * s, 1.15f, 0), V(1.35f, 1.9f, 1.5f), dark);
-                Part("Box", t, V(1.1f * s, 0.36f, 0.25f), V(1.75f, 0.75f, 2.2f), rock);
+                Part("Ball", t, V(1.5f * s, 2.4f, 4.42f), V(0.62f, 0.7f, 0.42f), Black, V(0, 40 * s, 0));
+                Part("Ball", t, V(1.58f * s, 2.55f, 4.62f), 0.17f, Glint);
+                foreach (var at in new[] { V(2.45f, 1.4f, 2.3f), V(2.35f, 2.2f, 1.1f), V(2.42f, 1.1f, 0.2f), V(2.05f, 1f, -1.5f) }) Part("Ball", t, V(at.x * s, at.y, at.z), V(0.3f, 0.5f, 0.55f), spot);
             }
-            // 등과 어깨에 자란 나무가 오랜 세월을 보여준다.
-            var pine = Group("Pine", t, V(-1.5f, 4.9f, -0.7f), V(-8, 0, 12));
-            pine.localScale = Vector3.one * 0.62f;
-            PrefabUtility.InstantiatePrefab(Pine, pine);
-            var tree = Group("Tree", t, V(0.9f, 4.85f, -0.95f), V(-14, 0, -8));
-            tree.localScale = Vector3.one * 0.55f;
-            PrefabUtility.InstantiatePrefab(DecorTree, tree);
+            Part("Ball", t, V(0, 1.35f, 4.93f), V(1.3f, 0.09f, 0.2f), Black);
         });
 
-        public static GameObject Wizard() => Model("Wizard", t =>
+        /// 주인공. 밀짚모자를 쓰고 잠자리채(Net)를 든다. 휘두를 때 Net이 움직인다.
+        public static GameObject Collector() => Model("Collector", t =>
         {
-            var robe = Toon("Robe", Color.Lerp(Palette.Magic, Palette.Shadow, 0.45f));
-            var cape = Toon("Cape", Color.Lerp(Palette.Shadow, Palette.Ink, 0.25f));
+            var shirt = Toon("CollectorShirt", Palette.Cream);
+            var vest = Toon("CollectorVest", Color.Lerp(Palette.Leaf, Palette.GrassDark, 0.5f));
+            var shorts = Toon("CollectorShorts", Color.Lerp(Palette.Wood, Palette.Path, 0.25f));
+            var straw = Toon("Straw", Color.Lerp(Palette.Gold, Palette.Path, 0.55f));
+            var ribbon = Toon("HatRibbon", Color.Lerp(Palette.Danger, Palette.Fire, 0.4f));
             var skin = Toon("Skin", Color.Lerp(Palette.Horizon, Palette.Cream, 0.45f));
             var hair = Toon("Hair", Color.Lerp(Palette.Wood, Palette.Horizon, 0.25f));
-            foreach (int s in new[] { -1, 1 }) Part("Ball", t, V(0.17f * s, 0.09f, 0.08f), V(0.27f, 0.2f, 0.42f), WoodDark);
-            Part("Robe", t, V(0, 0.08f, 0), V(1.12f, 1.05f, 1f), robe);
-            Part("Torus", t, V(0, 0.15f, 0), V(1.14f, 0.7f, 1.02f), Gold);
-            Part("Torus", t, V(0, 0.62f, 0), V(0.82f, 1.1f, 0.74f), WoodDark);
-            Part("Box", t, V(0, 0.62f, 0.36f), V(0.17f, 0.15f, 0.07f), Gold);
-            var back = Group("Cape", t, V(0, 1.05f, -0.14f), V(9, 0, 0));
-            Wobble(back, 2.6f, V(5, 0, 2));
-            Part("Drop", back, V(0, 0.08f, -0.06f), V(1.15f, 1.15f, 0.24f), cape, V(180, 0, 0));
             foreach (int s in new[] { -1, 1 })
             {
-                Part("Drop", t, V(0.27f * s, 1.02f, 0.02f), V(0.3f, 0.55f, 0.3f), robe, V(s > 0 ? 128 : 150, 0, s > 0 ? 30 : -26));
-                Part("Ball", t, s > 0 ? V(0.48f, 0.82f, 0.32f) : V(-0.42f, 0.62f, 0.1f), 0.18f, skin);
+                Part("Ball", t, V(0.16f * s, 0.1f, 0.06f), V(0.26f, 0.22f, 0.42f), WoodDark);
+                Part("Rod", t, V(0.15f * s, 0.27f, 0), V(0.15f, 0.26f, 0.15f), skin);
+                Part("Rod", t, V(0.15f * s, 0.44f, 0), V(0.29f, 0.24f, 0.31f), shorts);
+            }
+            Part("Robe", t, V(0, 0.48f, 0), V(0.78f, 0.7f, 0.66f), shirt);
+            Part("Robe", t, V(0, 0.52f, -0.02f), V(0.84f, 0.6f, 0.7f), vest);
+            Part("Torus", t, V(0, 0.54f, 0), V(0.72f, 0.8f, 0.62f), WoodDark);
+            // 스카프
+            Part("Torus", t, V(0, 1.1f, 0.01f), V(0.42f, 1.3f, 0.42f), ribbon);
+            foreach (int s in new[] { -1, 1 })
+            {
+                Vector3 shoulder = V(0.2f * s, 1.02f, 0), hand = s > 0 ? V(0.48f, 0.82f, 0.32f) : V(-0.44f, 0.64f, 0.1f);
+                var arm = hand - shoulder;
+                Part("Rod", t, shoulder + arm * 0.45f, V(0.2f, arm.magnitude, 0.2f), shirt, Quaternion.FromToRotation(Vector3.up, arm).eulerAngles);
+                Part("Ball", t, hand, 0.18f, skin);
             }
             var head = Group("Head", t, V(0, 1.35f, 0.03f));
             Wobble(head, 1.9f, V(2, 0, 2));
@@ -351,16 +346,25 @@ namespace TinyWorld
             Part("Ball", head, V(0, 0, 0.03f), V(0.6f, 0.56f, 0.56f), skin);
             Eyes(head, 0.13f, 0f, 0.27f, 0.14f, 20f);
             Cheeks(head, 0.2f, -0.09f, 0.24f, 0.1f, 36f);
-            Part("Hat", head, V(0, 0.2f, 0), V(0.95f, 1.05f, 0.95f), robe, V(-7, 0, 0));
-            Part("Torus", head, V(0, 0.32f, -0.02f), V(0.7f, 1.1f, 0.7f), Gold, V(-7, 0, 0));
-            Part("Crystal", head, V(0, 0.27f, 0.33f), V(0.24f, 0.2f, 0.18f), Magic);
-            // 지팡이
-            var staff = Group("Staff", t, V(0.5f, 0.05f, 0.36f), V(6, 0, -3));
-            Part("Rod", staff, V(0, 0.85f, 0), V(0.08f, 1.65f, 0.08f), Wood);
-            Part("Torus", staff, V(0, 1.86f, 0), V(0.52f, 0.7f, 0.52f), Gold, V(90, 0, 0));
-            var gem = Group("Gem", staff, V(0, 1.72f, 0));
-            Wobble(gem, 2.2f, default, V(0, 0.03f, 0), default, V(0, 90, 0));
-            Part("Crystal", gem, Vector3.zero, V(0.5f, 0.32f, 0.5f), Magic);
+            var hat = Group("Hat", head, V(0, 0.2f, -0.03f), V(-9, 0, 0));
+            Part("Rod", hat, Vector3.zero, V(1.22f, 0.06f, 1.22f), straw);
+            Part("Dome", hat, V(0, 0.01f, 0), V(0.72f, 0.78f, 0.72f), straw);
+            Part("Torus", hat, V(0, 0.07f, 0), V(0.76f, 1.3f, 0.76f), ribbon);
+
+            var net = Group("Net", t, V(0.5f, 0.82f, 0.34f), V(14, 0, -10));
+            Part("Rod", net, V(0, 0.45f, 0), V(0.07f, 1.7f, 0.07f), Wood);
+            Part("Torus", net, V(0, 1.63f, 0), V(0.8f, 0.8f, 0.8f), Gold, V(90, 0, 0));
+            Part("Cone", net, V(0, 1.63f, 0), V(0.74f, 0.85f, 0.74f), NetCloth, V(-100, 0, 0));
+        });
+
+        public static Material NetCloth => Material("NetCloth", "Glass", m => { m.SetColor("_BaseColor", Palette.Cream.Alpha(0.28f)); m.SetColor("_RimColor", Palette.Cream.Alpha(0.85f)); m.SetFloat("_RimPower", 1.6f); m.SetFloat("_Hex", 1f); m.SetFloat("_Streak", 0f); });
+
+        /// 던진 그물. 가운데가 원점이고 대상 위에 덮인다.
+        public static GameObject ThrownNet() => Prefab($"{Root}/Prefabs/ThrownNet.prefab", t =>
+        {
+            Part("Dome", t, V(0, -0.3f, 0), V(1f, 1.3f, 1f), NetCloth);
+            Part("Torus", t, V(0, -0.28f, 0), V(1.06f, 0.8f, 1.06f), Gold);
+            for (int i = 0; i < 6; i++) Part("Ball", t, Quaternion.Euler(0, i * 60, 0) * V(0, -0.3f, 0.5f), 0.11f, WoodDark);
         });
 
         public static GameObject Jar() => Prefab($"{Root}/Prefabs/Jar.prefab", t =>

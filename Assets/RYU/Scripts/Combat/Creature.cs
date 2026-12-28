@@ -209,9 +209,10 @@ namespace TinyWorld
             to.y = 0f;
             Face(to);
             Move(to.normalized * speed);
-            float hop = Mathf.Abs(Mathf.Sin(Time.time * speed * 1.7f + home.z));
-            model.localPosition = Vector3.up * (hop * 0.16f);
-            model.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * speed * 1.7f + home.z) * 5f);
+            // 달팽이처럼 늘었다 줄었다 하며 미끄러진다.
+            float stretch = Mathf.Sin(Time.time * speed * 1.7f + home.z);
+            model.localScale = Vector3.Scale(model.localScale, new Vector3(1f - stretch * 0.05f, 1f - stretch * 0.05f, 1f + stretch * 0.12f));
+            model.localRotation = Quaternion.identity;
             stepLeft -= Time.deltaTime;
             if (stepLeft <= 0f && speed > 3f)
             {
@@ -243,7 +244,7 @@ namespace TinyWorld
         public bool CanShrink(out string reason)
         {
             reason = null;
-            if (mode != Mode.Wild) reason = "야생 생물이 아닙니다";
+            if (mode != Mode.Wild) reason = "야생 달팽이가 아닙니다";
             else if (HpRatio > CaptureHpRatio) reason = $"아직 너무 강합니다 (체력 {CaptureHpRatio * 100f:0}% 이하로)";
             else if (GameManager.Instance.Carried.IsFull) reason = "비바리움이 가득 찼습니다. 거점에서 정리하세요";
             return reason == null;

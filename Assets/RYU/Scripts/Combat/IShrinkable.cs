@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace TinyWorld
 {
-    /// 축소 마법의 대상
+    /// 그물로 잡아 작게 만들 수 있는 대상
     public interface IShrinkable
     {
         string Label { get; }

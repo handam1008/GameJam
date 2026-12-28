@@ -97,11 +97,12 @@ namespace TinyWorld
         {
             get
             {
-                if (CreaturesCaught == 0) return "야생 생물을 공격해 약하게 만들고 F로 축소하세요";
-                if (PropsCaught == 0) return "나무나 바위도 F로 줄여 담으세요. 같은 속성 생물이 강해집니다";
+                if (InsideVivarium) return "흙을 쌓고 물을 부어 나만의 작은 세계를 꾸며 보세요";
+                if (CreaturesCaught == 0) return "잠자리채로 달팽이를 약하게 만들고 우클릭으로 그물을 던지세요";
+                if (PropsCaught == 0) return "나무나 바위에도 그물을 던져 담으세요. 같은 속성 달팽이가 강해집니다";
                 if (!visitedVivarium) return "거점 책상(E)에서 비바리움 안으로 들어가 보세요";
                 if (GuardiansDefeated < guardiansNeeded) return $"지역 수호자를 쓰러뜨려 테마 비바리움을 얻으세요 ({GuardiansDefeated}/{guardiansNeeded})";
-                return "북쪽 관문의 거인을 줄이세요! 보호막: 불 → 땅 (물, 바람 생물 필요)";
+                return "북쪽 관문의 거대 군소를 잡으세요! 보호막: 불 → 땅 (물, 바람 달팽이 필요)";
             }
         }
 
@@ -134,9 +135,9 @@ namespace TinyWorld
                 if (!CanControl) return null;
                 if (NearTable) return "E  비바리움 관리 / 들어가기";
                 if (NearExit) return "E  밖으로 나가기";
-                if (InsideVivarium) return "Tab  비바리움 정리, 번식    빛나는 돌에서 E  나가기";
+                if (InsideVivarium) return "Tab  비바리움 정리, 번식    빛나는 돌에서 E 나가기";
                 var target = player.AimedShrinkable();
-                return target != null && target.CanShrink(out _) ? $"F  {target.Label} 축소!" : null;
+                return target != null && target.CanShrink(out _) ? $"우클릭  {target.Label} 잡기!" : null;
             }
         }
 
@@ -215,6 +216,7 @@ namespace TinyWorld
             view.Yaw = basePoint.eulerAngles.y;
             atmosphere.SetIndoor(false);
             state = State.Field;
+            RefreshJars(); // 꾸민 모습을 등에 멘 병에도 보여준다
             yield return GameUI.Instance.Fade(0f);
         }
 
@@ -247,9 +249,10 @@ namespace TinyWorld
             room.Show(Carried);
             room.exit.gameObject.SetActive(false);
             var tinyBoss = room.AddBoss(database.bossModel);
-            player.Teleport(room.transform.position + new Vector3(3f, 0.05f, -2f));
+            Vector3 beside = room.transform.position + new Vector3(3f, 0f, -2f);
+            player.Teleport(new Vector3(beside.x, room.land.HeightAt(beside) + 0.05f, beside.z));
 
-            // 작아진 거인 앞에서 시작해 유리병 밖, 책상 전체가 보이는 곳까지 물러난다.
+            // 작아진 군소 앞에서 시작해 유리병 밖, 책상 전체가 보이는 곳까지 물러난다.
             Vector3 center = room.transform.position;
             Vector3 nearPosition = center + new Vector3(1.2f, 4.2f, -7f);
             Vector3 farPosition = center + new Vector3(20f, 27f, -58f);
@@ -281,7 +284,7 @@ namespace TinyWorld
         {
             Carried.TryAdd(prop);
             PropsCaught++;
-            GameUI.Instance.Toast($"{prop.displayName}을(를) 담았다! {ElementChart.Name(prop.element)} 생물 +{prop.bonus * 100f:0}%");
+            GameUI.Instance.Toast($"{prop.displayName}을(를) 담았다! {ElementChart.Name(prop.element)} 달팽이 +{prop.bonus * 100f:0}%");
             RefreshJars();
         }
 
@@ -290,7 +293,7 @@ namespace TinyWorld
             if (index >= Carried.Creatures.Count) return;
             var creature = Carried.Creatures[index];
             if (Ally != null && Ally.Instance == creature) return;
-            if (creature.Fainted) { GameUI.Instance.Toast("기절한 생물은 비바리움 안에서 회복해야 합니다"); return; }
+            if (creature.Fainted) { GameUI.Instance.Toast("기절한 달팽이는 비바리움 안에서 회복해야 합니다"); return; }
             RecallAlly();
             Vector3 position = player.transform.position + player.transform.right * 1.8f;
             Ally = Creature.SpawnAlly(creature, Carried, position);
@@ -323,7 +326,7 @@ namespace TinyWorld
         public void OnGuardianDefeated(Element element)
         {
             Jars.Add(new Vivarium(ElementChart.Name(element) + " 비바리움", element));
-            GameUI.Instance.Banner($"{ElementChart.Name(element)} 비바리움 획득!", $"{ElementChart.Name(element)} 생물의 체력과 공격 +{Vivarium.ThemeBonus * 100f:0}%");
+            GameUI.Instance.Banner($"{ElementChart.Name(element)} 비바리움 획득!", $"{ElementChart.Name(element)} 달팽이의 체력과 공격 +{Vivarium.ThemeBonus * 100f:0}%");
             Sfx.Play(Sound.Fanfare, 0.9f, 0f);
             Fx.Confetti(player.Center, 40);
             RefreshJars();
@@ -332,13 +335,13 @@ namespace TinyWorld
         }
 
         void UpdateGateLabel() => gateLabel.SetText(GuardiansDefeated >= guardiansNeeded
-            ? "거인의 투기장\n보호막: 불 → 땅\n물, 바람 생물이 필요합니다"
+            ? "군소의 웅덩이\n보호막: 불 → 땅\n물, 바람 달팽이가 필요합니다"
             : $"잠긴 관문\n수호자 {GuardiansDefeated}/{guardiansNeeded}");
 
         IEnumerator OpenGate()
         {
             yield return new WaitForSeconds(3f);
-            GameUI.Instance.Banner("북쪽 관문이 열렸다", "고대 거인이 기다립니다");
+            GameUI.Instance.Banner("북쪽 관문이 열렸다", "거대 군소가 기다립니다");
             Sfx.Play(Sound.Gate);
             Feel.Shake(0.7f);
             Vector3 closed = gate.position;
