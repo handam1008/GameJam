@@ -19,40 +19,30 @@ namespace TinyWorld
 
         [Header("HUD")]
         public Text objective;
+        public Text playerLevel;
         public UiBar playerBar;
-        public GameObject allyCard;
-        public RawImage allyPortrait;
-        public Text allyName;
-        public UiBar allyBar;
-        public Image skillFill;
-        public Text skillText;
+        public UiBar expBar;
         public UiBar targetBar;
-        public Text targetTag;
         public UiBar bossBar;
         public UiBar shieldBar;
-        public Text jarName;
         public SlotView[] slots;
         public Image crosshair;
         public RectTransform marker;
         public Text markerText;
 
         [Header("알림")]
-        public GameObject prompt;
-        public Text promptKey;
-        public Text promptText;
+        public Text prompt;
         public CanvasGroup toastGroup;
         public Text toast;
         public CanvasGroup bannerGroup;
         public Text bannerTitle;
         public Text bannerSub;
 
-        [Header("포획 카드")]
-        public RectTransform captureCard;
-        public Image capturePanel;
-        public Image captureGlow;
+        [Header("잡은 달팽이")]
+        public CanvasGroup captureCard;
         public RawImage capturePortrait;
         public Text captureName;
-        public Text captureDetail;
+        public Text captureNote;
 
         [Header("타이틀")]
         public CanvasGroup title;
@@ -64,23 +54,17 @@ namespace TinyWorld
 
         [Header("엔딩")]
         public RectTransform ending;
-        public Text endingCreatures;
-        public Text endingProps;
-        public Text endingBirths;
-        public Text endingLevel;
-        public Text endingTime;
+        public Text endingSummary;
         public Button restartButton;
 
         Coroutine bannerRoutine, captureRoutine;
-        Vector2 captureHome, endingHome, skillSize, crosshairSize;
+        Vector2 endingHome, crosshairSize;
         float toastLeft, hurtAmount;
 
         void Awake()
         {
             Instance = this;
-            captureHome = captureCard.anchoredPosition;
             endingHome = ending.anchoredPosition;
-            skillSize = skillFill.rectTransform.sizeDelta;
             crosshairSize = crosshair.rectTransform.sizeDelta;
 
             title.gameObject.SetActive(true);
@@ -111,38 +95,22 @@ namespace TinyWorld
             if (!game.ShowHud) return;
 
             objective.text = game.Objective;
-            playerBar.fill.color = Color.Lerp(Palette.Danger, Palette.Heal, game.player.HpRatio * 1.6f - 0.3f);
-            playerBar.Set(game.player.HpRatio, $"{Mathf.CeilToInt(game.player.Hp)} / {game.player.MaxHp:0}");
-            UpdatePrompt(game.Prompt);
-            UpdateAlly(game.Ally);
-            var home = game.Vivarium;
-            jarName.text = $"비바리움 Lv.{home.Level + 1}   달팽이 {home.Creatures.Count}마리" + (home.Breeding != null ? $"   알 {Mathf.CeilToInt(home.BreedLeft)}초" : "");
-            for (int i = 0; i < slots.Length; i++) slots[i].Show(home.Quick[i], i, home.Out);
+            playerLevel.text = $"Lv.{game.player.Growth.Level}";
+            playerBar.fill.color = game.player.HpRatio < 0.3f ? Palette.Danger : Palette.Heal;
+            playerBar.Set(game.player.HpRatio);
+            expBar.Set(game.player.Growth.Exp / (float)game.player.Growth.Need);
+            UpdatePrompt(game.CatchTarget);
+            for (int i = 0; i < slots.Length; i++) slots[i].Show(game.Vivarium.Slots[i], game.Ally);
             UpdateEnemyBars(game);
             UpdateMarker(game);
         }
 
-        void UpdatePrompt(string message)
+        void UpdatePrompt(IShrinkable target)
         {
-            prompt.SetActive(!string.IsNullOrEmpty(message));
-            if (string.IsNullOrEmpty(message)) return;
-            int split = message.IndexOf("  ", System.StringComparison.Ordinal);
-            promptKey.text = message.Substring(0, split);
-            promptText.text = message.Substring(split + 2);
-        }
-
-        void UpdateAlly(Creature ally)
-        {
-            allyCard.SetActive(ally != null);
-            if (ally == null) return;
-            allyPortrait.enabled = true;
-            allyPortrait.texture = Portraits.Of(ally.Species.model);
-            allyName.text = ally.Label;
-            allyBar.Set(ally.HpRatio, $"{Mathf.CeilToInt(ally.Hp)} / {ally.MaxHp:0}");
-            float ready = 1f - ally.SkillLeft / Creature.SkillCooldown;
-            skillFill.rectTransform.sizeDelta = new Vector2(Mathf.Max(12f, skillSize.x * ready), skillSize.y);
-            skillFill.color = ready >= 1f ? Color.Lerp(ElementChart.Color(ally.Element), Palette.Cream, 0.15f + Mathf.Sin(Time.unscaledTime * 6f) * 0.15f) : Palette.Magic.Alpha(0.5f);
-            skillText.text = ready >= 1f ? $"R  {ElementChart.Name(ally.Element)}의 힘 준비 완료" : $"{Mathf.CeilToInt(ally.SkillLeft)}초";
+            prompt.enabled = target != null;
+            if (target == null) return;
+            prompt.text = target is Creature ? $"우클릭 {target.CatchChance * 100f:0}%" : $"우클릭 {target.Label}";
+            prompt.color = target is Creature ? Palette.Chance(target.CatchChance) : Palette.Cream;
         }
 
         void UpdateEnemyBars(GameManager game)
@@ -153,9 +121,9 @@ namespace TinyWorld
             shieldBar.gameObject.SetActive(fighting && boss.HasShield);
             if (fighting)
             {
-                bossBar.Set(boss.HpRatio, boss.Weakened ? "거대 군소   그물을 던지세요!" : "거대 군소");
+                bossBar.Set(boss.HpRatio, boss.Label);
                 shieldBar.fill.color = ElementChart.Color(boss.ShieldElement);
-                shieldBar.Set(boss.ShieldRatio, $"{ElementChart.Name(boss.ShieldElement)} 보호막   {ElementChart.Name(ElementChart.CounterOf(boss.ShieldElement))} 달팽이로 파괴");
+                shieldBar.Set(boss.ShieldRatio, $"{ElementChart.Name(ElementChart.CounterOf(boss.ShieldElement))} 달팽이가 필요합니다");
             }
 
             var target = !game.CanControl ? null : game.player.AimedEnemy();
@@ -164,10 +132,8 @@ namespace TinyWorld
             bool show = target != null && !(target is Boss);
             targetBar.gameObject.SetActive(show);
             if (!show) return;
-            bool capturable = target.HpRatio <= Creature.CaptureHpRatio;
-            targetBar.fill.color = capturable ? Palette.Magic : ElementChart.Color(target.Element);
+            targetBar.fill.color = ElementChart.Color(target.Element);
             targetBar.Set(target.HpRatio, target.Label);
-            targetTag.text = capturable ? "지금 우클릭으로 잡으세요!" : $"{ElementChart.Name(target.Element)} 속성   약점 {ElementChart.Name(ElementChart.CounterOf(target.Element))}";
         }
 
         void UpdateMarker(GameManager game)
@@ -217,23 +183,14 @@ namespace TinyWorld
 
         IEnumerator CaptureRoutine(CreatureInstance creature)
         {
-            Color color = ElementChart.Color(creature.species.element);
-            capturePanel.color = Color.Lerp(Palette.Ink, color, 0.35f).Alpha(0.95f);
-            captureGlow.color = color.Alpha(0.55f);
-            capturePortrait.enabled = true;
             capturePortrait.texture = Portraits.Of(creature.species.model);
             captureName.text = creature.species.displayName;
-            captureDetail.text = $"{ElementChart.Name(creature.species.element)} 속성   잠재력 {creature.potential:0.00}";
+            captureNote.enabled = GameManager.Instance.Vivarium.Box.Contains(creature);
             captureCard.gameObject.SetActive(true);
-
-            Vector2 hidden = captureHome + Vector2.right * (captureCard.sizeDelta.x + 100f);
-            yield return Ease.Tween(0.45f, t =>
-            {
-                captureCard.anchoredPosition = Vector2.LerpUnclamped(hidden, captureHome, Ease.OutBack(t));
-                capturePortrait.transform.localScale = Vector3.one * Ease.OutBack(Mathf.Clamp01(t * 1.3f - 0.3f));
-            });
-            yield return Ease.Tween(2.1f, t => captureGlow.transform.localScale = Vector3.one * (1f + Mathf.Sin(t * 14f) * 0.05f));
-            yield return Ease.Tween(0.3f, t => captureCard.anchoredPosition = Vector2.Lerp(captureHome, hidden, t * t));
+            captureCard.alpha = 1f;
+            yield return Ease.Tween(0.35f, t => captureCard.transform.localScale = Vector3.one * Ease.OutBack(t));
+            yield return new WaitForSecondsRealtime(1.5f);
+            yield return Ease.Tween(0.3f, t => captureCard.alpha = 1f - t);
             captureCard.gameObject.SetActive(false);
         }
 
@@ -255,11 +212,7 @@ namespace TinyWorld
         public void ShowEnding()
         {
             var game = GameManager.Instance;
-            endingCreatures.text = game.CreaturesCaught.ToString();
-            endingProps.text = game.PropsCaught.ToString();
-            endingBirths.text = game.Births.ToString();
-            endingLevel.text = $"Lv.{game.Vivarium.Level + 1}";
-            endingTime.text = $"{(int)game.PlayTime / 60}:{(int)game.PlayTime % 60:00}";
+            endingSummary.text = $"달팽이 {game.CreaturesCaught}마리를 잡고 {game.Births}마리가 태어났습니다\n{Mathf.Max(1, (int)game.PlayTime / 60)}분";
             ending.gameObject.SetActive(true);
             Vector2 hidden = endingHome + Vector2.down * (ending.sizeDelta.y + 80f);
             StartCoroutine(Ease.Tween(0.6f, t => ending.anchoredPosition = Vector2.LerpUnclamped(hidden, endingHome, Ease.OutBack(t))));

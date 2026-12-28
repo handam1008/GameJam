@@ -144,8 +144,6 @@ namespace TinyWorld
             Guardian(Zone("earth", 124, -76, 20, 4, PropsOf(Element.Earth), "Swing", "Giant"), Element.Earth, 154, -92.8f);
             Zone("coral", 204, 16, 14, 4, Props("산호", "조개"), "Cone", "SeaButterfly");
             Zone("pen", 36, -128, 13, 2, Props("소나무", "버섯"), "Swing");
-            foreach (var region in WorldLayout.Regions)
-                if (region.key != "plain" && region.key != "mount") AddLabel(field, WorldLayout.OnGround(region.position, 14f), region.name, 0.42f);
         }
 
         static void BuildPlaces()

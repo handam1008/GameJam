@@ -9,7 +9,7 @@ namespace TinyWorld
         public PropData[] props;
         public GameObject bossModel;
         public GameObject projectile;
-        public GameObject net;
+        public GameObject netCover;
 
         [Header("효과")]
         public Material glowDot;

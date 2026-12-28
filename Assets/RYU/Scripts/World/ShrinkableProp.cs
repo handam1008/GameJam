@@ -11,6 +11,7 @@ namespace TinyWorld
         System.Action onTaken;
 
         public string Label => data.displayName;
+        public float CatchChance => 1f;
         public Vector3 Center => transform.position + Vector3.up;
 
         public static void Spawn(PropData data, Vector3 position, System.Action onTaken)

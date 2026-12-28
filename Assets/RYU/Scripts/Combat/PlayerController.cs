@@ -11,11 +11,11 @@ namespace TinyWorld
         public float swingDamage = 14f;
         public float swingInterval = 0.45f;
         public float swingReach = 3.4f;
-        public float netRange = 13f;
-        public float netInterval = 0.8f;
+        public float catchReach = 5f;
+        public float hpPerLevel = 10f;
+        public float damagePerLevel = 1f;
         public float scoopInterval = 0.4f;
         public Transform model;
-        public Transform netTip;
         public ThirdPersonCamera view;
 
         const float DodgeSeconds = 0.28f;
@@ -23,8 +23,12 @@ namespace TinyWorld
         const float SwingHalfAngle = 75f;
 
         public Combatant FocusTarget { get; private set; }
+        public readonly Growth Growth = new Growth();
 
-        float swingLeft, hitLeft, dodgeLeft, dodgeCooldown, netLeft, scoopLeft;
+        IShrinkable catching;
+        Creature covering;
+        bool NetBusy => covering != null && covering.Covered;
+        float swingLeft, hitLeft, dodgeLeft, dodgeCooldown, scoopLeft;
         Vector3 dodgeDirection;
         float swing, stepLeft, runBlend, dodgeSpin;
         Transform net;
@@ -45,14 +49,26 @@ namespace TinyWorld
         public void HealFull() => Hp = MaxHp;
         public void Heal(float ratio) => Hp = Mathf.Min(MaxHp, Hp + MaxHp * ratio);
 
+        public bool GainExp(int amount)
+        {
+            int levels = Growth.Gain(amount);
+            if (levels == 0) return false;
+            MaxHp += hpPerLevel * levels;
+            if (!IsDown) HealFull();
+            return true;
+        }
+
         void Update()
         {
             swingLeft -= Time.deltaTime;
             dodgeCooldown -= Time.deltaTime;
-            netLeft -= Time.deltaTime;
             scoopLeft -= Time.deltaTime;
             Animate();
-            if (hitLeft > 0f && (hitLeft -= Time.deltaTime) <= 0f) SwingHit();
+            if (net != null) net.gameObject.SetActive(!NetBusy);
+            if (hitLeft > 0f && (hitLeft -= Time.deltaTime) <= 0f)
+            {
+                if (catching != null) CatchHit(); else SwingHit();
+            }
 
             var keyboard = Keyboard.current;
             var mouse = Mouse.current;
@@ -64,12 +80,12 @@ namespace TinyWorld
 
             UpdateMovement(keyboard);
             if (keyboard.eKey.isPressed) Scoop();
+            if (mouse.rightButton.isPressed) Catch();
             if (mouse.leftButton.isPressed) Swing();
-            if (mouse.rightButton.wasPressedThisFrame) ThrowNet();
             if (keyboard.rKey.wasPressedThisFrame) GameManager.Instance.UseAllySkill();
             if (keyboard.qKey.wasPressedThisFrame) GameManager.Instance.RecallAlly();
-            for (int i = 0; i < Vivarium.QuickSlots; i++)
-                if (keyboard[Key.Digit1 + i].wasPressedThisFrame) GameManager.Instance.SummonQuick(i);
+            for (int i = 0; i < Vivarium.Capacity; i++)
+                if (keyboard[Key.Digit1 + i].wasPressedThisFrame) GameManager.Instance.SummonSlot(i);
         }
 
         void UpdateMovement(Keyboard keyboard)
@@ -124,7 +140,7 @@ namespace TinyWorld
 
         public void Swing()
         {
-            if (swingLeft > 0f) return;
+            if (swingLeft > 0f || NetBusy) return;
             swingLeft = swingInterval;
             swing = 1f;
             hitLeft = SwingSeconds * 0.4f;
@@ -147,7 +163,7 @@ namespace TinyWorld
                 Vector3 to = c.transform.position - transform.position;
                 to.y = 0f;
                 if (to.magnitude > swingReach + c.Radius || Vector3.Angle(transform.forward, to) > SwingHalfAngle) continue;
-                c.TakeDamage(swingDamage, Element.None, this);
+                c.TakeDamage(swingDamage + damagePerLevel * (Growth.Level - 1), Element.None, this);
             }
         }
 
@@ -180,18 +196,18 @@ namespace TinyWorld
             IShrinkable best = null;
             float bestScore = float.MaxValue;
             foreach (var c in All)
-                if (c is IShrinkable s && c.Team == Team.Wild) Consider(s, ref best, ref bestScore);
+                if (c is IShrinkable s && c.Team == Team.Wild && c.Targetable) Consider(s, ref best, ref bestScore);
             foreach (var p in ShrinkableProp.All) Consider(p, ref best, ref bestScore);
             return best;
         }
 
         void Consider(IShrinkable s, ref IShrinkable best, ref float bestScore)
         {
-            float reach = netRange + (s is Combatant c ? c.Radius : 0f);
+            float reach = catchReach + (s is Combatant c ? c.Radius : 0f);
             if (Vector3.Distance(s.transform.position, transform.position) > reach) return;
             float angle = AimAngle(s.Center);
-            if (angle > 20f) return;
-            float score = angle + (s.CanShrink(out _) ? 0f : 30f);
+            if (angle > 45f) return;
+            float score = angle + (s.CanShrink(out _) ? 0f : 60f);
             if (score >= bestScore) return;
             bestScore = score;
             best = s;
@@ -199,16 +215,34 @@ namespace TinyWorld
 
         float AimAngle(Vector3 point) => Vector3.Angle(view.transform.forward, point - view.transform.position);
 
-        public void ThrowNet()
+        public void Catch()
         {
-            if (netLeft > 0f) return;
-            netLeft = netInterval;
+            if (swingLeft > 0f || NetBusy) return;
+            swingLeft = swingInterval;
             swing = 1f;
+            Sfx.Play(Sound.Dodge, 0.6f, 0.15f);
             var target = AimedShrinkable();
-            Vector3 direction = target != null ? target.Center - netTip.position : view.transform.forward + Vector3.up * 0.25f;
-            Face(direction, 100f);
-            Sfx.Play(Sound.Shoot, 0.6f, 0.1f);
-            ThrownNet.Launch(netTip.position, direction, target);
+            Face(target != null ? target.Center - Center : view.transform.forward, 100f);
+            if (target == null) return;
+            catching = target;
+            hitLeft = SwingSeconds * 0.4f;
+        }
+
+        void CatchHit()
+        {
+            var target = catching;
+            catching = null;
+            var behaviour = (MonoBehaviour)target;
+            if (behaviour == null || !behaviour.enabled) return;
+            Fx.Flash(target.Center, Palette.Cream, 1.6f, 0.12f);
+            if (target.CanShrink(out string reason))
+            {
+                covering = target as Creature;
+                target.Shrink();
+                return;
+            }
+            Sfx.Play(Sound.Deny);
+            GameUI.Instance.Toast(reason);
         }
 
         public override void TakeDamage(float amount, Element element, Combatant source)

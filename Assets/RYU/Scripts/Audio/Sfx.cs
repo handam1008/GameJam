@@ -95,13 +95,13 @@ namespace TinyWorld
 
         public static Sound Of(Element e) => e == Element.Fire ? Sound.Fire : e == Element.Water ? Sound.Water : e == Element.Wind ? Sound.Wind : Sound.Earth;
 
-        public static void Play(Sound sound, float volume = 1f, float pitchRange = 0.08f)
+        public static void Play(Sound sound, float volume = 1f, float pitchRange = 0.08f, float pitch = 1f)
         {
             if (instance.lastPlayed.TryGetValue(sound, out float last) && Time.unscaledTime - last < 0.04f) return;
             instance.lastPlayed[sound] = Time.unscaledTime;
             var voice = instance.voices[instance.nextVoice++ % instance.voices.Length];
             voice.clip = instance.clips[sound];
-            voice.pitch = 1f + Random.Range(-pitchRange, pitchRange);
+            voice.pitch = pitch + Random.Range(-pitchRange, pitchRange);
             voice.volume = volume * SfxVolume;
             voice.Play();
         }
