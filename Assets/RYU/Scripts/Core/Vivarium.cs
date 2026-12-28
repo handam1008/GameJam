@@ -58,7 +58,7 @@ namespace TinyWorld
 
     public class Vivarium
     {
-        public const int QuickSlots = 6;
+        public const int Capacity = 6;
         public const float GuardianBonus = 0.3f;
         public const float MaxPropBonus = 0.5f;
         public const float BreedSeconds = 25f;
@@ -66,10 +66,9 @@ namespace TinyWorld
         public const float HealPerSecond = 0.035f;
         public const float ReviveRatio = 0.3f;
         public const float GatherSeconds = 12f;
-        static readonly int[] LevelCounts = { 0, 3, 6, 10, 15, 21 };
 
-        public readonly List<CreatureInstance> Creatures = new List<CreatureInstance>();
-        public readonly CreatureInstance[] Quick = new CreatureInstance[QuickSlots];
+        public readonly CreatureInstance[] Slots = new CreatureInstance[Capacity];
+        public readonly List<CreatureInstance> Box = new List<CreatureInstance>();
         public readonly List<PlacedProp> Props = new List<PlacedProp>();
         public readonly HashSet<Element> Blessings = new HashSet<Element>();
         public readonly float[] Mats = new float[Materials.Count];
@@ -78,24 +77,32 @@ namespace TinyWorld
         public CreatureInstance Out;
         public TankStats Stats;
 
-        public SpeciesData Breeding { get; private set; }
+        CreatureInstance egg;
+
+        public IEnumerable<CreatureInstance> Residents => Slots.Where(c => c != null);
+        public SpeciesData Breeding => egg?.species;
         public float BreedLeft { get; private set; }
 
-        public int Level => Array.FindLastIndex(LevelCounts, n => Creatures.Count >= n);
-        public int ToNextLevel => Level + 1 < LevelCounts.Length ? LevelCounts[Level + 1] - Creatures.Count : 0;
-
-        public void Add(CreatureInstance creature)
+        public bool Add(CreatureInstance creature)
         {
-            Creatures.Add(creature);
-            int free = Array.IndexOf(Quick, null);
-            if (free >= 0) Quick[free] = creature;
+            int free = Array.IndexOf(Slots, null);
+            if (free < 0) Box.Add(creature);
+            else Slots[free] = creature;
+            return free >= 0;
         }
 
-        public void AssignQuick(int slot, CreatureInstance creature)
+        public void Store(int slot)
         {
-            int old = Array.IndexOf(Quick, creature);
-            if (old >= 0) Quick[old] = Quick[slot];
-            Quick[slot] = creature;
+            Box.Add(Slots[slot]);
+            Slots[slot] = null;
+        }
+
+        public void Withdraw(CreatureInstance creature, int slot)
+        {
+            int index = Box.IndexOf(creature);
+            if (Slots[slot] != null) Box[index] = Slots[slot];
+            else Box.RemoveAt(index);
+            Slots[slot] = creature;
         }
 
         public int CountOf(PropData prop) =>
@@ -121,35 +128,33 @@ namespace TinyWorld
 
         public void Heal(float seconds)
         {
-            foreach (var c in Creatures)
+            foreach (var c in Residents)
                 if (c != Out) c.HpRatio += HealPerSecond * seconds;
         }
 
-        public bool CanBreed(SpeciesData species) => Breeding == null && Creatures.Count(c => c.species == species) >= 2;
+        public bool CanBreed(SpeciesData species) => egg == null && Residents.Count(c => c.species == species) >= 2;
 
         public bool StartBreeding(SpeciesData species)
         {
             if (!CanBreed(species)) return false;
-            Breeding = species;
+            var parents = Residents.Where(c => c.species == species).OrderByDescending(c => c.potential).Take(2).ToList();
+            egg = new CreatureInstance
+            {
+                species = species,
+                potential = Mathf.Min(MaxPotential, parents[0].potential * 1.1f),
+                generation = parents.Max(p => p.generation) + 1
+            };
             BreedLeft = BreedSeconds;
             return true;
         }
 
         public CreatureInstance TickBreeding(float deltaTime)
         {
-            if (Breeding == null) return null;
+            if (egg == null) return null;
             BreedLeft -= deltaTime;
             if (BreedLeft > 0f) return null;
-
-            var species = Breeding;
-            Breeding = null;
-            var parents = Creatures.Where(c => c.species == species).OrderByDescending(c => c.potential).Take(2).ToList();
-            var child = new CreatureInstance
-            {
-                species = species,
-                potential = Mathf.Min(MaxPotential, parents[0].potential * 1.1f),
-                generation = parents.Max(p => p.generation) + 1
-            };
+            var child = egg;
+            egg = null;
             Add(child);
             return child;
         }

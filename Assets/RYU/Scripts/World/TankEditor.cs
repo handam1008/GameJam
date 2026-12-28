@@ -341,7 +341,7 @@ namespace TinyWorld
         {
             if (Vivarium.CountOf(prop) < 1)
             {
-                GameUI.Instance.Toast($"{prop.displayName}이(가) 없습니다. 밖에서 그물로 담아 오세요");
+                GameUI.Instance.Toast($"{prop.displayName}이(가) 없습니다. 밖에서 잠자리채로 담아 오세요");
                 return false;
             }
             Remember();

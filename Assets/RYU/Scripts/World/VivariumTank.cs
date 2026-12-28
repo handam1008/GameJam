@@ -14,6 +14,9 @@ namespace TinyWorld
         }
 
         const float Cell = 0.2f;
+        const int GridSize = 40;
+        const float WallHeight = 4.2f;
+        const float WornWidth = 0.85f;
         const float ResidentScale = 0.6f;
         const float WornResidentScale = 1.02f;
         const int WornResidents = 4;
@@ -36,18 +39,14 @@ namespace TinyWorld
         readonly Dictionary<CreatureInstance, Resident> residents = new Dictionary<CreatureInstance, Resident>();
         readonly Dictionary<PlacedProp, Transform> props = new Dictionary<PlacedProp, Transform>();
         readonly System.Random random = new System.Random(5);
-        int level;
         float simTime, meshTime, growTime, grassTime, statTime, pulse;
         Vector3 lastPosition, lastVelocity, tilt, wornScale;
-
-        static int GridSize(int level) => 40 + level * 8;
-        static float WallHeight(int level) => 4.2f + level * 0.35f;
 
         public void Build(Vivarium vivarium, GameDatabase database)
         {
             this.vivarium = vivarium;
             Editor = GetComponent<TankEditor>();
-            Sim = new TankSim(GridSize(0), Cell, WallHeight(0));
+            Sim = new TankSim(GridSize, Cell, WallHeight);
             Sim.Starter();
             for (int i = 0; i < WarmupSeconds * 60f; i++)
             {
@@ -87,11 +86,10 @@ namespace TinyWorld
             Opened = false;
             Editor.Cancel();
             Editor.ClearUndo();
-            float width = 0.85f + level * 0.11f;
-            wornScale = Vector3.one * (width / Sim.size);
+            wornScale = Vector3.one * (WornWidth / Sim.size);
             transform.SetParent(back, false);
             transform.localScale = wornScale;
-            transform.localPosition = new Vector3(0f, 0f, -width * 0.5f);
+            transform.localPosition = new Vector3(0f, 0f, -WornWidth * 0.5f);
             transform.localRotation = Quaternion.identity;
             lastPosition = transform.position;
             lastVelocity = Vector3.zero;
@@ -115,24 +113,14 @@ namespace TinyWorld
 
         public void Sync()
         {
-            foreach (var gone in residents.Keys.Where(c => c == vivarium.Out).ToList())
+            foreach (var gone in residents.Keys.Where(c => c == vivarium.Out || !vivarium.Residents.Contains(c)).ToList())
             {
                 Destroy(residents[gone].root.gameObject);
                 residents.Remove(gone);
             }
-            foreach (var c in vivarium.Creatures)
+            foreach (var c in vivarium.Residents)
                 if (c != vivarium.Out && !residents.ContainsKey(c)) AddResident(c);
-
-            if (vivarium.Level > level)
-            {
-                level = vivarium.Level;
-                Sim.Resize(GridSize(level), WallHeight(level));
-                FitShell();
-                if (Opened) { Editor.ClearUndo(); Editor.ResetView(); RefreshMesh(true); }
-                else Wear();
-                GameUI.Instance.Toast($"비바리움이 Lv.{level + 1}로 커졌습니다!");
-            }
-            else ApplyDetail();
+            ApplyDetail();
         }
 
         void AddResident(CreatureInstance creature)
@@ -156,7 +144,7 @@ namespace TinyWorld
         {
             mesh.ShowGrass(Opened);
             foreach (var p in props) p.Value.gameObject.SetActive(Opened || p.Key.data.tree || p.Key.data.rock);
-            var worn = vivarium.Quick.Concat(vivarium.Creatures).Where(c => c != null && residents.ContainsKey(c)).Distinct().Take(WornResidents).ToList();
+            var worn = vivarium.Residents.Where(residents.ContainsKey).Take(WornResidents).ToList();
             foreach (var r in residents)
             {
                 r.Value.root.gameObject.SetActive(Opened || worn.Contains(r.Key));

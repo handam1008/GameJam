@@ -1,3 +1,4 @@
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -59,28 +60,53 @@ namespace TinyWorld
             Assert.AreEqual(1.5f, v.BonusFor(Element.Wind), 0.001f);
         }
 
-        [TestCase(0, 0)]
-        [TestCase(2, 0)]
-        [TestCase(3, 1)]
-        [TestCase(10, 3)]
-        [TestCase(40, 5)]
-        public void Level_GrowsWithCreatures(int creatures, int level)
+        [Test]
+        public void Add_OverflowGoesToBox()
         {
             var v = new Vivarium();
             var s = Species(Element.Fire);
-            for (int i = 0; i < creatures; i++) v.Add(new CreatureInstance { species = s });
-            Assert.AreEqual(level, v.Level);
+            for (int i = 0; i < 6; i++) Assert.IsTrue(v.Add(new CreatureInstance { species = s }));
+            var extra = new CreatureInstance { species = s };
+            Assert.IsFalse(v.Add(extra));
+            Assert.AreEqual(6, v.Residents.Count());
+            CollectionAssert.AreEqual(new[] { extra }, v.Box);
         }
 
         [Test]
-        public void AssignQuick_SwapsInsteadOfDuplicating()
+        public void Withdraw_SwapsWithSlot()
         {
             var a = new CreatureInstance { species = Species(Element.Fire) };
             var b = new CreatureInstance { species = Species(Element.Water) };
-            var v = With(a, b);
-            v.AssignQuick(0, b);
-            Assert.AreSame(b, v.Quick[0]);
-            Assert.AreSame(a, v.Quick[1]);
+            var v = With(a);
+            v.Box.Add(b);
+            v.Withdraw(b, 0);
+            Assert.AreSame(b, v.Slots[0]);
+            CollectionAssert.AreEqual(new[] { a }, v.Box);
+            v.Withdraw(a, 1);
+            Assert.AreSame(a, v.Slots[1]);
+            Assert.IsEmpty(v.Box);
+        }
+
+        [Test]
+        public void Store_FreesSlotAndStopsHealing()
+        {
+            var a = new CreatureInstance { species = Species(Element.Fire), HpRatio = 0.5f };
+            var v = With(a);
+            v.Store(0);
+            v.Heal(5f);
+            Assert.IsNull(v.Slots[0]);
+            Assert.AreEqual(0.5f, a.HpRatio, 0.001f);
+        }
+
+        [Test]
+        public void Breeding_FinishesAfterParentsAreStored()
+        {
+            var s = Species(Element.Wind);
+            var v = With(new CreatureInstance { species = s }, new CreatureInstance { species = s });
+            v.StartBreeding(s);
+            v.Store(0);
+            v.Store(1);
+            Assert.IsNotNull(v.TickBreeding(Vivarium.BreedSeconds + 1f));
         }
 
         [Test]
@@ -117,7 +143,7 @@ namespace TinyWorld
             var child = v.TickBreeding(2f);
             Assert.AreEqual(1.32f, child.potential, 0.001f);
             Assert.AreEqual(1, child.generation);
-            Assert.AreEqual(3, v.Creatures.Count);
+            Assert.AreEqual(3, v.Residents.Count());
         }
     }
 }

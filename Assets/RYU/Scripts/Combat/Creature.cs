@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 namespace TinyWorld
@@ -6,15 +7,16 @@ namespace TinyWorld
     {
         enum Mode { Wild, Ally }
 
-        public const float CaptureHpRatio = 0.35f;
         public const float SkillCooldown = 8f;
-        const float FaintSeconds = 8f;
         const float LeashDistance = 24f;
 
         public SpeciesData Species { get; private set; }
         public CreatureInstance Instance { get; private set; }
         public bool IsGuardian { get; private set; }
         public float SkillLeft { get; private set; }
+        public bool Covered { get; private set; }
+        public override bool Targetable => base.Targetable && !Covered;
+        public float CatchChance => CatchOdds.Chance(HpRatio, IsGuardian);
         public bool IsAggressive => mode == Mode.Wild && target != null;
 
         Mode mode;
@@ -26,7 +28,6 @@ namespace TinyWorld
         float wanderWait;
         float attack;
         float attackLeft;
-        float faintLeft;
         float punch;
         float stepLeft;
         bool alerted;
@@ -80,25 +81,14 @@ namespace TinyWorld
 
         void Update()
         {
+            if (Covered) return;
             attackLeft -= Time.deltaTime;
             SkillLeft = Mathf.Max(0f, SkillLeft - Time.deltaTime);
             punch = Mathf.MoveTowards(punch, 0f, 4f * Time.deltaTime);
             float breathe = Mathf.Sin(Time.time * 2.6f + home.x) * 0.025f;
             model.localScale = new Vector3(1f + punch * 0.22f - breathe, 1f - punch * 0.16f + breathe, 1f + punch * 0.22f - breathe);
 
-            if (IsDown) { UpdateFainted(); return; }
             if (mode == Mode.Wild) UpdateWild(); else UpdateAlly();
-        }
-
-        void UpdateFainted()
-        {
-            model.localRotation = Quaternion.Slerp(model.localRotation, Quaternion.Euler(0f, 0f, 88f), 9f * Time.deltaTime);
-            if (mode == Mode.Wild && Random.value < 6f * Time.deltaTime) Fx.Trail(Center + Vector3.up * Radius, Palette.Gold, 0.3f);
-            faintLeft -= Time.deltaTime;
-            if (faintLeft > 0f) return;
-            Fx.Burst(Center, Palette.Cream, 12);
-            onRemoved?.Invoke(this, false);
-            Destroy(gameObject);
         }
 
         void UpdateWild()
@@ -210,25 +200,97 @@ namespace TinyWorld
 
         protected override void OnDown()
         {
-            faintLeft = FaintSeconds;
             Sfx.Play(Sound.Faint);
             Fx.Dust(transform.position, 10);
             if (IsGuardian) { Feel.HitStop(0.16f); Feel.Shake(0.8f); }
             if (mode == Mode.Ally) GameManager.Instance.OnAllyFainted(this);
-            else if (IsGuardian) GameManager.Instance.OnGuardianDefeated(Element);
+            else Die();
+        }
+
+        void Die()
+        {
+            if (IsGuardian) GameManager.Instance.OnGuardianDefeated(Element);
+            GameManager.Instance.OnWildKilled(this);
+            Fx.Burst(Center, ElementChart.Color(Element), 24);
+            onRemoved?.Invoke(this, false);
+            enabled = false;
+            Destroy(gameObject);
         }
 
         public bool CanShrink(out string reason)
         {
             reason = null;
-            if (mode != Mode.Wild) reason = "야생 달팽이가 아닙니다";
-            else if (HpRatio > CaptureHpRatio) reason = $"아직 너무 강합니다 (체력 {CaptureHpRatio * 100f:0}% 이하로)";
-            return reason == null;
+            return true;
         }
 
-        public void Shrink()
+        public void Shrink() => StartCoroutine(CatchRoutine());
+
+        IEnumerator CatchRoutine()
         {
-            if (IsGuardian && !IsDown) GameManager.Instance.OnGuardianDefeated(Element);
+            Covered = true;
+            target = GameManager.Instance.player;
+            alerted = true;
+            int held = CatchOdds.ShakesHeld(CatchChance, Random.value);
+            float size = transform.localScale.x;
+            Vector3 ground = transform.position;
+            Quaternion rest = transform.rotation;
+            var cover = Instantiate(GameManager.Instance.database.netCover, ground, rest).transform;
+
+            yield return Ease.Tween(0.16f, t =>
+            {
+                cover.position = ground + Vector3.up * (2f * size * (1f - t * t));
+                cover.localScale = Vector3.one * (size * Mathf.Lerp(0.6f, 1f, t));
+            });
+            Fx.Dust(ground, 12);
+            Sfx.Play(Sound.Hit, 0.7f);
+            Feel.Kick(-6f);
+
+            for (int i = 0; i < CatchOdds.Shakes; i++)
+            {
+                yield return new WaitForSeconds(0.2f);
+                Sfx.Play(Sound.Dodge, 0.35f);
+                Fx.Dust(ground, 3);
+                float power = 12f + i * 5f;
+                yield return Ease.Tween(i == held ? 0.2f : 0.36f, t =>
+                {
+                    float sway = Mathf.Sin(t * Mathf.PI * 4f) * (1f - t) * power;
+                    cover.rotation = rest * Quaternion.Euler(0f, 0f, sway);
+                    model.localRotation = Quaternion.Euler(0f, sway * 1.5f, -sway);
+                });
+                if (i == held)
+                {
+                    Escape(cover, i == CatchOdds.Shakes - 1);
+                    yield break;
+                }
+                Fx.Ring(ground, Palette.Chance((i + 1f) / CatchOdds.Shakes), 2f * size, 0.45f);
+                Sfx.Play(Sound.Click, 1f, 0f, 0.8f + i * 0.3f);
+            }
+
+            yield return new WaitForSeconds(0.12f);
+            Fx.Flash(Center, Palette.Gold, 5f * size, 0.25f);
+            Fx.Burst(Center, Palette.Gold, 30, 7f);
+            Destroy(cover.gameObject);
+            Caught();
+        }
+
+        void Escape(Transform cover, bool close)
+        {
+            Destroy(cover.gameObject);
+            Covered = false;
+            model.localRotation = Quaternion.identity;
+            punch = 2f;
+            attackLeft = 0.4f;
+            Push(transform.position - target.transform.position, 7f);
+            Fx.Burst(Center, Palette.Cream, 26, 9f);
+            Fx.Dust(transform.position, 10);
+            Fx.WorldText(Center + Vector3.up * transform.localScale.x, close ? "아깝다!" : "놓쳤다!", close ? Palette.Gold : Palette.Danger, 0.16f);
+            Sfx.Play(Sound.Deny);
+            Feel.Shake(0.3f);
+        }
+
+        void Caught()
+        {
+            if (IsGuardian) GameManager.Instance.OnGuardianDefeated(Element);
             var caught = new CreatureInstance
             {
                 species = Species,
@@ -238,6 +300,7 @@ namespace TinyWorld
             GameManager.Instance.Capture(caught);
             onRemoved?.Invoke(this, true);
             enabled = false;
+            Covered = false;
             Vector3 center = Center;
             Body.enabled = false;
             Fx.ShrinkInto(transform, center, Radius, () => GameUI.Instance.ShowCapture(caught));

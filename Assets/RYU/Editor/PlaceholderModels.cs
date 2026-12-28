@@ -503,11 +503,11 @@ namespace TinyWorld
 
         public static Material NetCloth => Material("NetCloth", "Glass", m => { m.SetColor("_BaseColor", Palette.Cream.Alpha(0.28f)); m.SetColor("_RimColor", Palette.Cream.Alpha(0.85f)); m.SetFloat("_RimPower", 1.6f); m.SetFloat("_Hex", 1f); m.SetFloat("_Streak", 0f); });
 
-        public static GameObject ThrownNet() => Prefab($"{Root}/Prefabs/ThrownNet.prefab", t =>
+        public static GameObject NetCover() => Prefab($"{Root}/Prefabs/NetCover.prefab", t =>
         {
-            Part("Dome", t, V(0, -0.3f, 0), V(1f, 1.3f, 1f), NetCloth);
-            Part("Torus", t, V(0, -0.28f, 0), V(1.06f, 0.8f, 1.06f), Gold);
-            for (int i = 0; i < 6; i++) Part("Ball", t, Quaternion.Euler(0, i * 60, 0) * V(0, -0.3f, 0.5f), 0.11f, WoodDark);
+            Part("Dome", t, Vector3.zero, V(2.7f, 4.4f, 2.7f), NetCloth);
+            Part("Torus", t, V(0, 0.06f, 0), V(2.8f, 2f, 2.8f), Gold);
+            Part("Rod", t, V(0, 0.1f, -2.1f), V(0.1f, 1.7f, 0.1f), Wood, V(90, 0, 0));
         });
 
         public static GameObject Jar() => Prefab($"{Root}/Prefabs/Jar.prefab", t =>

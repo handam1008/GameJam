@@ -23,6 +23,7 @@ namespace TinyWorld
         public bool Weakened => !HasShield && shieldIndex == ShieldOrder.Length - 1 && HpRatio <= CaptureHpRatio;
         public bool Engaged { get; private set; }
         public Element ShieldElement => Element;
+        public float CatchChance => 1f;
 
         int shieldIndex;
         int pattern;
@@ -96,8 +97,8 @@ namespace TinyWorld
                     Feel.Shake(1f);
                     Fx.Ring(transform.position, Palette.Gold, 22f, 1.1f);
                     Fx.Dust(transform.position, 40);
-                    GameUI.Instance.Banner("거대 군소", "보랏빛 먹물을 뿜는 바다의 주인");
-                    GameUI.Instance.Toast($"보호막은 {ElementChart.Name(ElementChart.CounterOf(Element))} 달팽이로만 깰 수 있습니다!");
+                    GameUI.Instance.Banner("거대 군소", "");
+                    GameUI.Instance.Toast($"{ElementChart.Name(ElementChart.CounterOf(Element))} 달팽이로 보호막을 깨세요");
                 }
                 return;
             }
@@ -199,7 +200,7 @@ namespace TinyWorld
                     Sfx.Play(Sound.ShieldBlock, 0.6f);
                     if (shieldHintLeft > 0f) return;
                     shieldHintLeft = 4f;
-                    GameUI.Instance.Toast($"막혔다! {ElementChart.Name(ElementChart.CounterOf(Element))} 달팽이가 필요합니다");
+                    GameUI.Instance.Toast($"{ElementChart.Name(ElementChart.CounterOf(Element))} 달팽이가 필요합니다");
                     return;
                 }
                 float damage = amount * ElementChart.Strong;
@@ -217,7 +218,7 @@ namespace TinyWorld
                     Feel.HitStop(0.2f);
                     Feel.Shake(1f);
                     Feel.Kick(9f);
-                    GameUI.Instance.Banner("보호막 파괴!", "지금이다, 총공격!");
+                    GameUI.Instance.Banner("보호막이 깨졌습니다", "");
                 }
                 return;
             }
@@ -232,13 +233,13 @@ namespace TinyWorld
             if (secondShieldPending && HpRatio <= 0.5f)
             {
                 RaiseShield(shieldIndex + 1);
-                GameUI.Instance.Toast($"새 보호막! 이번엔 {ElementChart.Name(ElementChart.CounterOf(Element))} 달팽이가 필요합니다");
+                GameUI.Instance.Toast($"보호막이 바뀌었습니다. {ElementChart.Name(ElementChart.CounterOf(Element))} 달팽이가 필요합니다");
             }
             else if (Weakened && before / MaxHp > CaptureHpRatio)
             {
                 Feel.HitStop(0.2f);
                 Feel.Shake(1f);
-                GameUI.Instance.Banner("군소가 지쳤다", "우클릭으로 그물을 던지세요!");
+                GameUI.Instance.Banner("군소가 지쳤습니다", "가까이서 우클릭");
             }
         }
 
@@ -246,7 +247,7 @@ namespace TinyWorld
 
         public bool CanShrink(out string reason)
         {
-            reason = Weakened ? null : HasShield ? "보호막이 그물을 튕겨냅니다" : "군소가 아직 버티고 있습니다";
+            reason = Weakened ? null : HasShield ? "보호막이 잠자리채를 튕겨냅니다" : "군소가 아직 버티고 있습니다";
             return Weakened;
         }
 

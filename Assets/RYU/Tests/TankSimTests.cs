@@ -54,16 +54,5 @@ namespace TinyWorld
             Assert.IsTrue(sim.Restore(snapshot));
             Assert.AreEqual(before, Land(sim), 0.001f);
         }
-
-        [Test]
-        public void Resize_KeepsMiddleAndWater()
-        {
-            var sim = Sim();
-            float ground = sim.Ground(0f, 0f), water = sim.Volume(sim.water);
-            sim.Resize(48, 4.55f);
-            Assert.AreEqual(48 * 0.2f, sim.size, 0.001f);
-            Assert.AreEqual(ground, sim.Ground(0f, 0f), 0.05f);
-            Assert.AreEqual(water, sim.Volume(sim.water), 0.01f);
-        }
     }
 }

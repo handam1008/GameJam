@@ -12,20 +12,20 @@ namespace TinyWorld
 
         void Awake() => width = fill.rectTransform.sizeDelta.x;
 
-        public void Set(float ratio, string text)
+        public void Set(float ratio, string text = null)
         {
             ratio = Mathf.Clamp01(ratio);
             shown = Mathf.Lerp(shown, ratio, 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime));
             trailing = ratio > trailing ? ratio : Mathf.MoveTowards(trailing, ratio, 0.55f * Time.unscaledDeltaTime);
             Resize(fill, shown);
             Resize(lag, trailing);
-            label.text = text;
+            if (label != null) label.text = text;
         }
 
         void Resize(Image image, float ratio)
         {
             image.enabled = ratio > 0.004f;
-            image.rectTransform.sizeDelta = new Vector2(Mathf.Max(8f, width * ratio), image.rectTransform.sizeDelta.y);
+            image.rectTransform.sizeDelta = new Vector2(width * ratio, image.rectTransform.sizeDelta.y);
         }
     }
 }

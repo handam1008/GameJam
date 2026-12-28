@@ -98,7 +98,7 @@ namespace TinyWorld
             var projectile = M.Projectile();
 
             var database = Data<GameDatabase>("GameDatabase", d => { d.species = species; d.props = props; d.bossModel = boss; d.projectile = projectile; });
-            database.net = M.ThrownNet();
+            database.netCover = M.NetCover();
             database.glowDot = Glow("GlowDot", 0);
             database.glowRing = Glow("GlowRing", 1);
             database.glowTrail = Glow("GlowTrail", 2);
@@ -179,13 +179,6 @@ namespace TinyWorld
             t.localRotation = Quaternion.Euler(0f, yaw ?? Next(0f, 360f), 0f);
             t.localScale = Vector3.one * scale;
             return t;
-        }
-
-        internal static void AddLabel(Transform parent, Vector3 position, string text, float size)
-        {
-            var label = Group("Label", parent, position).gameObject.AddComponent<WorldLabel>();
-            label.text = text;
-            label.size = size;
         }
 
         static void BuildScene(GameDatabase database)
@@ -359,7 +352,6 @@ namespace TinyWorld
             var offset = Group("Offset", model, V(0, -0.9f, 0));
             PrefabUtility.InstantiatePrefab(M.Collector(), offset);
             player.model = model;
-            player.netTip = Group("NetTip", root, V(0.5f, 1.85f, 0.55f));
             manager.tank = BuildTank(Group("Back", offset, V(0, 0.62f, -0.36f)));
             player.view = view;
             view.target = root;

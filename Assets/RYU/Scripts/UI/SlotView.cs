@@ -5,20 +5,19 @@ namespace TinyWorld
 {
     public class SlotView : MonoBehaviour
     {
-        public Image panel;
         public RawImage portrait;
         public Image hpBack;
         public Image hp;
-        public Text title;
-        public Text state;
+        public Text key;
+        public Text skill;
         GameObject shown;
         float pop, hpWidth;
 
-        void Awake() => hpWidth = hp.rectTransform.sizeDelta.x;
+        void Awake() => hpWidth = hpBack.rectTransform.sizeDelta.x;
 
-        public void Show(CreatureInstance creature, int index, CreatureInstance active)
+        public void Show(CreatureInstance creature, Creature ally)
         {
-            bool isActive = creature != null && creature == active;
+            bool isOut = ally != null && ally.Instance == creature;
             GameObject model = creature != null ? creature.species.model : null;
             if (shown != model)
             {
@@ -27,16 +26,19 @@ namespace TinyWorld
                 if (model != null) portrait.texture = Portraits.Of(model);
             }
             pop = Mathf.MoveTowards(pop, 0f, 3f * Time.unscaledDeltaTime);
-            transform.localScale = Vector3.one * (1f + Mathf.Sin(pop * Mathf.PI) * 0.22f + (isActive ? 0.07f : 0f));
+            transform.localScale = Vector3.one * (1f + Mathf.Sin(pop * Mathf.PI) * 0.22f + (isOut ? 0.25f : 0f));
 
-            portrait.enabled = hpBack.enabled = hp.enabled = creature != null;
-            state.text = (index + 1).ToString();
-            title.text = creature != null ? creature.species.displayName : "";
-            panel.color = creature == null ? Palette.Ink.Alpha(0.55f) : Color.Lerp(Palette.Ink, ElementChart.Color(creature.species.element), isActive ? 0.75f : 0.4f);
+            portrait.enabled = creature != null;
+            hpBack.enabled = hp.enabled = creature != null && (isOut || creature.HpRatio < 1f);
+            key.color = Palette.Cream.Alpha(creature == null ? 0.35f : 1f);
+            skill.enabled = isOut;
             if (creature == null) return;
             portrait.color = creature.Fainted ? Palette.StoneDark : Color.white;
-            hp.rectTransform.sizeDelta = new Vector2(Mathf.Max(6f, hpWidth * creature.HpRatio), hp.rectTransform.sizeDelta.y);
-            hp.color = creature.HpRatio < 0.3f ? Palette.Danger : Palette.Heal;
+            hp.rectTransform.sizeDelta = new Vector2(hpWidth * creature.HpRatio, hp.rectTransform.sizeDelta.y);
+            hp.color = creature.HpRatio < Vivarium.ReviveRatio ? Palette.Danger : Palette.Heal;
+            if (!isOut) return;
+            skill.text = ally.SkillLeft > 0f ? Mathf.CeilToInt(ally.SkillLeft).ToString() : "R";
+            skill.color = ally.SkillLeft > 0f ? Palette.Cream.Alpha(0.6f) : Palette.Gold;
         }
     }
 }

@@ -68,26 +68,6 @@ namespace TinyWorld
             for (int i = 0; i < h.Length; i++) water[i] = Mathf.Max(0, 0.95f - h[i]);
         }
 
-        public void Resize(int n, float newWall)
-        {
-            var o = (TankSim)MemberwiseClone();
-            o.mat = (float[][])mat.Clone(); o.top = (float[][])top.Clone();
-            mat = new float[3][]; top = new float[3][];
-            Alloc(n, o.cell, newWall);
-            int off = (n - o.N) / 2;
-            for (int z = 0; z < n; z++)
-                for (int x = 0; x < n; x++)
-                {
-                    int ox = Mathf.Clamp(x - off, 0, o.N - 1), oz = Mathf.Clamp(z - off, 0, o.N - 1);
-                    int i = z * n + x, j = oz * o.N + ox;
-                    for (int m = 0; m < 3; m++) { mat[m][i] = o.mat[m][j]; top[m][i] = o.top[m][j]; }
-                    h[i] = o.h[j]; wet[i] = o.wet[j]; grass[i] = o.grass[j];
-                    if (ox != x - off || oz != z - off) continue;
-                    water[i] = o.water[j]; honey[i] = o.honey[j];
-                }
-            terrainDirty = true;
-        }
-
         public void ClearRocks() => Array.Clear(rock, 0, rock.Length);
 
         public void StampRock(Vector3 c, Vector3 r, float yaw)

@@ -6,19 +6,17 @@ namespace TinyWorld
     public class ItemCell : MonoBehaviour
     {
         public Button button;
-        public Image panel;
         public Image chip;
         public RawImage portrait;
-        public Text title;
         public Text count;
-        public Text help;
+        public Image mark;
 
         public void Refresh(int have, bool selected)
         {
             count.text = have.ToString();
-            panel.color = Color.Lerp(Palette.Ink, selected ? Palette.Gold : Palette.Magic, selected ? 0.5f : have > 0 ? 0.24f : 0.1f);
-            title.color = have > 0 ? Palette.Cream : Palette.Cream.Alpha(0.5f);
-            portrait.color = have > 0 ? Color.white : Color.white.Alpha(0.4f);
+            count.color = Palette.Cream.Alpha(have > 0 ? 1f : 0.4f);
+            chip.color = chip.color.Alpha(have > 0 ? 1f : 0.35f);
+            mark.enabled = selected;
         }
     }
 }
