@@ -85,8 +85,8 @@ namespace TinyWorld
             Zone("coral", 529, 347, 7, 7, 10);
 
             Guardian(Zone("fire", -457, 397, 6, 8, 11), "Volcano", Element.Fire, -427, 490);
-            Zone("fire", -415, 217, 6, 8, 11);
-            Zone("fire", -517, 235, 5, 8, 11);
+            Zone("fire", -407, 201, 6, 8, 11);
+            Zone("fire", -525, 211, 5, 8, 11);
             Zone("fire", -665, 161, 6, 9, 12);
             Zone("fire", -321, 509, 6, 10, 13);
             Zone("fire", -513, 457, 5, 10, 13);
