@@ -548,13 +548,6 @@ namespace TinyWorld
 
         static void FirePlaces()
         {
-            var c = G(328, 398);
-            var pit = Group("잿불 화구", places, c);
-            Smoke(pit, V(0, 20f, 0), 42f, Kit.Hex("7A6C80").Alpha(0.42f), 3.4f, 7f, V(34, 6, 34), 14f);
-            Sparks(pit, V(0, 5f, 0), V(78, 6, 78), Palette.Fire, 46f, 0.4f, 3f, 7f);
-            for (int i = 0; i < 6; i++) { var o = Quaternion.Euler(0, i * 60f + 20f, 0) * V(0, 0, 35f); Lamp(pit, o + V(0, 2f, 0), Big.Hex("FF6A20"), 34f, 18f); }
-            BossRing("화산 수호자 섬", 328, 398, 17f, 180f, "2E2430", "7E5A62", "FF6A20", "rock", 10, 1.35f);
-
             var smithy = Kit.Model("Smithy Ruin", kit =>
             {
                 kit.Use("stone").Tint("4A3F50").Box(V(0, -0.8f, 0), V(17f, 1.9f, 13f), default, 0.14f);

@@ -8,6 +8,8 @@ Shader "TinyWorld/BigGround"
         [NoScaleOffset] _FeatureMap("Poison, Ice, Strata, Upness", 2D) = "black" {}
         [NoScaleOffset] _DetailMap("Paint (A = height)", 2DArray) = "gray" {}
         [NoScaleOffset] _DetailNormal("Paint Normal", 2DArray) = "bump" {}
+        [NoScaleOffset] _ShoreMap("Shore Distance, Wave Strength", 2D) = "black" {}
+        [NoScaleOffset] _FoamMap("Foam", 2D) = "black" {}
         _MapRect("Map Rect (origin, size)", Vector) = (-240,-172,480,360)
         _RockColor("Rock (A = share)", Color) = (0.6,0.57,0.65,0.15)
         [HDR] _LavaColor("Lava Glow", Color) = (1,0.5,0.2,1)
@@ -28,6 +30,8 @@ Shader "TinyWorld/BigGround"
         TEXTURE2D(_SplatMap); SAMPLER(sampler_SplatMap);
         TEXTURE2D(_BiomeMap); SAMPLER(sampler_BiomeMap);
         TEXTURE2D(_FeatureMap);
+        TEXTURE2D(_FoamMap);
+        #include "BigShore.hlsl"
         struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
         struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; half3 normalWS : TEXCOORD1; };
         Varyings Vert(Attributes v)
@@ -147,16 +151,36 @@ Shader "TinyWorld/BigGround"
                 }
                 normal = normalize(lerp(normal, flat, ice * 0.8));
 
-                half wet = smoothstep(_WaterLevel + 0.55, _WaterLevel + 0.1, i.positionWS.y + wobble * 0.35) * smoothstep(-7, -2, i.positionWS.y);
+                float up = i.positionWS.y - _WaterLevel, foam = 0, film = 0;
+                half wet = smoothstep(0.55, 0.1, up + wobble * 0.35) * smoothstep(-7, -2, i.positionWS.y);
+                // 모래밭을 타고 올라왔다 빠지는 얇은 물과 거품
+                [branch] if (up > -0.3 && up < 1.3)
+                {
+                    float strength = BigShore(uv, sampler_BiomeMap).y;
+                    [branch] if (strength > 0.03)
+                    {
+                        float phase = BigWave(p, 0), age = frac(phase), part = BigWaveShare(p, floor(phase));
+                        float reach = strength * (0.12 + 0.62 * part) * smoothstep(0, 0.22, age) * smoothstep(1, 0.3, age) + (TinyNoise(p * 0.8) - 0.5) * 0.07;
+                        float lace = SAMPLE_TEXTURE2D(_FoamMap, sampler_DetailMap, p / 5.1).r * 0.75 + SAMPLE_TEXTURE2D(_FoamMap, sampler_DetailMap, p.yx / 2.3).r * 0.5;
+                        film = smoothstep(0, 0.03, reach - up);
+                        half rim = smoothstep(0.1, 0.02, abs(reach - up - 0.03)) * smoothstep(1, 0.55, age);
+                        half cover = saturate(rim * 1.1 + film * (1 - age) * 0.62);
+                        foam = smoothstep(1 - cover, 1.3 - cover, lace) * saturate(cover * 2) * smoothstep(0.02, 0.2, strength);
+                        wet = max(wet, smoothstep(strength * 0.95 + 0.12, strength * 0.55, up + wobble * 0.2));
+                    }
+                }
                 color *= lerp(1, half3(0.62, 0.6, 0.62), wet);
+                color = lerp(color, color * half3(0.72, 0.9, 0.92) + half3(0, 0.015, 0.02), film);
+                normal = normalize(lerp(normal, half3(0, 1, 0), film * 0.8));
+                color = lerp(color, 0.86, foam);
 
-                color *= 0.9;
                 half3 lit = TinyLit(color, i.positionWS, normal, i.positionCS, 0.18);
                 half3 view = GetWorldSpaceNormalizeViewDir(i.positionWS);
                 half shine = pow(saturate(dot(normal, normalize(view + _MainLightPosition.xyz))), 60);
-                lit += smoothstep(0.35, 0.6, shine) * (wet * 0.35 + snow * 0.12 + poison * 0.9 + ice * 0.8) * _MainLightColor.rgb * TinyShadow(i.positionWS);
+                lit += smoothstep(0.35, 0.6, shine) * (wet * 0.35 + film * 0.6 + snow * 0.12 + poison * 0.9 + ice * 0.8) * _MainLightColor.rgb * TinyShadow(i.positionWS);
                 half pulse = 0.75 + 0.25 * sin(_Time.y * 1.3 + TinyFbm(p * 0.4) * 12);
-                lit += map.a * map.rgb * lerp(_LavaColor.rgb, half3(1.5, 1.2, 1.7), poison) * pulse * lerp(0.7, 1.5, paint.height);
+                // 용암 둘레의 달궈진 땅
+                lit += map.a * map.a * _LavaColor.rgb * pulse * lerp(1.3, 0.35, paint.height);
                 // 물속에서 볼 때 바닥에 어리는 햇살 그물. 도시의 공기 방울 안에는 없다
                 [branch] if (_WorldSpaceCameraPos.y < _WaterLevel && i.positionWS.y < _WaterLevel)
                 {
