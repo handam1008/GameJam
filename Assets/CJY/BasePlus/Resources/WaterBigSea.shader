@@ -23,7 +23,7 @@ Shader "WaterTouch/BigSea"
             Tags { "LightMode" = "UniversalForward" }
             ZWrite Off
             Cull Off
-            // BodyMask가 적어 둔 플레이어 몸은 물빛에 흐려지지 않고 그대로 보인다.
+            // BodyMask가 적어 둔 플레이어 몸은 일렁이며 흐려지지 않게 건너뛰고, 아래 패스에서 잠긴 곳만 고르게 물들인다.
             Stencil { Ref 2 ReadMask 2 Comp NotEqual }
             HLSLPROGRAM
             #pragma target 4.5
@@ -222,6 +222,52 @@ Shader "WaterTouch/BigSea"
                 }
                 color = lerp(SampleSceneColor(screen), color, smoothstep(0, 0.1, max(under, foam * 0.05)));
                 return half4(TinyFog(color, i.positionWS), 1);
+            }
+            ENDHLSL
+        }
+        // 플레이어 몸에서 수면 아래에 있는 곳. 모양은 또렷하게 두고 깊을수록 물빛만 짙어진다.
+        Pass
+        {
+            Tags { "LightMode" = "SRPDefaultUnlit" }
+            ZWrite Off
+            Cull Off
+            Blend SrcAlpha OneMinusSrcAlpha
+            Stencil { Ref 2 ReadMask 2 Comp Equal }
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #include "Assets/RYU/Shaders/TinyCommon.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+            CBUFFER_START(UnityPerMaterial)
+                float4 _MapRect;
+                half4 _ShallowColor, _DeepColor, _SwampColor, _FoamColor, _Weed, _WeedDark;
+            CBUFFER_END
+            TEXTURE2D(_DepthMap); SAMPLER(sampler_DepthMap);
+            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; };
+            Varyings Vert(float4 positionOS : POSITION)
+            {
+                Varyings o;
+                o.positionWS = TransformObjectToWorld(positionOS.xyz);
+                o.positionCS = TransformWorldToHClip(o.positionWS);
+                return o;
+            }
+            half4 Frag(Varyings i) : SV_Target
+            {
+                float3 way = i.positionWS - _WorldSpaceCameraPos;
+                float far = length(way), eye = -TransformWorldToView(i.positionWS).z;
+                float behind = LinearEyeDepth(SampleSceneDepth(GetNormalizedScreenSpaceUV(i.positionCS)), _ZBufferParams) - eye;
+                // 수면에서 몸까지 물을 지나온 길이와, 수면에서 곧장 내려간 깊이
+                float thick = max(behind, 0) * far / max(eye, 0.01), sunk = thick * abs(way.y) / far;
+                half swamp = smoothstep(0.3, 0.7, SAMPLE_TEXTURE2D(_DepthMap, sampler_DepthMap, (i.positionWS.xz - _MapRect.xy) / _MapRect.zw).g);
+                half3 water = lerp(lerp(_ShallowColor.rgb, _DeepColor.rgb, 0.45 * saturate(sunk * 0.5)), _SwampColor.rgb, swamp);
+                half3 color = water * (_MainLightColor.rgb * (0.3 + 0.45 * saturate(_MainLightPosition.y)) + _TWAmbientSky.rgb);
+                half cover = lerp(0.36, 0.84, 1 - exp(-thick * 0.45 - sunk * 0.6));
+                // 몸과 수면이 만나는 곳에 밝은 물띠를 두른다.
+                half band = smoothstep(0.085, 0.03, sunk + (TinyNoise(i.positionWS.xz * 5 + _Time.y * 0.9) - 0.5) * 0.05);
+                color = lerp(color, _FoamColor.rgb * (_MainLightColor.rgb * 0.5 + _TWAmbientSky.rgb), band * 0.6 * (1 - swamp * 0.5));
+                cover = lerp(cover, 0.75, band) * smoothstep(0, 0.012, sunk);
+                return half4(TinyFog(color, i.positionWS), cover);
             }
             ENDHLSL
         }
