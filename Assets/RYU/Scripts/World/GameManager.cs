@@ -103,7 +103,7 @@ namespace TinyWorld
             {
                 level = player.Growth.Level,
                 exp = player.Growth.Exp,
-                position = safe ? player.transform.position : basePoint.position,
+                position = !safe ? basePoint.position : HouseDoor.Inside != null ? HouseDoor.Inside.Step : player.transform.position,
                 yaw = safe ? view.Yaw : basePoint.eulerAngles.y,
                 mapWidth = WorldLayout.Size.x,
                 creaturesCaught = CreaturesCaught,
@@ -275,7 +275,7 @@ namespace TinyWorld
         {
             get
             {
-                if (state != State.Field && state != State.Menu) return null;
+                if (state != State.Field && state != State.Menu || HouseDoor.Inside != null) return null;
                 if (CreaturesCaught == 0)
                 {
                     if (Workshop.AnyNet) return Closest(Combatant.All.OfType<Creature>().Where(c => c.Team == Team.Wild && c.Rank == Rank.Normal).Select(c => c.Center));
@@ -374,11 +374,12 @@ namespace TinyWorld
             Save();
         }
 
-        IEnumerator TravelTo(Vector3 position, float yaw)
+        public IEnumerator TravelTo(Vector3 position, float yaw, System.Action whileDark = null)
         {
             state = State.Busy;
             RecallAlly();
             yield return GameUI.Instance.Fade(1f);
+            whileDark?.Invoke();
             player.Teleport(position);
             view.Yaw = yaw;
             state = State.Field;
@@ -477,6 +478,7 @@ namespace TinyWorld
                 near.Use();
                 return true;
             }
+            if (landmark.Use()) return true;
             if (landmark.kind == LandmarkKind.Nest && !TakeEgg(landmark)) return true;
             if (landmark.kind == LandmarkKind.Chest) OpenChest(landmark.point.position);
             if (landmark.kind == LandmarkKind.Statue)
@@ -524,6 +526,7 @@ namespace TinyWorld
 
         public void Scoop(Vector3 at)
         {
+            if (HouseDoor.Inside != null) return;
             var element = WorldLayout.ElementAt(at);
             var mat = element == Element.Water || WorldLayout.SurfaceAt(at.x, at.z) == Surface.Water ? Mat.Water : element == Element.Fire ? Mat.Sand : Mat.Soil;
             Gather(mat, mat == Mat.Water ? 5 : 3, at + Vector3.up);
