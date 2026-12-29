@@ -38,10 +38,16 @@ namespace SnailPlus
 
         [Header("아이콘")]
         public Sprite camera;
-        public Sprite pencil, heart, hand, leaf, cake, drop, ball, smile, bubble;
+        public Sprite pencil, heart, hand, leaf, cake, drop, ball, smile, bubble, bubbleTail;
 
         [Header("놀아 주기 공")]
         public Material ballMaterial;
+
+        [Header("돌보기 배경")]
+        public Material careBackdrop;
+
+        [Header("돌보기 대사")]
+        public SnailLines lines;
 
         public SpeciesRule EntryOf(SpeciesData data) => Array.Find(species, s => s.species == data.name);
         public Rarity RarityOf(SpeciesData data) => EntryOf(data)?.rarity ?? Rarity.Normal;
