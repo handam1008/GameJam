@@ -17,8 +17,8 @@ namespace TinyWorld
         }
 
         public Material material;
-        [Tooltip("가까운 곳에 더하는 1제곱미터당 풀잎 수")] public int nearBlades = 44;
-        [Tooltip("어디에나 있는 1제곱미터당 풀잎 수")] public int farBlades = 14;
+        [Tooltip("가까운 곳에 더하는 1제곱미터당 풀잎 수")] public int nearBlades = 110;
+        [Tooltip("어디에나 있는 1제곱미터당 풀잎 수")] public int farBlades = 32;
         [Tooltip("빽빽한 풀이 보이는 거리")] public float nearReach = 26f;
         [Tooltip("풀이 보이는 거리")] public float farReach = 85f;
 

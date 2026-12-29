@@ -484,13 +484,13 @@ namespace TinyWorld
             string kind = key.Split('#')[0], hex = key.Contains("#") ? key.Split('#')[1] : "FFFFFF";
             switch (kind)
             {
-                case "paint": return Big.Toon("Paint", "FFFFFF");
-                case "wood": return Big.Toon("PaintWood", "FFFFFF", null, 0f, 0f, true, 6f, 0.42f);
-                case "stone": return Big.Toon("PaintStone", "FFFFFF", null, 0f, 0f, true, 7f, 0.32f);
-                case "rock": return Big.Toon("PaintRock", "FFFFFF", null, 0f, 0f, true, 4f, 0.22f);
-                case "shell": return Big.Toon("PaintShell", "FFFFFF", null, 0f, 0f, false, 2f, 0.14f);
-                case "plain": return Big.Toon("PaintPlain", "FFFFFF", null, 0f, 0f, false);
-                case "soft": return Big.Toon("PaintSoft_" + hex, hex, null, 0f, 0.22f, true);
+                case "paint": return Big.Toon("Paint", "FFFFFF", null, 0f, 0f, 9f, 0.45f, 0.55f);
+                case "wood": return Big.Toon("PaintWood", "FFFFFF", null, 0f, 0f, 6f, 0.42f);
+                case "stone": return Big.Toon("PaintStone", "FFFFFF", null, 0f, 0f, 7f, 0.32f);
+                case "rock": return Big.Toon("PaintRock", "FFFFFF", null, 0f, 0f, 4f, 0.22f);
+                case "shell": return Big.Toon("PaintShell", "FFFFFF", null, 0f, 0f, 2f, 0.14f);
+                case "plain": return Big.Toon("PaintPlain", "FFFFFF", null, 0f, 0f);
+                case "soft": return Big.Toon("PaintSoft_" + hex, hex, null, 0f, 0.22f);
                 case "glow": return Big.Shine("Glow_" + hex, hex, 0.35f, 0.95f);
                 case "lit": return Big.Shine("Lit_" + hex, hex, 1f, 0.42f, true);
                 case "bright": return Big.Shine("Bright_" + hex, hex, 0.3f, 1.7f);

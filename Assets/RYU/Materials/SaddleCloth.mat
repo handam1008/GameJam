@@ -11,7 +11,8 @@ Material:
   m_Shader: {fileID: 4800000, guid: bbf2c833f1045a6498993f35299080fc, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _TRIPLANAR
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
@@ -22,12 +23,28 @@ Material:
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMap:
+        m_Texture: {fileID: 18700000, guid: 7d86c4dac078e8847a5170037b2a2bbe, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailNormal:
+        m_Texture: {fileID: 18700000, guid: a46f7b0d7e7906c43b38ea1ff56c624e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _DetailLayer: 9
+    - _DetailScale: 0.45
     - _Flash: 0
+    - _Grain: 0.55
     - _OutlineWidth: 2.2
     - _Rim: 0.5
+    - _Smooth: 0.25
     - _Sway: 0
     m_Colors:
     - _BaseColor: {r: 1, g: 0.33176473, b: 0.32431373, a: 1}

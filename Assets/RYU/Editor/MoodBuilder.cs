@@ -49,7 +49,6 @@ namespace TinyWorld
             mood.region = r.region;
             mood.sky = Material($"Moods/Sky_{r.region}", "Sky", m =>
             {
-                m.SetTexture("_CloudMap", AssetDatabase.LoadAssetAtPath<Texture>($"{Root}/Nature/Textures/SkyClouds.png"));
                 m.SetColor("_TopColor", Hex(r.top));
                 m.SetColor("_MidColor", Hex(r.mid));
                 m.SetColor("_HorizonColor", Hex(r.horizon));

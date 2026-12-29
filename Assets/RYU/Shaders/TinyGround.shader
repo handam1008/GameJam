@@ -8,7 +8,6 @@ Shader "TinyWorld/Ground"
         [NoScaleOffset] _DetailMap("Paint (A = height)", 2DArray) = "gray" {}
         [NoScaleOffset] _DetailNormal("Paint Normal", 2DArray) = "bump" {}
         _MapRect("Map Rect (origin, size)", Vector) = (-240,-172,480,360)
-        _ShadowTint("Shadow Tint", Color) = (0.35,0.3,0.6,1)
         _RockColor("Rock", Color) = (0.6,0.57,0.65,1)
         [HDR] _LavaColor("Lava Glow", Color) = (1,0.5,0.2,1)
         _Shell("Shell Mountain (xz, radius)", Vector) = (0,116.8,60,0)
@@ -21,7 +20,7 @@ Shader "TinyWorld/Ground"
         #include "TinyCommon.hlsl"
         CBUFFER_START(UnityPerMaterial)
             float4 _MapRect, _Shell;
-            half4 _ShadowTint, _RockColor, _LavaColor;
+            half4 _RockColor, _LavaColor;
             float _WaterLevel;
         CBUFFER_END
         TEXTURE2D(_GroundMap); SAMPLER(sampler_GroundMap);
@@ -131,7 +130,7 @@ Shader "TinyWorld/Ground"
                 half wet = smoothstep(_WaterLevel + 0.55, _WaterLevel + 0.1, i.positionWS.y + wobble * 0.35);
                 color *= lerp(1, half3(0.62, 0.6, 0.62), wet);
 
-                half3 lit = TinyToon(color, _ShadowTint.rgb, i.positionWS, normal, i.positionCS, 0);
+                half3 lit = TinyLit(color, i.positionWS, normal, i.positionCS, 0.18);
                 half3 view = GetWorldSpaceNormalizeViewDir(i.positionWS);
                 half shine = pow(saturate(dot(normal, normalize(view + _MainLightPosition.xyz))), 60);
                 lit += smoothstep(0.35, 0.6, shine) * (wet * 0.35 + snow * 0.12) * _MainLightColor.rgb * TinyShadow(i.positionWS);

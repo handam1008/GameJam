@@ -278,7 +278,6 @@ namespace TinyWorld
             RenderSettings.sun = sun;
             RenderSettings.skybox = Material("Sky", "Sky", m =>
             {
-                m.SetTexture("_CloudMap", AssetDatabase.LoadAssetAtPath<Texture>($"{Root}/Nature/Textures/SkyClouds.png"));
                 m.SetColor("_TopColor", Palette.SkyTop);
                 m.SetColor("_MidColor", Palette.SkyMid);
                 m.SetColor("_HorizonColor", Palette.Horizon);
@@ -455,10 +454,10 @@ namespace TinyWorld
         {
             var desk = Group("GiantDesk", root);
             for (int i = -3; i <= 3; i++) Part("Box", desk, V(0, -4.8f, i * 24f), V(320, 4.2f, 23.7f), i % 2 == 0 ? M.Wood : Toon("WoodLight", Color.Lerp(Palette.Wood, Palette.Path, 0.25f)));
-            Part("Box", desk, V(0, 55, 96), V(420, 150, 6), Toon("RoomWall", Color.Lerp(Palette.Wood, Palette.Shadow, 0.45f), null, 0f, 0f, 0f, false));
+            Part("Box", desk, V(0, 55, 96), V(420, 150, 6), Toon("RoomWall", Color.Lerp(Palette.Wood, Palette.Shadow, 0.45f), null, 0f, 0f, 0f));
 
             var window = Group("Window", desk, V(22, 72, 92));
-            Part("Box", window, Vector3.zero, V(66, 78, 2), Toon("WindowLight", Color.Lerp(Palette.Horizon, Palette.Gold, 0.3f), null, 0f, 0.55f, 0f, false));
+            Part("Box", window, Vector3.zero, V(66, 78, 2), Toon("WindowLight", Color.Lerp(Palette.Horizon, Palette.Gold, 0.3f), null, 0f, 0.55f, 0f));
             foreach (float x in new[] { -34f, 0f, 34f }) Part("Box", window, V(x, 0, -2), V(4.5f, 84, 4), M.WoodDark);
             foreach (float y in new[] { -40f, 0f, 40f }) Part("Box", window, V(0, y, -2), V(72, 4.5f, 4), M.WoodDark);
 

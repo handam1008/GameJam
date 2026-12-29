@@ -45,11 +45,27 @@ namespace TinyWorld
             return material;
         });
 
-        public static Material Toon(string name, Color color, Color? top = null, float topAmount = 0.75f, float emission = 0f, float sway = 0f, bool outline = true, Vector2? topRange = null) => Material(name, "Toon", m =>
+        static readonly Dictionary<string, (float layer, float scale, float strength)> Grains = new Dictionary<string, (float, float, float)>
+        {
+            { "Wood", (6f, 0.6f, 1f) }, { "WoodDark", (6f, 0.6f, 1f) }, { "WoodLight", (6f, 0.6f, 1f) }, { "LogEnd", (6f, 0.6f, 1f) }, { "Bark", (6f, 0.6f, 1f) },
+            { "Stone", (7f, 0.5f, 1f) }, { "DarkStone", (7f, 0.5f, 1f) }, { "MossStone", (7f, 0.5f, 1f) },
+            { "TowerRoof", (9f, 0.45f, 0.55f) }, { "RoomWall", (9f, 0.45f, 0.55f) }, { "TentCloth", (9f, 0.45f, 0.55f) }, { "SaddleCloth", (9f, 0.45f, 0.55f) }, { "TableCloth", (9f, 0.45f, 0.55f) }
+        };
+
+        public static void Grain(Material m, float layer, float scale, float strength = 1f)
+        {
+            m.EnableKeyword("_TRIPLANAR");
+            m.SetTexture("_DetailMap", AssetDatabase.LoadAssetAtPath<Texture>($"{Root}/Nature/Textures/GroundColor.png"));
+            m.SetTexture("_DetailNormal", AssetDatabase.LoadAssetAtPath<Texture>($"{Root}/Nature/Textures/GroundNormal.png"));
+            m.SetFloat("_DetailLayer", layer);
+            m.SetFloat("_DetailScale", scale);
+            m.SetFloat("_Grain", strength);
+            m.SetFloat("_Smooth", 0.25f);
+        }
+
+        public static Material Toon(string name, Color color, Color? top = null, float topAmount = 0.75f, float emission = 0f, float sway = 0f, Vector2? topRange = null) => Material(name, "Toon", m =>
         {
             m.SetColor("_BaseColor", color);
-            m.SetColor("_ShadowTint", Color.Lerp(Palette.Shadow, Color.white, 0.2f));
-            m.SetColor("_OutlineColor", Palette.Outline);
             if (top != null)
             {
                 m.SetColor("_TopColor", top.Value.Alpha(topAmount));
@@ -57,8 +73,7 @@ namespace TinyWorld
             }
             m.SetColor("_EmissionColor", color.Bright(emission).Alpha(1f));
             m.SetFloat("_Sway", sway);
-            if (sway > 0f) m.SetFloat("_Rim", 0f);
-            m.SetShaderPassEnabled("SRPDefaultUnlit", outline);
+            if (Grains.TryGetValue(name, out var g)) Grain(m, g.layer, g.scale, g.strength);
         });
 
         public static Material Glow(string name, int shape, float intensity = 1.3f, Color? color = null, float opacity = 1f, bool additive = false) => Material(name, "Glow", m =>

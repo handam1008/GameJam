@@ -4,7 +4,6 @@ Shader "CJY/PlusTerrain"
     Properties
     {
         [Enum(Off,0,Back,2)] _Cull("Cull", Float) = 2
-        _ShadowTint("Shadow Tint", Color) = (0.43,0.39,0.64,1)
         _Blade("Blade (0 = ground, 1 = grass)", Float) = 0
         _BladeRoot("Blade Root", Color) = (0.306,0.569,0.392,1)
         _BladeTip("Blade Tip", Color) = (0.67,0.81,0.45,1)
@@ -21,7 +20,7 @@ Shader "CJY/PlusTerrain"
         HLSLINCLUDE
         #include "Assets/RYU/Shaders/TinyCommon.hlsl"
         CBUFFER_START(UnityPerMaterial)
-            half4 _ShadowTint, _BladeRoot, _BladeTip, _DryTip, _GroundGrass;
+            half4 _BladeRoot, _BladeTip, _DryTip, _GroundGrass;
             float _Cull, _Sway, _Blade, _SoilLight;
         CBUFFER_END
 
@@ -83,7 +82,7 @@ Shader "CJY/PlusTerrain"
                     float patches = smoothstep(0.45, 0.52, TinyFbm(g * 1.3 + 3.1)) * 0.6 + smoothstep(0.55, 0.6, TinyFbm(g * 3.7)) * 0.4;
                     albedo *= lerp(0.93, 1.05, patches);
                 }
-                half3 color = TinyToon(albedo, _ShadowTint.rgb, i.positionWS, normalize(i.normalWS), i.positionCS, 0);
+                half3 color = TinyLit(albedo, i.positionWS, normalize(i.normalWS), i.positionCS, 0.18);
                 float depth = _Blade > 0.5 ? 0 : i.color.a;
                 if (depth > 0.003)
                 {

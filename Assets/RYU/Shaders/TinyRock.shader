@@ -7,7 +7,6 @@ Shader "TinyWorld/Rock"
         _BaseColor("Color", Color) = (0.6,0.6,0.6,1)
         _CapColor("Top Cover (A = amount)", Color) = (0.4,0.55,0.25,0)
         _CapEdge("Top Cover Start", Range(0,1)) = 0.6
-        _ShadowTint("Shadow Tint", Color) = (0.35,0.3,0.6,1)
         _Bump("Normal Strength", Float) = 1
     }
     SubShader
@@ -18,7 +17,7 @@ Shader "TinyWorld/Rock"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
         CBUFFER_START(UnityPerMaterial)
-            half4 _BaseColor, _CapColor, _ShadowTint;
+            half4 _BaseColor, _CapColor;
             half _CapEdge, _Bump;
         CBUFFER_END
         struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; half4 color : COLOR; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -52,15 +51,15 @@ Shader "TinyWorld/Rock"
             half4 Frag(Varyings i) : SV_Target
             {
                 TinyCutNear(i.positionWS, i.positionCS.xy);
-                half3 paint = lerp(1, SAMPLE_TEXTURE2D_BIAS(_BaseMap, sampler_BaseMap, i.uv, 2.5).rgb * 2, 0.75);
-                half2 bump = SAMPLE_TEXTURE2D_BIAS(_BumpMap, sampler_BumpMap, i.uv, 2.5).rg * 2 - 1;
+                half3 paint = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb * 2;
+                half2 bump = SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, i.uv).rg * 2 - 1;
                 half3 flat = normalize(i.normalWS);
                 half3 normal = TinyBump(flat, i.positionWS, i.uv, bump * _Bump);
                 half tone = Luminance(paint);
                 half3 color = _BaseColor.rgb * paint * paint;
                 half cap = smoothstep(_CapEdge, _CapEdge + 0.16, normal.y + (tone - 1) * 0.35 + (TinyFbm(i.positionWS.xz * 1.3) - 0.5) * 0.3) * _CapColor.a * i.shade.y;
                 color = lerp(color, _CapColor.rgb * lerp(0.75, 1.15, saturate(tone - 0.4)), cap) * i.shade.x;
-                half3 lit = TinyToon(color, _ShadowTint.rgb, i.positionWS, normalize(lerp(normal, flat, cap * 0.5)), i.positionCS, 0.18);
+                half3 lit = TinyLit(color, i.positionWS, normalize(lerp(normal, flat, cap * 0.5)), i.positionCS, 0.18);
                 return half4(TinyFog(lit, i.positionWS), 1);
             }
             ENDHLSL

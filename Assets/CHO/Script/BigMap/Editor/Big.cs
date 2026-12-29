@@ -106,38 +106,28 @@ namespace TinyWorld
 
         public static Texture Picture(string name) => AssetDatabase.LoadAssetAtPath<Texture>($"Assets/RYU/Nature/Textures/{name}.png");
 
-        /// <summary>외곽선이 있는 재질. layer를 주면 붓 자국 무늬(4 바위, 6 나무, 7 돌, 3 포장, 0 풀)를 입힌다.</summary>
-        public static Material Toon(string name, string color, string top = null, float topAmount = 0.75f, float glow = 0f, bool outline = true, float layer = -1f, float scale = 0.35f, float from = -0.1f, float to = 0.42f) => Material(name, "Toon", m =>
+        /// <summary>기본 재질. layer를 주면 사진 질감(4 바위, 6 나무, 7 돌, 3 포장, 0 풀, 9 거친 벽)을 입힌다.</summary>
+        public static Material Toon(string name, string color, string top = null, float topAmount = 0.75f, float glow = 0f, float layer = -1f, float scale = 0.35f, float grain = 1f, float from = -0.1f, float to = 0.42f) => Material(name, "Toon", m =>
         {
             Color paint = Hex(color);
             m.SetColor("_BaseColor", paint);
-            m.SetColor("_ShadowTint", Color.Lerp(Palette.Shadow, Color.white, 0.2f));
-            m.SetColor("_OutlineColor", Palette.Outline);
             if (top != null)
             {
                 m.SetColor("_TopColor", Hex(top).Alpha(topAmount));
                 m.SetVector("_TopRange", new Vector2(from, to));
             }
             m.SetColor("_EmissionColor", paint.Bright(glow).Alpha(1f));
-            m.SetShaderPassEnabled("SRPDefaultUnlit", outline);
             if (layer < 0f) return;
-            m.EnableKeyword("_TRIPLANAR");
-            m.SetTexture("_DetailMap", Picture("GroundColor"));
-            m.SetTexture("_DetailNormal", Picture("GroundNormal"));
-            m.SetFloat("_DetailLayer", layer);
-            m.SetFloat("_DetailScale", scale);
+            TinyWorldAssets.Grain(m, layer, scale, grain);
         });
 
         /// <summary>스스로 빛나는 색. 바탕을 어둡게 두어 하얗게 뜨지 않는다.</summary>
-        public static Material Shine(string name, string color, float body, float glow, bool outline = false) => Material(name, "Toon", m =>
+        public static Material Shine(string name, string color, float body, float glow, bool painted = false) => Material(name, "Toon", m =>
         {
             Color paint = Hex(color);
-            m.SetColor("_BaseColor", outline ? Color.white : (paint * body).Alpha(1f));
-            m.SetColor("_ShadowTint", outline ? Color.Lerp(Palette.Shadow, Color.white, 0.35f) : Color.white);
-            m.SetColor("_OutlineColor", Palette.Outline);
+            m.SetColor("_BaseColor", painted ? Color.white : (paint * body).Alpha(1f));
             // [HDR] 색이라 선형 값을 그대로 넣는다
             m.SetColor("_EmissionColor", (paint.linear * glow).Alpha(1f));
-            m.SetShaderPassEnabled("SRPDefaultUnlit", outline);
         });
 
         public static Material Glow(string name, int shape, float intensity, Color color, float opacity = 1f, bool additive = false) => Material(name, "Glow", m =>

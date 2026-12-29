@@ -23,12 +23,28 @@ Material:
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailNormal:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _DetailLayer: 0
+    - _DetailScale: 0.4
     - _Flash: 0
+    - _Grain: 1
     - _OutlineWidth: 2.2
     - _Rim: 0.5
+    - _Smooth: 0.25
     - _Sway: 0
     m_Colors:
     - _BaseColor: {r: 0.6039216, g: 0.3960784, b: 0.25098038, a: 1}

@@ -12,7 +12,7 @@ namespace TinyWorld
         public static Material Bright(Element e) => Toon("Bright_" + e, Color.Lerp(ElementChart.Color(e), Palette.Gold, e == Element.Fire ? 0.35f : 0.08f), null, 0f, 0.4f);
         public static Material White => Toon("White", Palette.Cream);
         public static Material Black => Toon("Black", Palette.Ink);
-        public static Material Flame => Toon("Flame", Palette.Gold, null, 0f, 0.7f, 0f, false);
+        public static Material Flame => Toon("Flame", Palette.Gold, null, 0f, 0.7f, 0f);
         public static Material Wood => Toon("Wood", Palette.Wood);
         public static Material WoodDark => Toon("WoodDark", Palette.WoodDark);
         public static Material Stone => Toon("Stone", Palette.Stone);
@@ -22,9 +22,9 @@ namespace TinyWorld
         public static Material Foliage => Toon("Foliage", Color.Lerp(Palette.Leaf, Palette.GrassDark, 0.4f), Palette.GrassTip, 0.7f);
         public static Material Blossom => Toon("Blossom", Color.Lerp(Palette.Wind, Palette.GrassDark, 0.25f), Palette.Cream, 0.75f);
         public static Material Gold => Toon("Gold", Palette.Gold, null, 0f, 0.25f);
-        public static Material Magic => Toon("MagicCrystal", Palette.Magic, Palette.Cream, 0.5f, 0.6f, 0f, true, new Vector2(0.3f, 1.1f));
-        public static Material Glint => Toon("Glint", Palette.Cream, null, 0f, 1f, 0f, false);
-        public static Material Blush => Toon("Blush", Color.Lerp(Palette.Danger, Palette.Cream, 0.35f), null, 0f, 0.1f, 0f, false);
+        public static Material Magic => Toon("MagicCrystal", Palette.Magic, Palette.Cream, 0.5f, 0.6f, 0f, new Vector2(0.3f, 1.1f));
+        public static Material Glint => Toon("Glint", Palette.Cream, null, 0f, 1f, 0f);
+        public static Material Blush => Toon("Blush", Color.Lerp(Palette.Danger, Palette.Cream, 0.35f), null, 0f, 0.1f, 0f);
         public static Material Lava => Material("Lava", "Water", m => { m.SetColor("_BaseColor", Palette.Fire); m.SetColor("_LineColor", Palette.Gold); m.SetColor("_EmissionColor", Palette.Fire.Bright(0.25f)); m.SetFloat("_Scale", 0.7f); m.SetFloat("_Speed", 0.3f); });
         public static Material Water => Material("Water", "Water", m => { m.SetColor("_BaseColor", Palette.Water); m.SetColor("_LineColor", Palette.Cream); m.SetFloat("_Scale", 0.9f); });
         public static Material Glass => Material("Glass", "Glass", m => { m.SetColor("_BaseColor", Color.Lerp(Palette.SkyMid, Palette.Cream, 0.5f).Alpha(0.07f)); m.SetColor("_RimColor", Palette.Cream.Alpha(0.6f)); m.SetFloat("_RimPower", 2.2f); });
@@ -133,7 +133,7 @@ namespace TinyWorld
             var shell = Group("Shell", t, V(0, 0.2f, -0.12f), V(-14, 0, 0));
             shell.localScale = V(1.12f, 1.36f, 1.12f);
             Part("ShellCone", shell, Vector3.zero, Vector3.one, White);
-            Part("ConeBands", shell, Vector3.zero, Vector3.one, Toon("WaterBand", Palette.Water, null, 0f, 0f, 0f, false));
+            Part("ConeBands", shell, Vector3.zero, Vector3.one, Toon("WaterBand", Palette.Water, null, 0f, 0f, 0f));
             Part("Cone", t, V(0, 0.36f, 0.93f), V(0.16f, 0.24f, 0.16f), Toon("ConeSnailSkin", Color.Lerp(Palette.SkyMid, Palette.Cream, 0.2f)), V(88, 0, 0));
         });
 
@@ -162,13 +162,13 @@ namespace TinyWorld
             var shell = Group("Shell", t, V(0, 0.2f, -0.08f), V(-22, 0, 0));
             shell.localScale = V(1.34f, 1.62f, 1.34f);
             Part("ShellLong", shell, Vector3.zero, Vector3.one, Toon("AfricanShell", Color.Lerp(Palette.Wood, Palette.WoodDark, 0.25f)));
-            Part("LongStripes", shell, Vector3.zero, Vector3.one, Toon("AfricanStripe", Color.Lerp(Palette.Horizon, Palette.Cream, 0.35f), null, 0f, 0f, 0f, false));
+            Part("LongStripes", shell, Vector3.zero, Vector3.one, Toon("AfricanStripe", Color.Lerp(Palette.Horizon, Palette.Cream, 0.35f), null, 0f, 0f, 0f));
         });
 
         public static GameObject FireflySnail() => Snail("FireflySnail", Color.Lerp(Palette.Fire, Palette.WoodDark, 0.45f), new Face { body = V(0.86f, 0.88f, 0.96f), horn = 0.38f, lean = 24f, stalkEye = 0.17f, smile = 0.22f }, t =>
         {
             Shell(t, V(0, 0.8f, -0.2f), V(1.3f, 1.6f, 1.3f), 0f, 14f, Toon("FireflyShell", Color.Lerp(Palette.WoodDark, Palette.Ink, 0.35f)));
-            var light = Toon("FireflyLight", Color.Lerp(Palette.Gold, Palette.GrassTip, 0.35f), null, 0f, 0.9f, 0f, false);
+            var light = Toon("FireflyLight", Color.Lerp(Palette.Gold, Palette.GrassTip, 0.35f), null, 0f, 0.9f, 0f);
             for (int i = 0; i < 9; i++)
             {
                 var turn = Quaternion.Euler(-i * 22f, i % 2 == 0 ? 38 : -38, 0);
@@ -346,7 +346,7 @@ namespace TinyWorld
         static Material LeafLight => Toon("LeafLight", Color.Lerp(Palette.Leaf, Palette.GrassTip, 0.6f));
         static Material Pink => Toon("Pink", Color.Lerp(Palette.Danger, Palette.Cream, 0.55f));
         static Material Coral => Toon("Coral", Color.Lerp(Palette.Fire, Palette.Danger, 0.5f));
-        static Material Quartz => Toon("Quartz", Color.Lerp(Palette.Horizon, Palette.Cream, 0.55f), Palette.Cream, 0.5f, 0.15f, 0f, true, new Vector2(0.3f, 1.1f));
+        static Material Quartz => Toon("Quartz", Color.Lerp(Palette.Horizon, Palette.Cream, 0.55f), Palette.Cream, 0.5f, 0.15f, 0f, new Vector2(0.3f, 1.1f));
         static Material Pearl => Toon("Pearl", Color.Lerp(Palette.Water, Palette.Cream, 0.65f), null, 0f, 0.35f);
         static Material GlowOrb => Toon("GlowOrb", Color.Lerp(Palette.Gold, Palette.Cream, 0.25f), null, 0f, 0.8f);
 
@@ -577,10 +577,10 @@ namespace TinyWorld
 
         public static GameObject Boss() => Model("GiantSeaHare", t =>
         {
-            var skin = Toon("SeaHareSkin", Color.Lerp(Color.Lerp(Palette.Wood, Palette.Shadow, 0.45f), Palette.Danger, 0.12f), Color.Lerp(Palette.Earth, Palette.Magic, 0.3f), 0.55f, 0f, 0f, true, new Vector2(0.15f, 0.7f));
+            var skin = Toon("SeaHareSkin", Color.Lerp(Color.Lerp(Palette.Wood, Palette.Shadow, 0.45f), Palette.Danger, 0.12f), Color.Lerp(Palette.Earth, Palette.Magic, 0.3f), 0.55f, 0f, 0f, new Vector2(0.15f, 0.7f));
             var flap = Toon("SeaHareFlap", Color.Lerp(Palette.Shadow, Palette.Magic, 0.35f));
             var rim = Toon("SeaHareRim", Color.Lerp(Palette.Magic, Palette.Cream, 0.35f), null, 0f, 0.15f);
-            var spot = Toon("SeaHareSpot", Color.Lerp(Palette.Earth, Palette.Cream, 0.55f), null, 0f, 0.1f, 0f, false);
+            var spot = Toon("SeaHareSpot", Color.Lerp(Palette.Earth, Palette.Cream, 0.55f), null, 0f, 0.1f, 0f);
             Part("SnailBody", t, V(0, 0, 0), V(6.6f, 5.4f, 5.2f), skin);
             Part("Ball", t, V(0, 2.7f, -0.9f), V(3.7f, 3.4f, 5.2f), skin);
             var ink = Part("Ball", t, V(0, 4.25f, -1f), V(1.5f, 1.1f, 2f), Magic);
@@ -617,8 +617,8 @@ namespace TinyWorld
             var ribbon = Toon("HatRibbon", Color.Lerp(Palette.Danger, Palette.Fire, 0.4f));
             var skin = Toon("Skin", Color.Lerp(Palette.Horizon, Palette.Cream, 0.45f));
             var hair = Toon("Hair", Color.Lerp(Palette.Wood, Palette.Horizon, 0.25f));
-            var iris = Toon("Iris", Color.Lerp(Palette.Leaf, Palette.Wind, 0.35f), null, 0f, 0.25f, 0f, false);
-            var lip = Toon("Lip", Color.Lerp(Palette.Danger, Palette.WoodDark, 0.45f), null, 0f, 0f, 0f, false);
+            var iris = Toon("Iris", Color.Lerp(Palette.Leaf, Palette.Wind, 0.35f), null, 0f, 0.25f, 0f);
+            var lip = Toon("Lip", Color.Lerp(Palette.Danger, Palette.WoodDark, 0.45f), null, 0f, 0f, 0f);
             foreach (int s in new[] { -1, 1 })
             {
                 Part("Rod", t, V(0.16f * s, 0.035f, 0.06f), V(0.28f, 0.07f, 0.45f), trim);

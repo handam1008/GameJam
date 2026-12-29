@@ -29,11 +29,7 @@ namespace TinyWorld
             Color paint = m.GetColor("_BaseColor"), moss = m.GetColor("_TopColor");
             m.SetColor("_BaseColor", Color.Lerp(paint, new Color(1f, 0.97f, 0.9f) * paint.grayscale, age));
             m.SetColor("_TopColor", Color.Lerp(moss, new Color(0.38f, 0.52f, 0.22f, moss.a), age));
-            m.EnableKeyword("_TRIPLANAR");
-            m.SetTexture("_DetailMap", Picture("GroundColor"));
-            m.SetTexture("_DetailNormal", Picture("GroundNormal"));
-            m.SetFloat("_DetailLayer", layer);
-            m.SetFloat("_DetailScale", scale);
+            Grain(m, layer, scale);
         });
 
         static Texture Picture(string name) => AssetDatabase.LoadAssetAtPath<Texture>($"{Root}/Nature/Textures/{name}.png");
@@ -53,7 +49,6 @@ namespace TinyWorld
                 m.SetTexture("_DetailMap", Picture("GroundColor"));
                 m.SetTexture("_DetailNormal", Picture("GroundNormal"));
                 m.SetVector("_MapRect", rect);
-                m.SetColor("_ShadowTint", Color.Lerp(Palette.Shadow, Color.white, 0.12f));
                 m.SetColor("_RockColor", new Color(0.56f, 0.53f, 0.5f));
                 m.SetColor("_LavaColor", Palette.Gold.Bright(1.1f));
                 m.SetVector("_Shell", new Vector4(WorldLayout.Arena.x, WorldLayout.Arena.z, 60f));
@@ -372,7 +367,7 @@ namespace TinyWorld
         static void Camp(Transform t)
         {
             FaceHome(t);
-            var cloth = Toon("TentCloth", Color.Lerp(Palette.Danger, Palette.Path, 0.35f), Palette.Cream, 0.35f, 0f, 0f, true, new Vector2(0.2f, 0.5f));
+            var cloth = Toon("TentCloth", Color.Lerp(Palette.Danger, Palette.Path, 0.35f), Palette.Cream, 0.35f, 0f, 0f, new Vector2(0.2f, 0.5f));
             foreach (int s in new[] { -1, 1 })
             {
                 Part("Box", t, V(1.05f * s, 1.35f, -3.6f), V(0.12f, 3.4f, 4f), cloth, V(0, 0, 36 * s));
@@ -520,7 +515,7 @@ namespace TinyWorld
 
         static void Stump(Transform t)
         {
-            var bark = Textured("StumpBark", Toon("StumpBark", Palette.Wood, Palette.Path, 0.85f, 0f, 0f, true, new Vector2(0.44f, 0.46f)), 6f, 0.35f);
+            var bark = Textured("StumpBark", Toon("StumpBark", Palette.Wood, Palette.Path, 0.85f, 0f, 0f, new Vector2(0.44f, 0.46f)), 6f, 0.35f);
             const int sides = 14;
             for (int i = 0; i < sides; i++)
             {
@@ -706,7 +701,7 @@ namespace TinyWorld
         {
             var arena = Group("Arena");
             var center = WorldLayout.Arena;
-            var brick = Textured("ArenaWall", Toon("ArenaWall", Color.Lerp(Palette.Path, Palette.Stone, 0.35f), Palette.Leaf, 0.95f, 0f, 0f, true, new Vector2(0.4f, 0.43f)), 7f, 0.3f);
+            var brick = Textured("ArenaWall", Toon("ArenaWall", Color.Lerp(Palette.Path, Palette.Stone, 0.35f), Palette.Leaf, 0.95f, 0f, 0f, new Vector2(0.4f, 0.43f)), 7f, 0.3f);
             var scenery = Group("Scenery", arena);
             scenery.gameObject.AddComponent<Merged>();
             const int blocks = 34;

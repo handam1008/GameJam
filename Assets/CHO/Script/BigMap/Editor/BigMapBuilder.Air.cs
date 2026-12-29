@@ -27,7 +27,7 @@ namespace TinyWorld
             // 팔랑이며 도는 잎과 꽃잎
             void Leaves(string region, string name, float rate, float size, Vector3 wind, Mesh leaf, params string[] tones)
             {
-                var ps = Air(region, name, V(0, 9f, 0), V(64, 8, 64), Color.white, rate, size, wind, Big.Toon("Paint", "FFFFFF"), 11f, 0.9f);
+                var ps = Air(region, name, V(0, 9f, 0), V(64, 8, 64), Color.white, rate, size, wind, Big.Toon("Paint", "FFFFFF", null, 0f, 0f, 9f, 0.45f, 0.55f), 11f, 0.9f);
                 var main = ps.main; main.startRotation3D = true;
                 var turn = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f); main.startRotationX = turn; main.startRotationY = turn; main.startRotationZ = turn;
                 var spin = ps.rotationOverLifetime; spin.enabled = true; spin.separateAxes = true;

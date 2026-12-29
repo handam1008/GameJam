@@ -44,7 +44,7 @@ namespace TinyWorld
                 case Element.Earth: return "땅";
                 case Element.Ice: return "얼음";
                 case Element.Grass: return "풀";
-                default: return "무속성";
+                default: return "일반";
             }
         }
 
