@@ -33,7 +33,7 @@ namespace BasePlus
             Combatant.All.Remove(game.player);
             if (!game.HasSave) return;
             var data = Saved?.GetValue(game) as SaveData ?? SaveData.Load();
-            if (data == null || data.mapWidth != WorldLayout.Size.x) return;
+            if (data == null || data.mapWidth != WorldLayout.Size.x || BaseSave.Load().Bare) return;
             game.player.Teleport(data.position);
             game.player.transform.rotation = Quaternion.Euler(0f, OpenYaw(data.position, data.yaw), 0f);
             game.view.Yaw = data.yaw;

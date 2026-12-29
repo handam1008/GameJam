@@ -119,7 +119,7 @@ namespace BasePlus
 
         void Spawn(Patch patch, Spot spot)
         {
-            spot.live = ShrinkableProp.Spawn(spot.prop, RandomPoint(patch), () =>
+            spot.live = TankNature.Plant(spot.prop, RandomPoint(patch), () =>
             {
                 var at = spot.live.Center;
                 spot.live = null;

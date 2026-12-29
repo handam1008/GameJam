@@ -69,7 +69,11 @@ namespace BasePlus
             row.onClick = new Button.ButtonClickedEvent();
             row.onClick.AddListener(() =>
             {
-                if (Jars.Craft() && !host.Tutorial.Running) GameUI.Instance.Toast("새 비바리움을 거점 책상에 놓았습니다");
+                bool first = Jars.Bare;
+                if (!Jars.Craft()) return;
+                // 첫 비바리움은 등에 멘 모습을 바로 보여 준다.
+                if (first) { Game.ClosePage(); GameUI.Instance.Toast("첫 비바리움을 등에 멨습니다"); }
+                else if (!host.Tutorial.Running) GameUI.Instance.Toast("새 비바리움을 거점 책상에 놓았습니다");
             });
             return row;
         }
@@ -86,7 +90,7 @@ namespace BasePlus
         void ShowCraft()
         {
             string few = ColorUtility.ToHtmlStringRGB(Color.Lerp(Palette.Danger, Palette.Cream, 0.35f));
-            string note = Jars.Full ? $"{JarStore.MaxMade}개를 모두 만들었습니다" : Jars.CanMake ? "거점 책상에 놓입니다. 달팽이 6마리가 더 삽니다" : $"레벨 {Jars.NextLevel}이 되면 하나 더 만들 수 있습니다";
+            string note = Jars.Bare ? "등에 메고 다닙니다. 달팽이 6마리가 삽니다" : Jars.Full ? $"{JarStore.MaxMade}개를 모두 만들었습니다" : Jars.CanMake ? "거점 책상에 놓입니다. 달팽이 6마리가 더 삽니다" : $"레벨 {Jars.NextLevel}이 되면 하나 더 만들 수 있습니다";
             craftName.text = $"비바리움\n<size=20>{note}</size>";
             craftCost.text = string.Join("   ", JarStore.Cost.Select(c =>
             {

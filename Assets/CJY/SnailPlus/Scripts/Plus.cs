@@ -37,6 +37,7 @@ namespace SnailPlus
             Fields.Clear();
             game = FindAnyObjectByType<GameManager>();
             game.database = Instantiate(game.database);
+            game.database.props = TankNature.Dress(game.database.props);
             game.database.species = game.database.species.Select(Renamed).ToArray();
             game.PickSpecies = Pick;
             game.PickLevel = PickLevel;
@@ -47,11 +48,12 @@ namespace SnailPlus
         SpeciesData Renamed(SpeciesData source)
         {
             var entry = config.EntryOf(source);
-            if (entry == null) return source;
             var copy = Instantiate(source);
             copy.name = source.name;
+            // 도감과 비바리움 카드에는 정보만 보이고 이야기 문구는 보이지 않는다.
+            copy.story = "";
+            if (entry == null) return copy;
             if (!string.IsNullOrEmpty(entry.displayName)) copy.displayName = entry.displayName;
-            if (!string.IsNullOrEmpty(entry.story)) copy.story = entry.story;
             if (entry.element != Element.None) copy.element = entry.element;
             return copy;
         }
@@ -60,7 +62,7 @@ namespace SnailPlus
 
         void Settle(WildZone zone)
         {
-            if (zone.props.Length > 0) Fields.Add((zone.transform.position, zone.propRadius, zone.respawnSeconds * 2f, zone.props));
+            if (zone.props.Length > 0) Fields.Add((zone.transform.position, zone.propRadius, zone.respawnSeconds * 2f, zone.props.Select(p => game.database.PropNamed(p.name)).ToArray()));
             zone.props = new PropData[0];
             foreach (var old in zone.species.Append(zone.guardian).Where(s => s != null))
             {

@@ -10,7 +10,7 @@ namespace BasePlus
     public class HeroRig : MonoBehaviour
     {
         const float BlinkSeconds = 0.13f, StrideSpeed = 11f, Cadence = StrideSpeed * 1.08f, UsualHips = 0.84f, FlickerSeconds = 0.12f;
-        const float GripUp = 0.2f, GunRaise = 0.4f, Rump = 0.1f, SkimHeight = 0.38f;
+        const float GripUp = 0.2f, GunRaise = 0.4f, Rump = 0.1f, SkimHeight = 0.38f, LieHeight = 0.07f;
         // 물에 뜬 몸이 원래 높이보다 잠기는 깊이. 제자리에서는 어깨까지, 헤엄칠 때는 등까지 잠긴다.
         const float TreadDepth = 0.75f, SwimDepth = 0.44f, StrokeSeconds = 1.15f, SwimFlat = 12f, RollSeconds = 0.44f;
         // 평영에서 손이 어깨를 중심으로 지나는 자리. x는 바깥쪽, y는 머리 쪽, z는 배 쪽이다.
@@ -43,6 +43,26 @@ namespace BasePlus
             public void Curl(float angle) => at.localRotation = rest * Quaternion.AngleAxis(angle, axis);
         }
 
+        /// 시작 연출에서 떨어지고 기절한 몸. 켜져 있는 동안 평소 자세 위에 엎어진 자세를 덮어쓴다.
+        public class Faint
+        {
+            /// 1이면 완전히 엎어지고, 0으로 줄이면 일어선다.
+            public float weight;
+            /// 땅에서 뜬 높이, 떨어지며 팔다리를 허우적대는 정도, 도는 각도
+            public float height, flail, spin;
+            /// 머리카락에 부는 바람
+            public float wind;
+            /// 눈을 감은 정도
+            public float shut;
+            /// 눈을 크게 뜨고 입을 벌려 놀란 정도
+            public float shock;
+            /// 머리가 향하는 쪽
+            public Vector3 heading = Vector3.forward;
+        }
+
+        /// 머리뼈에서 본 머리통의 가운데
+        static readonly Vector3 HeadMiddle = new Vector3(0.03f, 0.1f, 0f);
+
         /// 머리를 따라 늦게 흔들리는 머리카락과 모자 매듭.
         class Strand
         {
@@ -50,6 +70,8 @@ namespace BasePlus
             public Quaternion rest;
             public Vector3 along, tail, speed;
             public float length, limit;
+            /// 앞머리. 얼굴에 바로 붙어 있어서 늘어뜨리지 않는다.
+            public bool front;
         }
 
         /// 발 하나가 디딘 바닥.
@@ -64,16 +86,27 @@ namespace BasePlus
 
         [Tooltip("플레이어의 크기. 충돌 범위와 등짐도 함께 바뀐다")] public float bodyScale = 0.8f;
 
+        /// 시작 연출만 넣어 준다. 평소에는 null
+        public Faint faint;
+        /// 아직 비바리움이 없다. 등짐과 가방끈을 감춘다.
+        public bool bare;
+        public Transform Head => head.at;
+
         PlayerController player;
         // wide는 세계에서 잰 몸의 크기, showcase는 시작 화면에서 등짐을 원래 크기로 보여 주는 정도
-        float wide, showcase = 1f;
+        float wide, showcase = 1f, worn = -1f;
         Transform net, model, offset, pack;
         Vector3 offsetHome, hipHome, chestHome;
+        Vector3 netSize;
+        // ëª¸ì ë¶ì´ ìë ê°ë°©ë
+        SkinnedMeshRenderer[] straps;
         readonly Step stepL = new Step(), stepR = new Step();
         static readonly RaycastHit[] hits = new RaycastHit[8];
         HeroShadow shadow;
         SkinnedMeshRenderer[] skins;
         readonly List<(SkinnedMeshRenderer skin, int shape)> lids = new List<(SkinnedMeshRenderer, int)>();
+        /// 놀란 눈과 눈썹, 크게 벌린 입
+        readonly List<(SkinnedMeshRenderer skin, int shape, float most)> shocks = new List<(SkinnedMeshRenderer, int, float)>();
         readonly List<Knuckle> right = new List<Knuckle>(), left = new List<Knuckle>();
         readonly List<Strand> strands = new List<Strand>();
         MaterialPropertyBlock block;
@@ -94,6 +127,18 @@ namespace BasePlus
         bool started, wasOff, diving, wasDodging;
         // 구르기: rolled는 지난 정도(0~1, 구르지 않으면 음수), ball은 몸을 만 정도
         float rolled = -1f, ball;
+        // 내리치기: chop은 지난 정도(0~1, 휘두르지 않으면 음수), wind는 뒤로 젖힌 정도, slam은 내리친 정도
+        const float ChopSeconds = 0.42f, DipFrom = 0.16f;
+        PlayerNet swinger;
+        readonly ChopArc arc = new ChopArc();
+        Quaternion netRest;
+        float chop = -1f, wind, slam, lastSwing;
+        // 사다리: 매달린 정도, 가만히 있는 정도, 사다리 위에서의 높이
+        const float RungHeld = 0.6f, LadderPace = 0.39f;
+        Ladder ladder;
+        float climbHome, climb, resting, rung, rungFrom, rungGap = 0.5f;
+        Quaternion gripFrameL;
+        Vector3 gripSpotL;
         // 점프: 솟는 정도, 꼭대기에 머무는 정도, 떨어지는 정도, 착지한 여운. lead는 달리다 뛸 때 앞으로 내미는 다리(왼쪽 -1, 오른쪽 1)
         float launch, crest, plunge, landed, lead = -1f;
 
@@ -103,8 +148,11 @@ namespace BasePlus
             if (player != null) player.transform.localScale = Vector3.one * bodyScale;
             // 이동 속도는 밖에서 바꿀 수 없게 되어 있어, 실행 중에만 직접 찾아 쓴다. 찾지 못하면 속도는 그대로 둔다.
             if (player != null) pace = typeof(PlayerController).GetField("movement", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.GetValue(player) as PlayerMovement;
-            if (pace != null) paceHome = pace.moveSpeed;
+            if (pace != null) (paceHome, climbHome) = (pace.moveSpeed, pace.climbSpeed);
             net = transform.Find("Net");
+            if (net != null) netRest = net.localRotation;
+            if (player != null) swinger = typeof(PlayerController).GetField("net", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.GetValue(player) as PlayerNet;
+            if (net != null) netSize = net.localScale;
             pack = transform.parent != null ? transform.parent.Find("Back") : null;
             if (pack != null)
             {
@@ -115,6 +163,7 @@ namespace BasePlus
             offset = transform.parent;
             if (player != null && offset != null && offset.parent == player.model) { model = player.model; offsetHome = offset.localPosition; }
             skins = GetComponentsInChildren<SkinnedMeshRenderer>();
+            straps = System.Array.FindAll(skins, s => s.sharedMaterial != null && s.sharedMaterial.name.StartsWith("Backpack"));
             block = new MaterialPropertyBlock();
             foreach (var skin in skins)
             {
@@ -123,6 +172,9 @@ namespace BasePlus
                 {
                     string shape = skin.sharedMesh.GetBlendShapeName(i);
                     if (shape == "EYE_tozi" || shape.Contains("_biyan_")) lids.Add((skin, i));
+                    // 입은 100을 넘기면 이가 턱 밖으로 나오고, 눈은 100만으로는 놀란 티가 덜 난다.
+                    float most = shape.Contains("_jingya_") ? 170f : shape.EndsWith("mouth_a") ? 100f : shape.EndsWith("mouth_tixingzui") ? 30f : 0f;
+                    if (most > 0f) shocks.Add((skin, i, most));
                 }
             }
             hips = Get("Bip001 Pelvis", "Hips"); spine = Get("Bip001 Spine", "Spine"); head = Get("Bip001 Head", "Head");
@@ -144,7 +196,10 @@ namespace BasePlus
             size = hipHome.y / UsualHips;
             wide = size * bodyScale;
             grips = Fingers("R", handR.at, right, true);
-            Fingers("L", handL.at, left, false);
+            Quaternion frame = gripFrame;
+            Vector3 palm = gripSpot;
+            if (Fingers("L", handL.at, left, true)) (gripFrameL, gripSpotL) = (gripFrame, gripSpot);
+            (gripFrame, gripSpot) = (frame, palm);
             twistR = Find("twist_forearm_R");
             if (twistR != null) twistRest = twistR.localRotation;
             Spread(ref armL, foreL.at, Vector3.left, handL.at, ref foreL, ref handL);
@@ -240,7 +295,7 @@ namespace BasePlus
                 if (t.GetComponent<Renderer>() != null || t.parent == null) continue;
                 var end = t.childCount > 0 ? t.GetChild(0).position - t.position : t.position - t.parent.position;
                 if (t.name == "HatC_A001" || end.sqrMagnitude < 1e-6f) end = Vector3.down * (0.05f * hipHome.y);
-                strands.Add(new Strand { at = t, rest = t.localRotation, along = Quaternion.Inverse(t.rotation) * end.normalized, length = end.magnitude, tail = t.position + end, limit = (t.name.StartsWith("HatC") ? 11f : t.name.StartsWith("HairF") ? 3.5f : 5f) * Mathf.Deg2Rad });
+                strands.Add(new Strand { at = t, rest = t.localRotation, along = Quaternion.Inverse(t.rotation) * end.normalized, length = end.magnitude, tail = t.position + end, front = t.name.StartsWith("HairF"), limit = (t.name.StartsWith("HatC") ? 11f : t.name.StartsWith("HairF") ? 3.5f : 5f) * Mathf.Deg2Rad });
             }
         }
 
@@ -256,9 +311,12 @@ namespace BasePlus
         void Advance(float time, float dt, float run, bool riding, bool swims, bool grounded)
         {
             swims &= !riding;
+            Grab(riding || swims, grounded, dt);
+            Chop(dt);
+            run *= 1f - climb;
             // 내리막에서는 땅에 닿은 판정이 한두 프레임씩 끊긴다. 그때마다 점프 자세가 섞이지 않게 잠깐 기다린다.
             Tumble(riding || swims, dt);
-            offGround = riding || swims || grounded || rolled >= 0f || Skims() ? 0f : offGround + dt;
+            offGround = riding || swims || grounded || climb > 0.3f || rolled >= 0f || Skims() ? 0f : offGround + dt;
             // 힘껏 뛰어오를 때는 기다릴 것 없이 바로 뜬 것으로 본다.
             bool off = offGround > FlickerSeconds || offGround > 0f && ((IMotor)player).FallSpeed > 3f;
             bool surfing = riding && player.Surfing;
@@ -275,12 +333,82 @@ namespace BasePlus
             Leap(time, off, dt);
             Plunge(under, going, dt);
             Surge(swims && run > 0.05f);
-            float walk = gait * (1f - sit) * (1f - air) * (1f - swim) * (1f - ball);
+            float walk = gait * (1f - sit) * (1f - air) * (1f - swim) * (1f - ball) * (1f - climb);
             Carry(time, walk, run, riding);
             Pose(time, surfing ? 0f : walk, dt, surfing);
             Touch();
+            if (chop >= 0f) arc.Raised(player.transform);
+            // 연출이 끝나 faint가 사라진 뒤에도 잠자리채가 원래 크기로 돌아와야 한다.
+            if (net != null) net.localScale = netSize * (faint != null ? 1f - faint.weight : 1f);
+            if (faint != null) Lie(time);
             Sway(dt);
-            if (shadow != null) shadow.Cast(stepL.spot, stepR.spot, stepL.floor, stepR.floor, (1f - air) * (1f - afloat) * (1f - sit));
+            if (shadow != null) shadow.Cast(stepL.spot, stepR.spot, stepL.floor, stepR.floor, (1f - air) * (1f - afloat) * (1f - sit) * (1f - climb) * (faint != null ? 1f - faint.weight : 1f));
+        }
+
+        /// 휘두르기 시작하면 머리 뒤로 젖혔다가 정면으로 곧게 내리치고, 잠깐 눌렀다가 든다. 손으로 떠 담을 때는 젖히지 않고 바로 내린다.
+        void Chop(float dt)
+        {
+            float now = swinger != null ? swinger.Swinging : 0f;
+            bool gun = net != null && net.childCount > 0 && net.GetChild(net.childCount - 1).Find("Grip") != null;
+            if (now > lastSwing + 0.01f && !gun) chop = now > 0.9f ? 0f : DipFrom;
+            else if (chop >= 0f && (chop += dt / ChopSeconds) >= 1f) chop = -1f;
+            lastSwing = now;
+            if (gun || climb > 0.5f) chop = -1f;
+            wind = slam = 0f;
+            if (chop < 0f || net == null) return;
+            // 원래 게임은 0.13초쯤에 맞은 것으로 친다. 그때 그물이 땅에 닿는다.
+            wind = Mathf.Sin(Mathf.Clamp01(chop / DipFrom) * Mathf.PI * 0.5f) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(DipFrom, 0.26f, chop)));
+            float fall = Mathf.InverseLerp(DipFrom, 0.36f, chop), back = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.58f, 1f, chop));
+            slam = fall * fall * (1f - back) * (1f + Mathf.Sin(Mathf.InverseLerp(0.36f, 0.56f, chop) * Mathf.PI) * -0.07f);
+            net.localRotation = Quaternion.Euler(wind * -58f + slam * 108f, 0f, 0f) * netRest;
+            net.localPosition += new Vector3(-0.16f * Mathf.Max(wind, slam), 0.3f * wind - 0.08f * slam, -0.12f * wind + 0.3f * slam) * wide;
+        }
+
+        /// 사다리를 오르거나 매달려 있는지 본다. 원래 게임은 매달린 동안 떨어지는 빠르기를 0으로 붙잡아 둔다.
+        void Grab(bool busy, bool grounded, float dt)
+        {
+            var near = busy || player.Climbing ? null : Ladder.At(player.transform.position);
+            // 벽을 타는 달팽이와 같은 값을 쓰므로 사다리 앞에서만 늦춘다.
+            if (pace != null) pace.climbSpeed = near != null ? climbHome * LadderPace * Heave() : climbHome;
+            bool on = near != null && !grounded && Mathf.Abs(((IMotor)player).FallSpeed) < 0.01f;
+            if (on && near != ladder)
+            {
+                ladder = near;
+                Rungs();
+            }
+            climb = Mathf.MoveTowards(climb, on ? 1f : 0f, (on ? 9f : 6f) * dt);
+            if (ladder == null || climb <= 0f) return;
+            float before = rung;
+            rung = ladder.transform.InverseTransformPoint(player.transform.position).y;
+            resting = Mathf.MoveTowards(resting, Mathf.Abs(rung - before) > 0.2f * dt ? 0f : 1f, 7f * dt);
+        }
+
+        /// 발로 밀 때 쑥 올라가고 손을 옮겨 잡는 동안 느려진다.
+        float Heave()
+        {
+            float step = (rung + 0.5f * wide - rungFrom) / rungGap;
+            return 1f + 0.4f * climb * Mathf.Cos((step - 0.1f) * Mathf.PI * 2f);
+        }
+
+        /// 맵에 있는 세 가지 사다리는 발판 간격과 첫 발판의 높이가 다르다.
+        void Rungs()
+        {
+            // 벼랑에 기댄 사다리만 비스듬하다.
+            if (Vector3.Angle(ladder.transform.up, Vector3.up) > 0.5f) (rungFrom, rungGap) = (0.1f, 0.42f);
+            else if (ladder.height > 9.7f) (rungFrom, rungGap) = (0.5f, 0.46f);
+            else (rungFrom, rungGap) = (0.7f, 0.5f);
+        }
+
+        /// 손이나 발이 잡을 발판의 자리. 오르는 동안 발판 하나를 붙들고 있다가, 몸이 올라가면 두 칸 위로 옮겨 잡는다.
+        Vector3 Hold(float side, float top, float turn, float wideness, out float free)
+        {
+            float cycle = rungGap * 2f, t = (rung + top - rungFrom) / cycle + turn, n = Mathf.Floor(t), f = t - n;
+            float u = Mathf.InverseLerp(RungHeld, 1f, f);
+            u = Mathf.Lerp(u, Mathf.Round(u), resting);
+            free = Mathf.Sin(u * Mathf.PI);
+            float height = (n - turn + Mathf.SmoothStep(0f, 1f, u)) * cycle + rungFrom;
+            float x = Mathf.Clamp(ladder.transform.InverseTransformPoint(player.transform.position).x, -0.12f, 0.12f) + side * wideness;
+            return ladder.transform.TransformPoint(x, height, -0.04f - 0.13f * free);
         }
 
         /// 구르기가 시작되면 몸을 말고 앞으로 한 바퀴 돈 뒤, 무릎을 굽힌 채 일어난다.
@@ -334,7 +462,7 @@ namespace BasePlus
             Low(chest.at.position, 0.2f); Low(hips.at.position, 0.2f);
             Low(shinL.at.position, 0.1f); Low(shinR.at.position, 0.1f);
             Low(footL.at.position, 0.09f); Low(footR.at.position, 0.09f);
-            if (pack != null)
+            if (pack != null && !bare)
                 for (int i = 0; i < 4; i++) Low(pack.TransformPoint((i & 1) * 0.8f - 0.4f, (i >> 1) * 0.45f, -0.85f), 0.02f);
             offset.position += Vector3.up * ((player.transform.position.y - 0.08f - low) * ball);
         }
@@ -348,7 +476,7 @@ namespace BasePlus
         {
             if (player != null && player.input != null) player.input.DiveHeld -= Dive;
             diving = false;
-            if (pace != null) pace.moveSpeed = paceHome;
+            if (pace != null) (pace.moveSpeed, pace.climbSpeed) = (paceHome, climbHome);
         }
 
         void Dive(bool held) => diving = held;
@@ -457,7 +585,10 @@ namespace BasePlus
             // 헤엄칠 때는 몸을 수면과 나란하게 마저 눕힌다.
             var roll = Quaternion.Euler(SwimFlat * swim * (1f - sit), 0f, wave * -4f * run);
             // 기존 게임은 선 채로 몸을 통째로 돌린다. 구르는 동안에는 그 회전 대신 우리 박자로 돈다.
-            var lean = rolled >= 0f ? Quaternion.Euler(run * 11f + RollAngle(), 0f, 0f) : model.localRotation * roll;
+            // 내리칠 때는 원래 게임이 몸을 옆으로 비트는 것을 덜어 낸다.
+            var stance = model.localEulerAngles;
+            if (chop < 0f || player.Surfing) stance = Vector3.zero;
+            var lean = rolled >= 0f ? Quaternion.Euler(run * 11f + RollAngle(), 0f, 0f) : (stance == Vector3.zero ? model.localRotation : Quaternion.Euler(stance.x, 0f, stance.z)) * roll;
             // 구르거나 헤엄칠 때 키 큰 몸은 더 높은 허리를 중심으로 돈다.
             shift += (up - lean * up) * tall;
             var spot = model.localPosition + lean * offsetHome + shift;
@@ -477,6 +608,21 @@ namespace BasePlus
             offset.localRotation = undo * lean;
             offset.localPosition = undo * (spot - model.localPosition);
             Sit(time, run, riding);
+            if (climb > 0f && ladder != null) Cling();
+        }
+
+        /// 사다리의 기울기에 맞춰 몸을 눕히고, 팔이 닿는 거리에 몸을 붙인다.
+        void Cling()
+        {
+            float weight = Mathf.SmoothStep(0f, 1f, climb);
+            var feet = player.transform.position;
+            var turn = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(Vector3.up, ladder.transform.up), weight);
+            offset.rotation = turn * offset.rotation;
+            offset.position = feet + turn * (offset.position - feet);
+            float gap = ladder.transform.InverseTransformPoint(feet).z + 0.44f * wide;
+            offset.position -= ladder.transform.forward * (Mathf.Clamp(gap, -0.7f, 0.7f) * weight);
+            // 옮겨 잡는 쪽으로 몸이 조금씩 흔들린다.
+            offset.position += player.transform.right * (Mathf.Sin(rung / rungGap * Mathf.PI) * 0.018f * weight * (1f - resting));
         }
 
         /// 엉덩이를 안장 한가운데에 얹는다. 달팽이마다 등 높이와 크기가 달라 안장에서부터 잰다.
@@ -549,8 +695,19 @@ namespace BasePlus
                 gaze = Quaternion.Slerp(gaze, Quaternion.Euler(88f, 0f, 0f), ball);
             }
 
+            if (climb > 0f)
+            {
+                // 팔을 뻗는 쪽 어깨가 올라가고 골반은 반대로 기운다. 오를 때는 위를, 매달려 쉴 때는 앞을 본다.
+                float sway = Mathf.Sin(rung / rungGap * Mathf.PI) * (1f - resting) * 0.5f;
+                hipTurn = Quaternion.Slerp(hipTurn, Quaternion.Euler(4f, sway * 5f, sway * -5f), climb);
+                low = Quaternion.Slerp(low, Quaternion.Euler(7f, sway * -3f, sway * 3f), climb);
+                high = Quaternion.Slerp(high, Quaternion.Euler(3f, sway * -8f, sway * 6f), climb);
+                gaze = Quaternion.Slerp(gaze, Quaternion.Euler(Mathf.Lerp(-26f, -6f, resting) + breath * 1.5f, sway * -4f, 0f), climb);
+                hipMove *= 1f - climb;
+            }
+
             // 비탈에서는 낮은 쪽 발이 닿을 만큼 골반이 내려간다.
-            float planted = (1f - air) * (1f - afloat) * (1f - sit) * (1f - ball);
+            float planted = (1f - air) * (1f - afloat) * (1f - sit) * (1f - ball) * (1f - climb);
             hipMove.y += Mathf.Min(0f, stepL.lift, stepR.lift) * planted / bodyScale;
             point = Phase(38f, 14f, -10f) * air;
             // 제자리에서는 두 무릎을 가슴으로 당기고, 달릴 때는 한 다리를 앞으로 내밀며 크게 벌린다.
@@ -615,6 +772,7 @@ namespace BasePlus
             }
             foreach (var k in left) k.Curl(k.loose * (1f + walk * 0.9f + sit * 0.5f - swim * 0.8f - air * 0.5f) + drift);
             Hold(root, high, late * walk, strike);
+            if (climb > 0f && ladder != null) Cling(root, high);
         }
 
         /// 닫힌 길을 따라 부드럽게 도는 자리
@@ -631,6 +789,11 @@ namespace BasePlus
         Vector3 Swing(out float strike)
         {
             strike = 0f;
+            if (chop >= 0f)
+            {
+                strike = Mathf.Max(wind, slam);
+                return new Vector3(wind * -13f + slam * 17f, wind * 9f - slam * 5f, 0f);
+            }
             if (net == null || !net.gameObject.activeInHierarchy) return Vector3.zero;
             var tip = net.localRotation * Vector3.up;
             strike = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.85f, 0.25f, tip.y));
@@ -647,7 +810,10 @@ namespace BasePlus
             bool title = GameManager.Instance != null && GameManager.Instance.InTitle;
             showcase = title ? 1f : Mathf.MoveTowards(showcase, 0f, Time.unscaledDeltaTime / 1.8f);
             float shown = Mathf.Lerp(1f, 1f / bodyScale, Mathf.SmoothStep(0f, 1f, showcase));
-            pack.localScale = Vector3.one * (packScale * shown * (1f - 0.4f * ball));
+            // 처음 멜 때는 작은 것이 커지며 나타난다. 크기가 0이면 안쪽 자리를 거꾸로 셈할 수 없어 아주 작게만 줄인다.
+            worn = worn < 0f || bare ? (bare ? 0f : 1f) : Mathf.MoveTowards(worn, 1f, Time.deltaTime / 0.45f);
+            pack.localScale = Vector3.one * (packScale * shown * (1f - 0.4f * ball) * Mathf.Max(0.001f, Mathf.SmoothStep(0f, 1f, worn)));
+            foreach (var strap in straps) if (strap.enabled == bare) strap.enabled = !bare;
             pack.localPosition = transform.InverseTransformPoint(chest.at.position) + high * (back - chestHome);
         }
 
@@ -697,6 +863,7 @@ namespace BasePlus
             thigh.Turn(root, upper);
             shin.Turn(root, upper * Quaternion.Euler(bend, 0f, 0f));
             var spot = foot.at.position;
+            float tip = 0f;
             Probe(step, spot, planted, dt);
             spot += Vector3.up * (step.lift * planted);
             hips.at.position = transform.TransformPoint(hipHome + hipMove);
@@ -710,9 +877,16 @@ namespace BasePlus
                 float drop = Mathf.Max(seat - 0.42f * wide, 0.17f * wide);
                 Bend(thigh.at, shin.at, foot.at, Vector3.Lerp(foot.at.position, Mounted(side * (0.15f * wide + 0.2f * saddle), drop, 0.25f * wide), sit), Quaternion.Slerp(root * upper, player.transform.rotation, sit) * new Vector3(side * 0.12f * sit, 0.5f * sit, 1f));
             }
+            if (climb > 0f && ladder != null)
+            {
+                // 발 앞쪽으로 발판을 딛고, 무릎은 바깥으로 벌려 사다리에 부딪히지 않게 한다.
+                var rest = Hold(side, 0.5f * wide, side < 0f ? 0.5f : 0f, 0.15f * wide, out float free) + ladder.transform.up * (0.13f * wide) - ladder.transform.forward * (0.13f * wide);
+                Bend(thigh.at, shin.at, foot.at, Vector3.Lerp(foot.at.position, rest, climb), Quaternion.Slerp(root * upper, player.transform.rotation, climb) * new Vector3(side * 0.42f * climb, 0.25f * climb, 1f));
+                tip = free * 16f + 6f;
+            }
             step.spot = foot.at.position;
             // 발은 정강이를 절반만 따라가 디딜 때 바닥과 나란해지고, 밀어낼 때 발끝이 꺾인다.
-            float tread = (raise + bend) * Mathf.Lerp(Mathf.Lerp(0.55f, 0.85f, air), 1f, swim) * (1f - sit) + point;
+            float tread = (raise + bend) * Mathf.Lerp(Mathf.Lerp(0.55f, 0.85f, air), 1f, swim) * (1f - sit) * (1f - climb) + point + tip * climb;
             root = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(Vector3.up, step.normal), planted * 0.85f) * root;
             foot.Turn(root, Quaternion.Euler(tread, side * 8f * sit, 0f));
             if (toe.at != null) toe.Turn(root, Quaternion.Euler(tread - Mathf.Clamp(tread, 0f, 28f) * (1f - swim), 0f, 0f));
@@ -808,35 +982,157 @@ namespace BasePlus
             hand.rotation = turn;
             // 팔이 닿지 않는 자세에서도 무기가 손에서 떨어지지 않는다.
             net.position += hand.position + turn * gripSpot - spot;
+            if (chop < 0f || sit > 0.5f) return;
+            // 내리칠 때는 왼손도 손잡이 아래쪽을 함께 쥔다.
+            var low = Vector3.Lerp(handL.at.position, net.TransformPoint(0f, GripUp - 0.2f, 0f), Mathf.Clamp01(strike * 1.6f));
+            Bend(armL.at, foreL.at, handL.at, low, root * body * new Vector3(-0.6f, -1f, -0.4f));
+            foreach (var k in left) k.Curl(Mathf.Lerp(k.loose, k.grip, strike));
+        }
+
+        /// 두 손으로 발판을 번갈아 잡는다. 무기는 등에 비스듬히 멘다.
+        void Cling(Quaternion root, Quaternion body)
+        {
+            var bar = ladder.transform.right;
+            // 몸이 올라간 만큼 손은 어깨 위에서 가슴 높이까지 내려온다.
+            float top = ladder.transform.InverseTransformPoint(chest.at.position).y - rung + 0.62f * wide;
+            void Grip(Bone arm, Bone fore, Bone hand, float side, Quaternion frame, Vector3 palm)
+            {
+                var spot = Hold(side, top, side < 0f ? 0f : 0.5f, 0.24f * wide, out float free);
+                var turn = grips ? Quaternion.LookRotation(root * new Vector3(0f, 1f, 0.35f + free * 0.5f), bar * -side) * frame : hand.at.rotation;
+                var toward = root * new Vector3(side * 0.4f, -1f, -0.3f);
+                Bend(arm.at, fore.at, hand.at, Vector3.Lerp(hand.at.position, spot - turn * palm, climb), toward);
+                hand.at.rotation = Quaternion.Slerp(hand.at.rotation, turn, climb);
+                foreach (var k in side < 0f ? left : right) k.Curl(Mathf.Lerp(k.loose, Mathf.Lerp(k.grip, k.loose, free * 0.8f), climb));
+            }
+            if (net != null && net.gameObject.activeInHierarchy)
+            {
+                var trunk = root * body;
+                net.rotation = Quaternion.Slerp(net.rotation, trunk * Quaternion.Euler(-4f, 0f, 24f), climb);
+                net.position = Vector3.Lerp(net.position, hips.at.position + trunk * new Vector3(0.3f, -0.18f, -0.3f) * wide, climb);
+            }
+            Grip(armL, foreL, handL, -1f, gripFrameL, gripSpotL);
+            Grip(armR, foreR, handR, 1f, gripFrame, gripSpot);
+        }
+
+        /// 배를 깔고 엎어져 얼굴을 왼쪽으로 돌린다. 선 자세에서 이 자세까지 weight만큼 옮긴다.
+        void Lie(float time)
+        {
+            float w = faint.weight, flail = faint.flail;
+            if (w <= 0f || offset == null) return;
+            // 서 있을 때의 숨쉬기는 모델 전체를 위아래로 늘였다 줄인다. 누운 몸에는 찌그러짐으로 보여서 끈다.
+            if (model != null) model.localScale = Vector3.Lerp(model.localScale, Vector3.one, w);
+            var away = Quaternion.AngleAxis(faint.spin, Vector3.up) * Quaternion.LookRotation(faint.heading) * Quaternion.Euler(90f + Mathf.Sin(time * 5f) * 14f * flail, 0f, 0f);
+            offset.rotation = Quaternion.Slerp(offset.rotation, away, w);
+            var root = transform.rotation;
+            void Set(Bone bone, Quaternion turn) { if (bone.at != null) bone.at.rotation = Quaternion.Slerp(bone.at.rotation, root * turn * bone.rest, w); }
+            float breath = Mathf.Sin(time * 1.5f) * (1f - flail), paddle = time * 17f;
+            Set(hips, Quaternion.Euler(-4f, 0f, 3f));
+            var body = player.transform.position + Vector3.up * (LieHeight * wide + faint.height);
+            offset.position += (body - hips.at.position) * w;
+            if (waist.at != null) { waist.at.position = hips.at.position; Set(waist, Quaternion.identity); }
+            var low = Quaternion.Euler(-2f - flail * 10f, -4f, -3f);
+            var high = Quaternion.Euler(-1f + breath * 0.7f - flail * 18f, -8f, -4f);
+            Set(spine, low);
+            Set(chest, high);
+            Set(neck, Quaternion.Slerp(high, Quaternion.Euler(4f, -62f, 0f), 0.5f * (1f - flail)));
+            Set(head, Quaternion.Slerp(Quaternion.Euler(4f, -78f, -6f), Quaternion.Euler(-34f, Mathf.Sin(time * 9f) * 16f, 0f), flail));
+            Set(clavL, high); Set(clavR, high);
+            void Reach(Bone arm, Bone fore, Bone hand, float side, float down, float elbow)
+            {
+                down = Mathf.Lerp(down, -28f + Mathf.Sin(paddle + side) * 34f, flail);
+                elbow = Mathf.Lerp(elbow, -26f, flail);
+                // 어깨가 바닥보다 높으니, 손끝이 땅에 닿게 팔을 아래로 늘어뜨린다.
+                var upper = high * Quaternion.Euler(0f, -side * 24f * (1f - flail) - high.eulerAngles.y * (1f - flail), 0f) * Quaternion.Euler(0f, 0f, -side * down);
+                var lower = upper * Quaternion.Euler(0f, 0f, -side * elbow);
+                Set(arm, upper); Set(fore, lower); Set(hand, lower);
+            }
+            Reach(armL, foreL, handL, -1f, 30f, 14f);
+            Reach(armR, foreR, handR, 1f, -30f, -52f);
+            void Stretch(Bone thigh, Bone shin, Bone foot, Bone toe, float side, float splay, float knee)
+            {
+                float kick = Mathf.Sin(paddle * 0.8f + side * 1.6f) * 24f * flail;
+                // 힘이 빠져 무릎과 정강이가 땅에 닿고, 발은 바깥으로 돌아가 눕는다.
+                var upper = Quaternion.Euler(kick - 3f * (1f - flail), 0f, side * (splay + flail * 14f));
+                var lower = Quaternion.Euler(kick + 26f * flail - 5f * (1f - flail), 0f, side * Mathf.Lerp(knee, splay + 14f, flail));
+                Set(thigh, upper); Set(shin, lower);
+                var limpFoot = lower * Quaternion.Euler(0f, side * 48f * (1f - flail), 0f) * Quaternion.Euler(Mathf.Lerp(76f, 62f, flail), 0f, 0f);
+                Set(foot, limpFoot); Set(toe, limpFoot);
+            }
+            Stretch(thighL, shinL, footL, toeL, -1f, 12f, 7f);
+            Stretch(thighR, shinR, footR, toeR, 1f, 34f, -12f);
+            if (pack == null) return;
+            pack.localRotation = Quaternion.Slerp(pack.localRotation, high, w);
+            pack.localPosition = transform.InverseTransformPoint(chest.at.position) + pack.localRotation * (back - chestHome);
         }
 
         /// 머리카락과 모자 매듭이 몸보다 늦게 따라온다.
         void Sway(float dt)
         {
             var moved = velocity * dt;
+            float wind = faint != null ? faint.wind * faint.weight : 0f, flail = faint != null ? faint.flail : 0f, limp = faint != null ? faint.weight * (1f - flail) : 0f;
+            // 바람은 천천히 세졌다 약해지며 분다. 풀이 눕는 쪽과 같은 쪽으로 분다.
+            var gust = new Vector3(0.9f, 0.12f, 0.45f) * (wind * (0.02f + 0.34f * Mathf.PerlinNoise(Time.time * 0.7f, 2.3f)));
+            gust += Vector3.up * (flail * 1.4f);
+            float floor = player != null ? player.transform.position.y - 0.06f : 0f;
             foreach (var s in strands)
             {
                 s.at.localRotation = s.rest;
                 var from = s.at.position;
                 var way = s.at.rotation * s.along;
+                var kept = way;
+                // 누우면 머리카락이 선 자세의 모양을 지키지 못하고 땅 쪽으로 늘어진다.
+                if (limp > 0f && !s.front)
+                {
+                    way = Vector3.RotateTowards(way, Vector3.down, s.limit * 3.2f * limp, 0f);
+                    if (from.y + way.y * s.length < floor) way = Lift(way, (floor - from.y) / s.length);
+                }
                 var goal = from + way * s.length;
                 if ((s.tail - goal).sqrMagnitude > s.length * s.length * 16f) { s.tail = goal; s.speed = Vector3.zero; }
                 // 달리는 속도는 거의 덜어 내고 마디마다 꺾이는 폭도 좁혀, 앞머리가 얼굴을 덮지 않게 한다.
                 var before = s.tail + moved * 0.97f;
-                s.speed += ((goal - before) * 190f - s.speed * 13f) * dt;
+                s.speed += ((goal - before) * 190f - s.speed * 13f + gust * (190f * 0.5f * s.length)) * dt;
                 var tail = before + s.speed * dt;
-                way = Vector3.RotateTowards(way, tail - from, s.limit, 0f);
+                way = Vector3.RotateTowards(way, tail - from, s.limit * (1f + flail * 2.2f + (s.front ? 0f : limp * 0.7f)), 0f);
+                if (limp > 0f)
+                {
+                    if (!s.front && from.y + way.y * s.length < floor) way = Lift(way, (floor - from.y) / s.length);
+                    way = OffFace(kept, way, from + kept * s.length);
+                }
                 s.tail = from + way.normalized * s.length;
                 s.speed = Vector3.ClampMagnitude((s.tail - before) / dt, 6f);
                 s.at.rotation = Quaternion.FromToRotation(s.at.rotation * s.along, way) * s.at.rotation;
             }
         }
 
+        /// 만들어 둔 모양은 얼굴을 뚫지 않는다. 거기서 머리 안쪽으로 꺾인 만큼은 되돌리고, 옆으로 쓸린 만큼은 살짝 띄운다.
+        Vector3 OffFace(Vector3 kept, Vector3 way, Vector3 tip)
+        {
+            var outward = (tip - head.at.TransformPoint(HeadMiddle)).normalized;
+            var bent = way.normalized - kept;
+            float inward = Vector3.Dot(bent, outward);
+            var slid = bent - outward * inward;
+            return (kept + slid + outward * Mathf.Max(inward, slid.magnitude * 0.35f)).normalized;
+        }
+
+        /// 길이는 그대로 두고 높이 성분만 바꾼다. 머리카락이 땅을 뚫지 않고 바닥에 눕는다.
+        static Vector3 Lift(Vector3 way, float height)
+        {
+            height = Mathf.Clamp(height, -1f, 0.6f);
+            var flat = new Vector3(way.x, 0f, way.z);
+            return (flat.sqrMagnitude < 1e-6f ? Vector3.forward : flat.normalized) * Mathf.Sqrt(1f - height * height) + Vector3.up * height;
+        }
+
+        float shocked;
+
         void Blink(float dt)
         {
             blinkLeft -= dt;
             if (blinkLeft <= -BlinkSeconds) blinkLeft = Random.Range(2f, 5f);
-            foreach (var (skin, shape) in lids) skin.SetBlendShapeWeight(shape, blinkLeft < 0f ? 100f : 0f);
+            float shock = faint != null ? faint.shock : 0f;
+            foreach (var (skin, shape) in lids) skin.SetBlendShapeWeight(shape, blinkLeft < 0f && shock <= 0f ? 100f : faint != null ? faint.shut * 100f : 0f);
+            if (shock == shocked) return;
+            shocked = shock;
+            foreach (var (skin, shape, most) in shocks) skin.SetBlendShapeWeight(shape, shock * most);
         }
 
         /// 기존 피격 반짝임은 뼈대 모델을 모르므로 여기서 같은 세기로 켠다.
