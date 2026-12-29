@@ -20,18 +20,18 @@ namespace TinyWorld
         const float CastSeconds = 0.9f, SkillReach = 9f, WildHealBelow = 0.6f, WildHeal = 0.2f;
         float skillWait, castLeft;
         Vector3 castAt;
+        Skill casting;
 
         bool Casting => castLeft > 0f;
         Team Foes => Team == Team.Player ? Team.Wild : Team.Player;
         float Might => mode == Mode.Wild ? attack * WildPower.SkillPower : attack;
-        bool Follows => Trick == Skill.Sting || Trick == Skill.Drain || Trick == Skill.Dash;
         bool Instant => Trick == Skill.Heal || Trick == Skill.Tailwind || Trick == Skill.Shell || Trick == Skill.Taunt;
 
         /// 야생의 회복 달팽이는 다쳤을 때만 회복하고, 평소에는 속성에 맞는 공격 기술을 쓴다.
         Skill Trick => mode == Mode.Ally || Species.skill != Skill.Heal || CanWildHeal ? Species.skill
             : Element == Element.Grass ? Skill.Root : Skill.Wave;
         bool CanWildHeal => !IsGuardian && !KeepsWounds && HpRatio < WildHealBelow;
-        string TrickName => Trick == Species.skill ? Species.skillName : Trick == Skill.Root ? "뿌리 묶기" : "물보라";
+        string TitleOf(Skill skill) => skill == Species.skill ? Species.skillName : skill == Skill.Root ? "뿌리 묶기" : "물보라";
 
         static float Area(Skill skill)
         {
@@ -54,6 +54,7 @@ namespace TinyWorld
             skillWait = Species.skillCooldown * WildPower.SkillWait(Rank);
             castAt = Trick == Skill.Swing ? transform.position : enemy.transform.position;
             if (Instant) { Perform(Trick); return true; }
+            casting = Trick;
             castLeft = CastSeconds;
             Fx.Circle(castAt, Palette.Danger, Area(Trick), CastSeconds);
             Fx.Ring(castAt, Palette.Danger, Area(Trick), CastSeconds);
@@ -63,20 +64,20 @@ namespace TinyWorld
 
         void Aim()
         {
-            if (Follows && target != null) castAt = target.transform.position;
+            if (casting == Skill.Sting && target != null) castAt = target.transform.position;
             Face(castAt - transform.position);
             Move(Vector3.zero);
             punch = 0.6f + 0.4f * Mathf.Sin(Time.time * 30f);
             if ((castLeft -= Time.deltaTime) > 0f) return;
             castLeft = 0f;
-            Perform(Trick);
+            Perform(casting);
         }
 
         void StopCast() => castLeft = 0f;
 
         void Perform(Skill skill)
         {
-            string title = TrickName;
+            string title = TitleOf(skill);
             if (Cast(skill)) Announce(title);
         }
 
@@ -114,6 +115,8 @@ namespace TinyWorld
             if (skill == Skill.Heal) return mode == Mode.Wild ? HealWild() : Heal();
             if (skill == Skill.Tailwind) return Tailwind();
             if (!Fair(target)) return false;
+            // 한 상대만 노리는 기술도 표시 밖으로 나가면 빗나간다
+            if (mode == Mode.Wild && (skill == Skill.Drain || skill == Skill.Dash) && Flat(target.transform.position - castAt) > Area(skill) + target.Radius) return false;
             Vector3 center = mode == Mode.Wild ? castAt : target.transform.position;
             switch (skill)
             {
@@ -333,7 +336,7 @@ namespace TinyWorld
         }
 
         /// 다시 쓰는 몸이라, 기억해 둔 상대가 그 사이 같은 편으로 나타났을 수도 있다.
-        bool Fair(Combatant c) => c != null && c.Targetable && c.Team == Foes;
+        bool Fair(Combatant c) => c != null && c.isActiveAndEnabled && c.Targetable && c.Team == Foes;
 
         /// 군소는 기절, 감속, 밀치기, 도발에 걸리지 않는다.
         List<Combatant> FoesNear(Vector3 center, float radius)

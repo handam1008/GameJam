@@ -77,7 +77,7 @@ namespace BasePlus
             intro = Intro();
             home = new FirstHome(host);
             lesson = new HomeLesson(host);
-            pauseSkip = PlusUi.TextButton("SkipTutorial", host.Ui.pausePage.transform, Vector2.one * 0.5f, new Vector2(0f, -260f), new Vector2(300f, 56f), "튜토리얼 건너뛰기", 26, () => { Finish(true); Game.ClosePage(); });
+            pauseSkip = PlusUi.TextButton("SkipTutorial", host.Ui.pausePage.transform, Vector2.one * 0.5f, new Vector2(0f, -400f), new Vector2(300f, 56f), "튜토리얼 건너뛰기", 26, () => { Finish(true); Game.ClosePage(); });
             Show();
         }
 

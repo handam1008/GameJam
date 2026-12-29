@@ -41,7 +41,7 @@ namespace TinyWorld
         float punch;
         float stepLeft;
         float size;
-        float homeLeft, chased;
+        float homeUntil, chased;
         bool alerted, sinks;
         System.Action<bool> onRemoved;
 
@@ -94,7 +94,7 @@ namespace TinyWorld
             c.model.localRotation = Quaternion.identity;
             Tint.Apply(c.model, null);
             c.target = c.lastAttacker = null;
-            c.homeLeft = c.chased = 0f;
+            c.homeUntil = c.chased = 0f;
             c.Instance = null;
             c.onRemoved = null;
             c.alerted = c.Covered = c.Ridden = false;
@@ -213,8 +213,8 @@ namespace TinyWorld
             if (IsGuardian && Neglected() && HpRatio < 1f && !KeepsWounds) Recover();
             bool tooFar = Vector3.Distance(transform.position, home) > LeashDistance;
             if (!Fair(target)) target = null;
-            if (tooFar) homeLeft = HomeSeconds;
-            if (homeLeft > 0f && !dashing)
+            if (tooFar) homeUntil = Time.time + HomeSeconds;
+            if (Time.time < homeUntil && !dashing)
             {
                 GoHome();
                 return;
@@ -249,13 +249,12 @@ namespace TinyWorld
             alerted = false;
             StopCast();
             if (!KeepsWounds) Hp = MaxHp;
-            homeLeft -= Time.deltaTime;
             wanderPoint = home;
             if (Stunned) Move(Vector3.zero);
             else Walk(home, Species.moveSpeed);
             Vector3 way = home - transform.position;
             way.y = 0f;
-            if (way.magnitude < HomeReach) homeLeft = 0f;
+            if (way.magnitude < HomeReach) homeUntil = 0f;
         }
 
         void Hide()
@@ -360,10 +359,10 @@ namespace TinyWorld
             if (mode == Mode.Ally) Instance.HpRatio = HpRatio;
             if (mode != Mode.Wild || IsDown || source == null || !source.Targetable) return;
             lastAttacker = source;
-            if (homeLeft > 0f)
+            if (Time.time < homeUntil)
             {
                 if (!KeepsWounds || Vector3.Distance(transform.position, home) > ReengageReach) return;
-                homeLeft = 0f;
+                homeUntil = 0f;
             }
             if (target == null) target = source;
         }

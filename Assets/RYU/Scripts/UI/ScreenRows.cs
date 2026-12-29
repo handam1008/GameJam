@@ -93,7 +93,8 @@ namespace TinyWorld
 
         void Switch()
         {
-            full = !full;
+            // Alt+Enter로 이미 바뀌어 있을 수 있다
+            full = Screen.fullScreenMode == FullScreenMode.Windowed;
             Apply();
         }
 
