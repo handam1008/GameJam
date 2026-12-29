@@ -405,6 +405,7 @@ namespace TinyWorld
             foreach (var (lx, ly) in new[] { (164, 122), (236, 122), (166, 178), (238, 178), (54, 128), (372, 128), (178, 268), (228, 268), (178, 22), (226, 22), (300, 160) }) Set(post, t, Spot(t, 700 + (lx - 200) * 0.34f, 825 + (ly - 150) * 0.34f, 0.3f), 1f, 0f);
 
             MeadowFill(t);
+            DressHomes();
 
             // 강가 나루와 돛단배
             var boat = Group("Sailboat", t, t.InverseTransformPoint(V(P(645, 858).x, WorldLayout.WaterLevel, P(645, 858).y)));

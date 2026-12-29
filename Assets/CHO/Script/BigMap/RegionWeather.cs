@@ -24,11 +24,12 @@ namespace TinyWorld
             if (eye == null) return;
             var at = eye.transform.position;
             transform.position = at;
-            // 사육장은 맵에서 멀리 떨어져 있어 아무것도 날리지 않는다
-            string region = at.x > 2000f ? "" : at.y < WorldLayout.WaterLevel ? "undersea" : WorldLayout.RegionAt(at.x, at.z).key;
+            // 사육장은 맵에서 멀리 떨어져 있어 아무것도 날리지 않는다. 집 안에서도 날리지 않는다
+            bool home = HouseDoor.Inside != null;
+            string region = home || at.x > 2000f ? "" : at.y < WorldLayout.WaterLevel ? "undersea" : WorldLayout.RegionAt(at.x, at.z).key;
             foreach (var air in airs)
             {
-                air.share = Mathf.MoveTowards(air.share, air.region == region ? 1f : 0f, Time.deltaTime / fade);
+                air.share = home ? 0f : Mathf.MoveTowards(air.share, air.region == region ? 1f : 0f, Time.deltaTime / fade);
                 var emission = air.particles.emission;
                 emission.rateOverTimeMultiplier = air.rate * air.share;
             }
