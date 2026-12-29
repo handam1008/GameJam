@@ -11,6 +11,7 @@ namespace TinyWorld
             public Rank rank;
             public float readyAt;
             public Component live;
+            public float hpLeft = 1f;
         }
 
         public static readonly List<WildZone> All = new List<WildZone>();
@@ -76,6 +77,8 @@ namespace TinyWorld
                 if (spot.live is Creature creature)
                 {
                     GameManager.Instance.player.ForgetTarget(creature);
+                    // 훨씬 높은 우두머리와 수호신은 멀리 갔다 와도 깎아 둔 체력 그대로다
+                    spot.hpLeft = spot.rank != Rank.Normal && creature.KeepsWounds ? creature.HpRatio : 1f;
                     creature.Release();
                 }
                 else if (spot.live is ShrinkableProp prop) prop.Release();
@@ -92,12 +95,14 @@ namespace TinyWorld
             }
             if (spot.rank == Rank.Guardian)
             {
-                spot.live = Creature.SpawnWild(guardian, Quests.GuardianLevel(guardian.element), Rank.Guardian, guardianName, guardianPoint.position, captured =>
+                var king = Creature.SpawnWild(guardian, Quests.GuardianLevel(guardian.element), Rank.Guardian, guardianName, guardianPoint.position, captured =>
                 {
                     Game.Notes.Write(BeatenKey, Game.PlayTime);
                     Clear(spot, 0f);
                     GameManager.Instance.OnGuardianDefeated(this);
                 });
+                king.Wound(spot.hpLeft);
+                spot.live = king;
                 return;
             }
             bool alpha = spot.rank == Rank.Alpha;
@@ -106,14 +111,17 @@ namespace TinyWorld
             if (wild.Length == 0) return;
             var kind = game.PickSpecies(wild);
             int level = alpha ? Random.Range(minLevel, maxLevel + 1) : game.PickLevel(kind, this);
-            spot.live = Creature.SpawnWild(kind, level, spot.rank, alpha ? alphaName : kind.displayName,
+            var one = Creature.SpawnWild(kind, level, spot.rank, alpha ? alphaName : kind.displayName,
                 RandomPoint(radius), captured => Clear(spot, alpha ? respawnSeconds * 9f : respawnSeconds));
+            one.Wound(spot.hpLeft);
+            spot.live = one;
         }
 
         static void Clear(Spot spot, float wait)
         {
             if (spot.live is Creature creature) GameManager.Instance.player.ForgetTarget(creature);
             spot.live = null;
+            spot.hpLeft = 1f;
             spot.readyAt = Time.time + wait;
         }
 

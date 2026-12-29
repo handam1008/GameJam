@@ -20,6 +20,8 @@ namespace TinyWorld
         public bool IsDown => Hp <= 0f;
         public float HpRatio => MaxHp > 0f ? Hp / MaxHp : 0f;
         public virtual bool Targetable => !IsDown;
+        /// <summary>구르는 중이거나 화면이 멈춰 있어 피해와 기술 효과를 받지 않는다</summary>
+        public virtual bool Evading => false;
         public float LastHit { get; protected set; } = float.NegativeInfinity;
         public bool InFight => Time.time - LastHit < RecoverSeconds;
         public float Radius => Body.radius * transform.localScale.x;
@@ -161,6 +163,8 @@ namespace TinyWorld
         {
             for (int i = All.Count - 1; i >= 0; i--)
             {
+                // 한 번에 여럿이 쓰러지면 목록이 짧아진다
+                if (i >= All.Count) continue;
                 var c = All[i];
                 if (c.Team != targetTeam || !c.Targetable) continue;
                 Vector3 flat = c.transform.position - center;

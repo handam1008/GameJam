@@ -7,13 +7,15 @@ namespace TinyWorld
         const float StatusTick = 0.25f, DamageTick = 1f;
 
         Skill skill;
+        Team targetTeam;
         float radius, damage, left, age, statusLeft, damageLeft;
 
-        public static void Open(Skill skill, Vector3 center, float radius, float seconds, float damage)
+        public static void Open(Skill skill, Vector3 center, float radius, float seconds, float damage, Team targetTeam)
         {
             var zone = new GameObject("SkillZone").AddComponent<SkillZone>();
             zone.transform.position = center;
             zone.skill = skill;
+            zone.targetTeam = targetTeam;
             zone.radius = radius;
             zone.damage = damage;
             zone.left = seconds;
@@ -39,12 +41,13 @@ namespace TinyWorld
 
             for (int i = Combatant.All.Count - 1; i >= 0; i--)
             {
+                if (i >= Combatant.All.Count) continue;
                 var c = Combatant.All[i];
-                if (c.Team != Team.Wild || !c.Targetable) continue;
+                if (c.Team != targetTeam || !c.Targetable || c.Evading) continue;
                 Vector3 to = transform.position - c.transform.position;
                 to.y = 0f;
                 if (to.magnitude > radius + c.Radius) continue;
-                if (skill == Skill.Gather && c is Creature) c.Push(to, Mathf.Max(0f, to.magnitude - c.Radius) * 5f);
+                if (skill == Skill.Gather && !(c is Boss)) c.Push(to, Mathf.Max(0f, to.magnitude - c.Radius) * 5f);
                 if (touch && (skill == Skill.Slime || skill == Skill.Frost)) c.Slow(0.6f);
                 if (touch && skill == Skill.Sandstorm) c.Blind(1.5f);
                 if (burn) c.TakeDamage(damage, Element.Fire, null);

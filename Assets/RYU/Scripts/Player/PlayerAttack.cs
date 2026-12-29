@@ -75,6 +75,7 @@ namespace TinyWorld
             Hittable.Swing(motor.transform.position, forward, weapon.reach, weapon.halfAngle);
             for (int i = Combatant.All.Count - 1; i >= 0; i--)
             {
+                if (i >= Combatant.All.Count) continue;
                 var c = Combatant.All[i];
                 if (c.Team != Team.Wild || !c.Targetable) continue;
                 Vector3 to = c.transform.position - motor.transform.position;

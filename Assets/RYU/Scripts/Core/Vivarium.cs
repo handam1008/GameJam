@@ -41,7 +41,12 @@ namespace TinyWorld
         public static Growth NewGrowth(int level) => new Growth(level, MaxLevel);
         public static float Power(int level) => 0.6f + 0.1f * level;
         public static float SizeAt(int level) => level < 10 ? Mathf.Lerp(0.32f, 1f, (level - 1) / 9f) : 1f + (Mathf.Min(level, FullSizeLevel) - 10) * 0.04f;
-        public static float Edge(int attacker, int defender) => 1f + 0.5f * Mathf.Clamp((attacker - defender) / GapLevels, -1f, 1f);
+        /// 10레벨까지는 빠르게, 그 뒤 20레벨까지는 천천히 벌어진다.
+        public static float Edge(int attacker, int defender)
+        {
+            float gap = (attacker - defender) / GapLevels, size = Mathf.Abs(gap);
+            return 1f + Mathf.Sign(gap) * (0.5f * Mathf.Min(size, 1f) + 0.2f * Mathf.Clamp01(size - 1f));
+        }
     }
 
     public class Egg

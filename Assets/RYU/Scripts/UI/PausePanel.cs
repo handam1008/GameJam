@@ -24,6 +24,10 @@ namespace TinyWorld
             music.onValueChanged.AddListener(v => Settings.Music = v);
             effects.onValueChanged.AddListener(v => Settings.Effects = v);
             look.onValueChanged.AddListener(v => Settings.Look = v);
+            foreach (var slider in new[] { music, effects, look }) ((RectTransform)slider.transform.parent).anchoredPosition += Vector2.up * 110f;
+            var heading = transform.Find("Heading") as RectTransform;
+            if (heading != null) heading.anchoredPosition += Vector2.up * 110f;
+            ScreenRows.Add(look, titleButton);
             achievementsButton.onClick.AddListener(() => GameManager.Instance.TogglePage(Page.Achievements));
             titleButton.onClick.AddListener(() => GameManager.Instance.ToTitle());
             resetButton.onClick.AddListener(Reset);
