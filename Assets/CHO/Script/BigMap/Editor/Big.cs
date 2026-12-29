@@ -91,6 +91,17 @@ namespace TinyWorld
         {
             string path = $"{Assets}/Prefabs/{name}.prefab";
             if (!written.Add(path)) return AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(path) != null)
+            {
+                // 이미 있으면 속만 갈아 끼운다. 뿌리가 그대로라 씬에 놓인 자리와 방향이 남는다
+                var old = PrefabUtility.LoadPrefabContents(path);
+                foreach (var child in old.transform.Cast<Transform>().ToArray()) Object.DestroyImmediate(child.gameObject);
+                foreach (var part in old.GetComponents<Component>().Where(c => !(c is Transform)).Reverse().ToArray()) Object.DestroyImmediate(part);
+                build(old.transform);
+                var kept = PrefabUtility.SaveAsPrefabAsset(old, path);
+                PrefabUtility.UnloadPrefabContents(old);
+                return kept;
+            }
             var go = new GameObject(name);
             build(go.transform);
             var prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
