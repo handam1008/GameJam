@@ -1,7 +1,9 @@
 using System.Collections;
+using DG.Tweening;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
+using Curve = DG.Tweening.Ease;
 
 namespace TinyWorld
 {
@@ -49,6 +51,8 @@ namespace TinyWorld
         public GameObject dexPage;
         public GameObject craftPage;
         public GameObject pausePage;
+        public TalkPanel talk;
+        public RacePanel race;
         public Button[] closeButtons;
 
         [Header("알림")]
@@ -80,14 +84,25 @@ namespace TinyWorld
         public Text endingSummary;
         public Button restartButton;
 
-        Coroutine bannerRoutine, captureRoutine, levelUpRoutine;
-        Vector2 endingHome, crosshairSize;
-        float toastLeft, hurtAmount;
+        const float LowHp = 0.35f;
+        static readonly int LowId = Shader.PropertyToID("_Low"), HitId = Shader.PropertyToID("_Hit"), BeatId = Shader.PropertyToID("_Beat"), ClockId = Shader.PropertyToID("_Clock");
+
+        Sequence bannerShow, captureShow, levelUpShow, toastShow;
+        Material dangerSkin;
+        Vector2 endingHome, crosshairSize, toastHome, captureHome, gainHome, subHome;
+        float hurtAmount, low, beat;
+        bool aiming;
 
         void Awake()
         {
             Instance = this;
             endingHome = ending.anchoredPosition;
+            toastHome = ((RectTransform)toastGroup.transform).anchoredPosition;
+            captureHome = ((RectTransform)captureCard.transform).anchoredPosition;
+            gainHome = levelUpGain.rectTransform.anchoredPosition;
+            subHome = bannerSub.rectTransform.anchoredPosition;
+            hurt.material = dangerSkin = new Material(hurt.material);
+            toastGroup.alpha = 0f;
             crosshairSize = crosshair.rectTransform.sizeDelta;
 
             title.gameObject.SetActive(true);
@@ -106,21 +121,18 @@ namespace TinyWorld
             resetButton.onClick.AddListener(() => GameManager.Instance.Restart());
             foreach (var button in closeButtons) button.onClick.AddListener(() => GameManager.Instance.ClosePage());
             restartButton.onClick.AddListener(() => GameManager.Instance.Restart());
+
+            UiMotion.Pop(titleLogo, 0.5f);
+            UiMotion.Pop(startButton.transform, 0f, 0.35f);
+            UiMotion.Pop(resetButton.transform, 0f, 0.45f);
         }
 
         void Update()
         {
             var game = GameManager.Instance;
-            hud.SetActive(game.ShowHud);
-            if (game.InTitle) titleLogo.localScale = Vector3.one * (1f + Mathf.Sin(Time.unscaledTime * 1.4f) * 0.012f);
+            ShowHud(game.ShowHud);
 
-            hurtAmount = Mathf.MoveTowards(hurtAmount, 0f, 2.2f * Time.unscaledDeltaTime);
-            float low = game.ShowHud && game.player.HpRatio < 0.3f ? 0.32f + Mathf.Sin(Time.unscaledTime * 6f) * 0.12f : 0f;
-            hurt.color = Palette.Danger.Alpha(Mathf.Max(hurtAmount * 0.6f, low));
-
-            toastLeft -= Time.unscaledDeltaTime;
-            toastGroup.alpha = Mathf.Clamp01(toastLeft * 3f);
-            toastGroup.transform.localScale = Vector3.one * Ease.OutBack(Mathf.Clamp01((3.5f - toastLeft) * 5f));
+            ShowDanger(game);
             if (!game.ShowHud) return;
 
             ShowObjective(game);
@@ -139,13 +151,38 @@ namespace TinyWorld
             UpdateMarker(game);
         }
 
+        void ShowHud(bool visible)
+        {
+            if (hud.activeSelf == visible) return;
+            hud.SetActive(visible);
+            if (!visible) return;
+            hud.transform.DOKill(true);
+            hud.transform.DOScale(1.16f, 0.5f).From().SetEase(Curve.OutCubic).SetUpdate(true).SetLink(hud, LinkBehaviour.CompleteOnDisable);
+        }
+
+        void ShowDanger(GameManager game)
+        {
+            float ratio = game.player.HpRatio;
+            float wanted = game.ShowHud && ratio < LowHp ? Mathf.Lerp(1f, 0.5f, ratio / LowHp) : 0f;
+            low = Mathf.MoveTowards(low, wanted, 1.4f * Time.unscaledDeltaTime);
+            hurtAmount = Mathf.MoveTowards(hurtAmount, 0f, 2.4f * Time.unscaledDeltaTime);
+            hurt.enabled = low > 0f || hurtAmount > 0f;
+            if (!hurt.enabled) return;
+            beat = Mathf.Repeat(beat + Time.unscaledDeltaTime * Mathf.Lerp(0.7f, 1.5f, low), 1f);
+            dangerSkin.SetFloat(LowId, low);
+            dangerSkin.SetFloat(HitId, hurtAmount);
+            dangerSkin.SetFloat(BeatId, Mathf.Exp(-Mathf.Abs(beat - 0.15f) * 15f) + 0.65f * Mathf.Exp(-Mathf.Abs(beat - 0.4f) * 13f));
+            dangerSkin.SetFloat(ClockId, Time.unscaledTime);
+        }
+
         void ShowObjective(GameManager game)
         {
             objectiveNote.text = game.ObjectiveNote;
             if (objective.text == game.Objective) return;
             objective.text = game.Objective;
             Sfx.Play(Sound.Birth, 0.5f, 0f);
-            StartCoroutine(Ease.Tween(0.45f, t => objective.transform.localScale = Vector3.one * Mathf.LerpUnclamped(1.35f, 1f, Ease.OutBack(t))));
+            UiMotion.Pop(objective.transform, 1.45f);
+            UiMotion.Appear(objective, 0.2f);
         }
 
         void ShowSupplies(Workshop workshop)
@@ -184,12 +221,16 @@ namespace TinyWorld
         {
             var target = game.CatchTarget;
             var landmark = game.NearLandmark;
+            var near = game.NearInteractable;
             prompt.color = target is Creature ? Palette.Health(target.CatchChance) : Palette.Cream;
-            prompt.text = target is Creature && !game.Workshop.AnyNet ? "좌클릭 때리기"
+            string shown = target is Creature && !game.Workshop.AnyNet ? "좌클릭 때리기"
                 : target is Creature ? $"좌클릭 때리기   우클릭 잡기 {target.CatchChance * 100f:0}%"
                 : landmark != null ? landmark.Prompt
+                : near != null ? near.Prompt
                 : target != null ? $"우클릭 {target.Label}"
                 : game.player.CanRide ? "F 타기" : "";
+            if (prompt.text.Length == 0 && shown.Length > 0) UiMotion.Pop(prompt.transform);
+            prompt.text = shown;
         }
 
         void UpdateEnemyBars(GameManager game)
@@ -207,7 +248,12 @@ namespace TinyWorld
 
             var target = !game.CanControl ? null : game.player.AimedEnemy();
             crosshair.color = target != null ? Palette.Danger : Palette.Cream;
-            crosshair.rectTransform.sizeDelta = crosshairSize * (target != null ? 1.55f : 1f);
+            if (aiming != (target != null))
+            {
+                aiming = target != null;
+                crosshair.rectTransform.DOKill();
+                crosshair.rectTransform.DOSizeDelta(crosshairSize * (aiming ? 1.55f : 1f), 0.22f).SetEase(Curve.OutBack, 4f).SetUpdate(true).SetLink(gameObject);
+            }
             var guardian = fighting ? null : Combatant.All.OfType<Creature>().FirstOrDefault(c => c.IsGuardian && c.Targetable && (c.IsAggressive || c.InFight));
             if (guardian != null)
             {
@@ -239,91 +285,129 @@ namespace TinyWorld
             markerText.text = $"{Vector3.Distance(point.Value, game.player.transform.position):0}m";
         }
 
-        public void HurtFlash() => hurtAmount = 1f;
+        public void HurtFlash(float amount = 1f) => hurtAmount = Mathf.Max(hurtAmount, amount);
 
         public void Toast(string message)
         {
+            if (race.gameObject.activeSelf) return;
             toast.text = message;
-            toastLeft = 3.5f;
+            toastShow?.Kill();
+            var box = (RectTransform)toastGroup.transform;
+            toastGroup.alpha = 0f;
+            box.localScale = Vector3.one * 0.7f;
+            box.anchoredPosition = toastHome + Vector2.up * 46f;
+            toastShow = Timeline()
+                .Append(toastGroup.DOFade(1f, 0.14f))
+                .Join(box.DOAnchorPos(toastHome, 0.32f).SetEase(Curve.OutBack, 2f))
+                .Join(box.DOScale(1f, 0.32f).SetEase(Curve.OutBack, 2.4f))
+                .AppendInterval(2.8f)
+                .Append(toastGroup.DOFade(0f, 0.25f))
+                .Join(box.DOAnchorPos(toastHome + Vector2.up * 24f, 0.25f).SetEase(Curve.InQuad));
         }
+
+        Sequence Timeline() => DOTween.Sequence().SetUpdate(true).SetLink(gameObject);
 
         public void Banner(string heading, string subtitle)
         {
-            if (bannerRoutine != null) StopCoroutine(bannerRoutine);
-            bannerRoutine = StartCoroutine(BannerRoutine(heading, subtitle));
-        }
-
-        IEnumerator BannerRoutine(string heading, string subtitle)
-        {
+            bannerShow?.Kill();
             bannerTitle.text = heading;
             bannerSub.text = subtitle;
-            bannerGroup.alpha = 1f;
-            yield return Ease.Tween(0.4f, t => bannerGroup.transform.localScale = Vector3.one * Ease.OutBack(t));
-            yield return new WaitForSecondsRealtime(1.9f);
-            yield return Ease.Tween(0.3f, t => bannerGroup.alpha = 1f - t);
+            bannerGroup.alpha = 0f;
+            bannerTitle.transform.localScale = Vector3.one * 1.5f;
+            bannerSub.color = bannerSub.color.Alpha(0f);
+            bannerSub.rectTransform.anchoredPosition = subHome + Vector2.down * 26f;
+            bannerShow = Timeline()
+                .Append(bannerGroup.DOFade(1f, 0.16f))
+                .Join(bannerTitle.transform.DOScale(1f, 0.42f).SetEase(Curve.OutBack, 1.6f))
+                .Insert(0.2f, bannerSub.DOFade(1f, 0.25f))
+                .Insert(0.2f, bannerSub.rectTransform.DOAnchorPos(subHome, 0.35f).SetEase(Curve.OutCubic))
+                .AppendInterval(1.9f)
+                .Append(bannerGroup.DOFade(0f, 0.3f))
+                .Join(bannerTitle.transform.DOScale(1.08f, 0.3f).SetEase(Curve.InQuad));
         }
 
         public void LevelUp(int level, float hp, float attack)
         {
-            if (levelUpRoutine != null) StopCoroutine(levelUpRoutine);
+            levelUpShow?.Kill();
             levelUpTitle.text = $"레벨 {level}";
             levelUpGain.text = $"최대 체력 +{hp:0}   공격 +{attack:0}";
-            levelUpRoutine = StartCoroutine(LevelUpRoutine());
-        }
-
-        IEnumerator LevelUpRoutine()
-        {
             levelUp.gameObject.SetActive(true);
             levelUp.alpha = 1f;
+            var heading = levelUpTitle.transform;
+            heading.localScale = Vector3.one * 2.6f;
+            heading.localRotation = Quaternion.Euler(0f, 0f, -7f);
             levelUpGain.color = Palette.Cream.Alpha(0f);
-            yield return Ease.Tween(0.35f, t => levelUpTitle.transform.localScale = Vector3.one * Mathf.LerpUnclamped(2.2f, 1f, Ease.OutBack(t)));
-            yield return Ease.Tween(0.25f, t => levelUpGain.color = Palette.Cream.Alpha(t));
-            yield return new WaitForSecondsRealtime(1.6f);
-            yield return Ease.Tween(0.4f, t => levelUp.alpha = 1f - t);
-            levelUp.gameObject.SetActive(false);
+            levelUpGain.rectTransform.anchoredPosition = gainHome + Vector2.down * 30f;
+            levelUpShow = Timeline()
+                .Append(heading.DOScale(1f, 0.26f).SetEase(Curve.InQuad))
+                .Join(heading.DOLocalRotate(Vector3.zero, 0.26f).SetEase(Curve.InQuad))
+                .Append(heading.DOPunchScale(new Vector3(0.24f, -0.2f, 0f), 0.4f, 7, 0.7f))
+                .Insert(0.34f, levelUpGain.DOFade(1f, 0.25f))
+                .Insert(0.34f, levelUpGain.rectTransform.DOAnchorPos(gainHome, 0.35f).SetEase(Curve.OutBack))
+                .AppendInterval(1.6f)
+                .Append(levelUp.DOFade(0f, 0.4f))
+                .OnComplete(() => levelUp.gameObject.SetActive(false));
         }
 
         public void ShowPage(Page page)
         {
-            mapPage.SetActive(page == Page.Map);
-            dexPage.SetActive(page == Page.Dex);
-            craftPage.SetActive(page == Page.Craft);
-            pausePage.SetActive(page == Page.Pause);
+            Toggle(mapPage, page == Page.Map);
+            Toggle(dexPage, page == Page.Dex);
+            Toggle(craftPage, page == Page.Craft);
+            Toggle(pausePage, page == Page.Pause);
+            Toggle(talk.gameObject, page == Page.Talk);
+            Toggle(race.gameObject, page == Page.Race);
+        }
+
+        static void Toggle(GameObject page, bool open)
+        {
+            if (page.activeSelf == open) return;
+            page.SetActive(open);
+            if (open) UiMotion.Enter(page.transform);
         }
 
         public void ShowCapture(CreatureInstance creature, bool isNew)
         {
-            if (captureRoutine != null) StopCoroutine(captureRoutine);
-            captureRoutine = StartCoroutine(CaptureRoutine(creature, isNew));
-        }
-
-        IEnumerator CaptureRoutine(CreatureInstance creature, bool isNew)
-        {
+            captureShow?.Kill();
             capturePortrait.texture = Portraits.Of(creature.species.model);
             captureName.text = creature.Label;
             string note = isNew ? "도감에 새로 적었습니다" : GameManager.Instance.Vivarium.Box.Contains(creature) ? "보관함으로 갔습니다" : "";
             captureNote.text = $"{note}   {Traits.List(creature.traits)}".Trim();
             captureCard.gameObject.SetActive(true);
-            captureCard.alpha = 1f;
-            yield return Ease.Tween(0.35f, t => captureCard.transform.localScale = Vector3.one * Ease.OutBack(t));
-            yield return new WaitForSecondsRealtime(1.5f);
-            yield return Ease.Tween(0.3f, t => captureCard.alpha = 1f - t);
-            captureCard.gameObject.SetActive(false);
+            var card = (RectTransform)captureCard.transform;
+            var picture = capturePortrait.transform;
+            var outside = captureHome + Vector2.right * 260f;
+            captureCard.alpha = 0f;
+            card.localScale = Vector3.one;
+            card.localRotation = Quaternion.Euler(0f, 0f, -12f);
+            card.anchoredPosition = outside;
+            picture.localScale = Vector3.zero;
+            captureShow = Timeline()
+                .Append(captureCard.DOFade(1f, 0.15f))
+                .Join(card.DOAnchorPos(captureHome, 0.42f).SetEase(Curve.OutBack, 1.3f))
+                .Join(card.DOLocalRotate(Vector3.zero, 0.5f).SetEase(Curve.OutBack, 2.5f))
+                .Insert(0.18f, picture.DOScale(1f, 0.45f).SetEase(Curve.OutElastic, 1f, 0.55f))
+                .AppendInterval(1.4f)
+                .Append(captureCard.DOFade(0f, 0.25f))
+                .Join(card.DOAnchorPos(outside, 0.3f).SetEase(Curve.InBack))
+                .OnComplete(() => captureCard.gameObject.SetActive(false));
         }
 
         public IEnumerator Fade(float to)
         {
-            float from = fade.color.a;
-            yield return Ease.Tween(0.35f, t => fade.color = Palette.Ink.Alpha(Mathf.Lerp(from, to, t)));
+            fade.color = Palette.Ink.Alpha(fade.color.a);
+            yield return fade.DOFade(to, 0.35f).SetUpdate(true).SetLink(gameObject).WaitForCompletion();
         }
 
-        public void HideTitle() => StartCoroutine(HideTitleRoutine());
-
-        IEnumerator HideTitleRoutine()
+        public void HideTitle()
         {
             title.interactable = title.blocksRaycasts = false;
-            yield return Ease.Tween(0.5f, t => { title.alpha = 1f - t; title.transform.localScale = Vector3.one * (1f + t * 0.15f); });
-            title.gameObject.SetActive(false);
+            Timeline()
+                .Append(startButton.transform.DOScale(0f, 0.22f).SetEase(Curve.InBack))
+                .Join(resetButton.transform.DOScale(0f, 0.22f).SetEase(Curve.InBack))
+                .Join(titleLogo.DOScale(1.25f, 0.5f).SetEase(Curve.InBack))
+                .Insert(0.2f, title.DOFade(0f, 0.32f))
+                .OnComplete(() => title.gameObject.SetActive(false));
         }
 
         public void ShowEnding()
@@ -331,8 +415,9 @@ namespace TinyWorld
             var game = GameManager.Instance;
             endingSummary.text = $"달팽이 {game.CreaturesCaught}마리를 잡고 {game.Births}마리가 태어났습니다\n{Mathf.Max(1, (int)game.PlayTime / 60)}분";
             ending.gameObject.SetActive(true);
-            Vector2 hidden = endingHome + Vector2.down * (ending.sizeDelta.y + 80f);
-            StartCoroutine(Ease.Tween(0.6f, t => ending.anchoredPosition = Vector2.LerpUnclamped(hidden, endingHome, Ease.OutBack(t))));
+            ending.anchoredPosition = endingHome + Vector2.down * (ending.sizeDelta.y + 80f);
+            ending.DOAnchorPos(endingHome, 0.6f).SetEase(Curve.OutBack).SetUpdate(true).SetLink(gameObject);
+            UiMotion.Pop(restartButton.transform, 0f, 0.6f);
         }
     }
 }

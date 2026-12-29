@@ -1,3 +1,4 @@
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -12,7 +13,8 @@ namespace TinyWorld
         public Text skill;
         public Text level;
         GameObject shown;
-        float pop, hpWidth;
+        bool raised;
+        float hpWidth, size = 1f;
 
         void Awake() => hpWidth = hpBack.rectTransform.sizeDelta.x;
 
@@ -23,11 +25,19 @@ namespace TinyWorld
             if (shown != model)
             {
                 shown = model;
-                pop = model != null ? 1f : 0f;
-                if (model != null) portrait.texture = Portraits.Of(model);
+                if (model != null)
+                {
+                    portrait.texture = Portraits.Of(model);
+                    UiMotion.Pop(portrait.transform, 0f);
+                }
             }
-            pop = Mathf.MoveTowards(pop, 0f, 3f * Time.unscaledDeltaTime);
-            transform.localScale = Vector3.one * (1f + Mathf.Sin(pop * Mathf.PI) * 0.22f + (isOut ? 0.25f : 0f));
+            if (raised != isOut)
+            {
+                raised = isOut;
+                DOTween.Kill(this);
+                DOTween.To(() => size, s => size = s, isOut ? 1.25f : 1f, 0.35f).SetEase(DG.Tweening.Ease.OutBack, 3f).SetUpdate(true).SetTarget(this).SetLink(gameObject);
+            }
+            transform.localScale = Vector3.one * size;
 
             portrait.enabled = creature != null;
             hpBack.enabled = hp.enabled = creature != null && (isOut || creature.HpRatio < 1f);

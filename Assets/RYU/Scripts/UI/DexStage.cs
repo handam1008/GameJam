@@ -71,7 +71,7 @@ namespace TinyWorld
             float size = bounds.extents.magnitude;
             reach = size * 0.24f;
             float distance = size / Mathf.Sin(View * 0.5f * Mathf.Deg2Rad) * 1.3f;
-            var aim = Studio + Vector3.up * size * 0.5f;
+            var aim = Studio + Vector3.up * Mathf.Max(size * 0.5f, bounds.size.y * 0.5f);
             var from = aim + Quaternion.Euler(-14f, 28f, 0f) * Vector3.forward * distance;
             Portraits.Shine(lamp, distance);
             actor.SetParent(null, true);

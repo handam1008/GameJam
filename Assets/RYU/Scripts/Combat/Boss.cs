@@ -228,6 +228,7 @@ namespace TinyWorld
             ShowHit(element, ElementChart.Multiplier(element, Element));
             bool secondShieldPending = shieldIndex < ShieldOrder.Length - 1;
             Hp = Mathf.Max(secondShieldPending ? MaxHp * 0.5f : 1f, Hp - dealt);
+            if (source is PlayerController) Feel.Knock(transform.position - source.transform.position, 0.15f, 0.05f);
             Fx.DamageText(Center + Vector3.up * 2f, before - Hp, ElementChart.Multiplier(element, Element));
 
             if (secondShieldPending && HpRatio <= 0.5f)

@@ -118,11 +118,12 @@ namespace TinyWorld
             database.egg = M.Egg();
             database.berry = M.Berry();
             database.cake = M.Cake();
-            database.glowDot = Glow("GlowDot", 0);
+            database.glowDot = Glow("GlowSoft", 0);
             database.glowRing = Glow("GlowRing", 1);
             database.glowTrail = Glow("GlowTrail", 2);
-            database.magicCircle = Glow("MagicCircle", 3);
-            database.glowSpark = Glow("GlowSpark", 4, 1.6f, null, 1f, true);
+            database.fxSheet = Effect("FxSheet", 0);
+            database.fxShock = Effect("FxShock", 1);
+            database.fxSnail = Effect("FxSnail", 2);
             database.solidPiece = Toon("SolidPiece", Color.white);
             database.crystalMesh = Mesh("Crystal");
             database.dropMesh = Mesh("Drop");
@@ -360,7 +361,7 @@ namespace TinyWorld
             Place(M.EmptyShells(Element.Water), showcase, V(0.24f, 0.09f, -0.24f), 0.1f, 0f);
             Place(M.AppleSnail(), showcase, V(-0.08f, 0.09f, -0.29f), 0.13f, 200f);
             Lamp(monument, V(0, 3.4f, 0), Palette.Sun, 8f, 6f);
-            Ambient(monument, V(0, 2.6f, 0), V(3.6f, 3, 3.6f), Palette.Cream, 9f, 0.2f, V(0, 0.4f, 0), Glow("GlowDot", 0), 4f);
+            Ambient(monument, V(0, 2.6f, 0), V(3.6f, 3, 3.6f), Palette.Cream, 9f, 0.2f, V(0, 0.4f, 0), Glow("GlowDot", 5), 4f);
             for (int i = 0; i < 3; i++) Part("Stump", home, V(-3.4f + i * 1.3f, 0.35f, 8f + i % 2), V(1.1f, 0.7f, 1.1f), Toon("Stump", Color.white));
             Place(M.BlossomTree, home, V(-11f, 0, 9.5f), 1.7f);
         }
@@ -440,7 +441,7 @@ namespace TinyWorld
         {
             var root = Group("VivariumStudio", null, V(3000, 0, 0));
             manager.tank.table = Group("Table", root, V(0, -2.19f, 0));
-            Ambient(root, V(0, 3, 0), V(24, 8, 24), Palette.Gold, 12f, 0.14f, V(0, 0.2f, 0), Glow("GlowDot", 0), 7f);
+            Ambient(root, V(0, 3, 0), V(24, 8, 24), Palette.Gold, 12f, 0.14f, V(0, 0.2f, 0), Glow("GlowDot", 5), 7f);
             manager.tank.GetComponent<TankMood>().candle = BuildDesk(root);
         }
 

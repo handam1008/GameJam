@@ -1,3 +1,4 @@
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -5,11 +6,12 @@ using UnityEngine.UI;
 namespace TinyWorld
 {
     [RequireComponent(typeof(Button), typeof(CanvasGroup))]
-    public class ButtonFeel : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
+    public class ButtonFeel : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler, IPointerClickHandler
     {
         Button button;
         CanvasGroup group;
-        float target = 1f;
+        bool over;
+        float rest = 1f;
 
         void Awake()
         {
@@ -19,24 +21,46 @@ namespace TinyWorld
 
         void OnDisable()
         {
-            target = 1f;
+            over = false;
+            rest = 1f;
+            transform.DOKill();
             transform.localScale = Vector3.one;
         }
 
         public void OnPointerEnter(PointerEventData e)
         {
-            target = 1.06f;
-            if (button.interactable) Sfx.Play(Sound.Hover, 0.35f);
+            over = true;
+            if (!button.interactable) return;
+            Sfx.Play(Sound.Hover, 0.35f);
+            Resize(1.07f, 0.24f);
         }
 
-        public void OnPointerExit(PointerEventData e) => target = 1f;
+        public void OnPointerExit(PointerEventData e)
+        {
+            over = false;
+            Resize(1f, 0.18f);
+        }
+
+        public void OnPointerDown(PointerEventData e)
+        {
+            if (button.interactable) Resize(0.92f, 0.08f);
+        }
+
+        public void OnPointerUp(PointerEventData e) => Resize(over && button.interactable ? 1.07f : 1f, 0.3f);
+
         public void OnPointerClick(PointerEventData e) { if (button.interactable) Sfx.Play(Sound.Click); }
+
+        void Resize(float size, float seconds)
+        {
+            rest = size;
+            transform.DOKill();
+            transform.DOScale(size, seconds).SetEase(DG.Tweening.Ease.OutBack, 2.6f).SetUpdate(true).SetLink(gameObject);
+        }
 
         void Update()
         {
             group.alpha = button.interactable ? 1f : 0.35f;
-            float scale = button.interactable ? target : 1f;
-            transform.localScale = Vector3.one * Mathf.Lerp(transform.localScale.x, scale, 1f - Mathf.Exp(-20f * Time.unscaledDeltaTime));
+            if (!DOTween.IsTweening(transform)) transform.localScale = Vector3.one * rest;
         }
     }
 }
