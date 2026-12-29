@@ -44,9 +44,9 @@ namespace TinyWorld
                 if (i >= Combatant.All.Count) continue;
                 var c = Combatant.All[i];
                 if (c.Team != targetTeam || !c.Targetable || c.Evading) continue;
+                if (!c.Caught(transform.position, radius)) continue;
                 Vector3 to = transform.position - c.transform.position;
                 to.y = 0f;
-                if (to.magnitude > radius + c.Radius) continue;
                 if (skill == Skill.Gather && !(c is Boss)) c.Push(to, Mathf.Max(0f, to.magnitude - c.Radius) * 5f);
                 if (touch && (skill == Skill.Slime || skill == Skill.Frost)) c.Slow(0.6f);
                 if (touch && skill == Skill.Sandstorm) c.Blind(1.5f);

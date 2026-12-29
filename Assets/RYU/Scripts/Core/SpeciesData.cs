@@ -36,6 +36,7 @@ namespace TinyWorld
         [Header("조합")]
         [Tooltip("이 둘을 번식시키면 태어난다. 비우면 조합이 없다")] public SpeciesData[] parents = new SpeciesData[0];
         [Tooltip("야생과 둥지 알에서는 나오지 않는다")] public bool notWild;
+        [Tooltip("야생에는 나오지만 둥지 알에서는 나오지 않는다")] public bool notInNest;
 
         [Header("비바리움")]
         public Habitat habitat;

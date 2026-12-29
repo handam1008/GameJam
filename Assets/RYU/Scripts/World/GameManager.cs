@@ -446,6 +446,7 @@ namespace TinyWorld
             state = State.Busy;
             RecallAlly();
             Achievements.Add(Feats.Boss);
+            Earn(500, player.Center + Vector3.up);
             Notes.Write(Boss.BeatenKey, PlayTime);
             Save();
         }
@@ -573,7 +574,7 @@ namespace TinyWorld
         bool TakeEgg(Landmark nest)
         {
             var element = WorldLayout.ElementAt(nest.point.position);
-            var kinds = (element == Element.None ? database.species : database.AllSpeciesOf(element)).Where(s => !s.notWild).ToArray();
+            var kinds = (element == Element.None ? database.species : database.AllSpeciesOf(element)).Where(s => !s.notWild && !s.notInNest).ToArray();
             var child = new CreatureInstance { species = PickSpecies(kinds), potential = 1.2f, traits = Vivarium.WildTrait() };
             bool taken = Vivarium.AddEgg(child);
             if (taken) tank.Sync();
@@ -694,6 +695,13 @@ namespace TinyWorld
             int exp = Mathf.RoundToInt((12 + creature.Level * 4) * scale);
             Fx.WorldText(creature.Center + Vector3.up, $"경험치 +{exp}", Palette.Gold, 0.13f);
             Fx.Orbs(creature.Center, Mathf.Min(5 + exp / 6, 14), () => GainExp(exp));
+            Earn(Mathf.RoundToInt((5 + creature.Level) * scale), creature.Center + Vector3.up * 1.7f);
+        }
+
+        public void Earn(int gold, Vector3 at)
+        {
+            Gold += gold;
+            Fx.WorldText(at, $"골드 +{gold}", Palette.Cream, 0.13f);
         }
 
         void GainExp(int exp)

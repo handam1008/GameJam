@@ -106,8 +106,8 @@ namespace TinyWorld
         {
             flying = false;
             wind.Push = Vector3.zero;
-            End();
             if (score == 0) return;
+            End();
             if (score < rings.Length) GameUI.Instance.Toast($"바람 고리 {score}/{rings.Length}");
             else if (Game.Places[Key] == 0)
             {

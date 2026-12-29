@@ -38,6 +38,16 @@ namespace TinyWorld
             Object.DestroyImmediate(race.gameObject);
         }
 
+        [TestCase(0, 0, 0)]
+        [TestCase(1, 0, 60)]
+        [TestCase(3, 0, 330)]
+        [TestCase(3, 3, 30)]
+        [TestCase(1, 3, 10)]
+        public void MiniGame_PaysMoreForFirstMedals(int medal, int had, int expected)
+        {
+            Assert.AreEqual(expected, MiniGame.Prize(medal, had));
+        }
+
         [Test]
         public void OldSave_StartsWithGold()
         {

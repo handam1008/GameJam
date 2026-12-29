@@ -34,7 +34,7 @@ namespace BasePlus
             allowed = Jars.Allowed;
             ClearTop();
             host.Glow.Add(table.position + Vector3.up * Top, 1.7f, 5f, () => Jars.AnyPlaced);
-            status = PlusUi.Label("JarStatus", host.Hud, new Vector2(1f, 0f), new Vector2(-40f, 116f), new Vector2(700f, 32f), 22, TextAnchor.LowerRight);
+            status = PlusUi.Label("JarStatus", host.Hud, new Vector2(1f, 0f), new Vector2(-40f, 152f), new Vector2(700f, 32f), 22, TextAnchor.LowerRight);
         }
 
         public Vector3 SeatPoint(int seat) => table.TransformPoint(new Vector3((seat - (JarStore.MaxMade - 1) * 0.5f) * Spacing, Top, 0f));

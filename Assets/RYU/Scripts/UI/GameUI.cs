@@ -46,6 +46,7 @@ namespace TinyWorld
         public RectTransform marker;
         public Text markerText;
         [Tooltip("그물과 꿀떡 개수")] public Text supplies;
+        public Text gold;
         [Tooltip("열기, 독 같은 위험")] public Text danger;
 
         [Header("레벨업")]
@@ -160,7 +161,8 @@ namespace TinyWorld
             airBar.gameObject.SetActive(game.Hazards.Air < 1f);
             if (airBar.isActiveAndEnabled) airBar.Set(game.Hazards.Air);
             airBar.fill.color = game.Hazards.Air < 0.35f ? Palette.Danger : Palette.Cream;
-            ShowSupplies(game.Workshop, game.Gold);
+            ShowSupplies(game.Workshop);
+            ShowGold(game.Gold);
             UpdatePrompt(game);
             UpdateControls(game);
             for (int i = 0; i < slots.Length; i++) slots[i].Show(game.Vivarium.Slots[i], game.Ally);
@@ -202,16 +204,23 @@ namespace TinyWorld
             UiMotion.Appear(objective, 0.2f);
         }
 
-        void ShowSupplies(Workshop workshop, int gold)
+        void ShowSupplies(Workshop workshop)
         {
             int nets = workshop.Count(Craft.Net), strong = workshop.Count(Craft.StrongNet), cakes = workshop.Count(Craft.Cake);
-            if (nets == shownNets && strong == shownStrongNets && cakes == shownCakes && gold == shownGold) return;
-            (shownNets, shownStrongNets, shownCakes, shownGold) = (nets, strong, cakes, gold);
+            if (nets == shownNets && strong == shownStrongNets && cakes == shownCakes) return;
+            (shownNets, shownStrongNets, shownCakes) = (nets, strong, cakes);
             string line = $"그물 {nets}";
             if (strong > 0) line += $"   튼튼한 그물 {strong}";
             if (cakes > 0) line += $"   꿀떡 {cakes}";
-            line += $"   골드 {gold}";
             supplies.text = line;
+        }
+
+        void ShowGold(int amount)
+        {
+            if (amount == shownGold) return;
+            if (shownGold >= 0) UiMotion.Pop(gold.transform);
+            shownGold = amount;
+            gold.text = $"골드 {amount}";
         }
 
         void UpdateControls(GameManager game)

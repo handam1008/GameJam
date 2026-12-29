@@ -20,7 +20,6 @@ namespace BasePlus
         readonly RectTransform panel, intro;
         readonly Transform quest;
         readonly Text title, help, skip;
-        readonly Text[] list;
         readonly Image skipFill;
         readonly RectTransform marker;
         readonly Text markerText;
@@ -30,7 +29,6 @@ namespace BasePlus
         readonly FirstHome home;
         readonly HomeLesson lesson;
         readonly ControlLesson controls;
-        readonly Text part;
         bool starting, asked, settled;
         Mat wanted;
         Vector3? goal;
@@ -58,13 +56,10 @@ namespace BasePlus
 
             controls = new ControlLesson(Game, !Running || data.controls || Game.CreaturesCaught > 0);
 
-            panel = PlusUi.Rect("Tutorial", host.Hud, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28f, -24f), new Vector2(560f, 415f));
+            panel = PlusUi.Rect("Tutorial", host.Hud, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28f, -24f), new Vector2(500f, 172f));
             PlusUi.Picture("Back", panel, new Vector2(0f, 1f), Vector2.zero, panel.sizeDelta, null, Palette.Ink.Alpha(0.45f));
-            part = PlusUi.Label("Part", panel, new Vector2(0f, 1f), new Vector2(22f, -12f), new Vector2(516f, 28f), 20, TextAnchor.MiddleLeft);
-            title = PlusUi.Label("Title", panel, new Vector2(0f, 1f), new Vector2(22f, -42f), new Vector2(516f, 44f), 32, TextAnchor.MiddleLeft);
-            title.color = Palette.Gold;
-            help = PlusUi.Label("Help", panel, new Vector2(0f, 1f), new Vector2(22f, -90f), new Vector2(516f, 62f), 22, TextAnchor.UpperLeft);
-            list = Titles.Select((_, i) => PlusUi.Label($"Step{i + 1}", panel, new Vector2(0f, 1f), new Vector2(22f, -162f - i * 29f), new Vector2(516f, 28f), 20, TextAnchor.MiddleLeft)).ToArray();
+            title = PlusUi.Label("Title", panel, new Vector2(0f, 1f), new Vector2(22f, -12f), new Vector2(456f, 44f), 32, TextAnchor.MiddleLeft);
+            help = PlusUi.Label("Help", panel, new Vector2(0f, 1f), new Vector2(22f, -60f), new Vector2(456f, 62f), 22, TextAnchor.UpperLeft);
             skip = PlusUi.Label("Skip", panel, new Vector2(1f, 0f), new Vector2(-18f, 10f), new Vector2(260f, 30f), 20, TextAnchor.MiddleRight);
             skip.color = Palette.Cream.Alpha(0.75f);
             skipFill = PlusUi.Picture("SkipFill", panel, new Vector2(1f, 0f), new Vector2(-18f, 6f), new Vector2(0f, 4f), null, Palette.Gold);
@@ -236,18 +231,11 @@ namespace BasePlus
             if (!Running) return;
             bool collecting = controls.Finished;
             var names = collecting ? Titles : ControlLesson.Titles;
-            int now = collecting ? (int)Now : controls.Now, past = !collecting && controls.Passed ? now + 1 : now;
-            part.text = collecting ? "2부 수집" : "1부 조작";
+            int now = collecting ? (int)Now : controls.Now;
             skip.text = collecting ? "T 길게 눌러 건너뛰기" : "T 길게 눌러 조작 편 건너뛰기";
             title.text = $"{now + 1}/{names.Length}   {names[now]}";
+            title.color = !collecting && controls.Passed ? Palette.Heal : Palette.Gold;
             help.text = collecting ? Help(Now) : $"{controls.Help}\n{controls.Progress}";
-            for (int i = 0; i < list.Length; i++)
-            {
-                list[i].gameObject.SetActive(i < names.Length);
-                if (i >= names.Length) continue;
-                list[i].text = $"{(i < past ? "<color=#7BE495>완료</color>" : i == now ? "<color=#FFCB5C>지금</color>" : "다음")}   {names[i]}";
-                list[i].color = Palette.Cream.Alpha(i == now ? 1f : 0.6f);
-            }
             skipFill.rectTransform.sizeDelta = new Vector2(210f * Mathf.Clamp01(skipHeld / SkipSeconds), 4f);
             if (!point) return;
             marker.anchoredPosition = host.Pins.OnScreen(goal.Value + Vector3.up * 2f);

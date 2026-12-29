@@ -27,13 +27,16 @@ namespace TinyWorld
             public bool region;
         }
 
+        const int WarpPicture = 6, HomeWarpPicture = 7;
+        const float WarpSize = 1.35f, OpenZoom = 1.6f;
+
         static readonly int Fog = Shader.PropertyToID("_Fog"), View = Shader.PropertyToID("_View");
 
         public RawImage map;
         public RectTransform player;
         public RectTransform goal;
         public MapIcon iconTemplate;
-        [Tooltip("탑, 석상, 상자, 둥지, 집, 수호신 순서")] public Sprite[] pictures;
+        [Tooltip("탑, 석상, 상자, 둥지, 집, 수호신, 워프, 내 집 워프 순서")] public Sprite[] pictures;
         [Tooltip("0이면 전체지도, 아니면 화면에 담는 거리(m)")] public float metres;
         public Text caption;
 
@@ -49,14 +52,27 @@ namespace TinyWorld
         bool Whole => metres <= 0f;
 
         public float MinimapSpan => metres / zoom;
+
+        Vector2 WholeSpan
+        {
+            get
+            {
+                var size = map.rectTransform.rect.size;
+                return size * Mathf.Min(WorldLayout.Size.x / size.x, WorldLayout.Size.y / size.y) / zoom;
+            }
+        }
+
         public static bool ZoomKey => Keyboard.current != null && Keyboard.current.ctrlKey.isPressed;
 
         void OnEnable()
         {
             if (Whole)
             {
-                zoom = 1f;
-                window = new Rect(WorldLayout.Origin, WorldLayout.Size);
+                zoom = OpenZoom;
+                map.rectTransform.sizeDelta = Vector2.zero;
+                var at = Game.player.transform.position;
+                window.size = WholeSpan;
+                PanTo(new Vector2(at.x, at.z) - window.size * 0.5f);
             }
         }
 
@@ -75,7 +91,7 @@ namespace TinyWorld
             foreach (var landmark in Landmark.All) if (landmark.onMap || Diary.Mentions(landmark)) Add(landmark.point.position, landmark.title, pictures[(int)landmark.kind], landmark, null);
             foreach (var zone in WildZone.All)
                 if (zone.guardian != null) Add(zone.guardianPoint.position, zone.guardianName, pictures[5], null, zone);
-            Add(Game.basePoint.position, "집", pictures[4], null, null);
+            Add(Game.basePoint.position, "집", pictures[HomeWarpPicture], null, null);
         }
 
         void OnDestroy() => Destroy(material);
@@ -99,7 +115,7 @@ namespace TinyWorld
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, e.position, e.enterEventCamera, out var local) || !rect.rect.Contains(local)) return;
             var focus = WorldAt(local);
             zoom = Mathf.Clamp(zoom * (e.scrollDelta.y > 0 ? 1.25f : 0.8f), 1f, 8f);
-            window.size = WorldLayout.Size / zoom;
+            window.size = WholeSpan;
             PanTo(window.min + focus - WorldAt(local));
         }
 
@@ -187,6 +203,8 @@ namespace TinyWorld
             pins.Add(pin);
         }
 
+        public bool CanTravel(MapIcon icon) => CanTravel(pins.Find(p => p.icon == icon));
+
         static bool CanTravel(Pin pin) => pin.guardian == null && (pin.landmark == null || pin.landmark.kind == LandmarkKind.Statue && pin.landmark.Done);
 
         void LateUpdate()
@@ -218,7 +236,7 @@ namespace TinyWorld
             }
             foreach (var pin in pins) Refresh(pin);
             if (Whole) ShowLabels();
-            if (caption != null) caption.text = pointed == null ? "" : CanTravel(pointed) ? $"{pointed.name}   눌러서 이동" : pointed.name;
+            if (caption != null) caption.text = pointed == null ? "" : pointed.name;
         }
 
         void Refresh(Pin pin)
@@ -228,8 +246,10 @@ namespace TinyWorld
             bool open = pin.landmark == null || pin.landmark.onMap;
             pin.icon.gameObject.SetActive(inside && !gone && (open && Game.Explored.Seen(pin.position.x, pin.position.z) || Diary.Tells(pin.landmark)));
             bool used = pin.landmark != null && pin.landmark.Done && pin.landmark.kind != LandmarkKind.Statue;
-            pin.icon.picture.color = pin.landmark != null && CanTravel(pin) ? Palette.Gold : Palette.Cream.Alpha(used ? 0.45f : 1f);
-            pin.icon.picture.transform.localScale = Vector3.one * (pin == pointed ? 1.25f : 1f);
+            bool warp = CanTravel(pin);
+            if (warp && pin.landmark != null) pin.icon.picture.sprite = pictures[WarpPicture];
+            pin.icon.picture.color = warp ? Color.white : Palette.Cream.Alpha(used ? 0.45f : 1f);
+            pin.icon.picture.transform.localScale = Vector3.one * ((warp ? WarpSize : 1f) * (pin == pointed ? 1.25f : 1f));
         }
 
         bool Place(RectTransform rect, Vector2 world, bool clamp)
