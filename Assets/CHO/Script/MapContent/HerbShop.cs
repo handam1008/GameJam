@@ -33,15 +33,15 @@ namespace TinyWorld
         }
 
         protected override void Open() => PlacePage.Open(title,
-            () => $"독웅덩이에 들어가면 저절로 쓰는 약이에요. 하나로 {Seconds:0}초를 버텨요. 땅 달팽이와 함께라면 없어도 돼요.\n<size=24>가진 약 {Count}개</size>",
+            () => $"독웅덩이에 들어가면 저절로 쓰는 약이에요. 하나로 {Seconds:0}초를 버텨요. 땅 달팽이와 함께라면 없어도 돼요.\n<size=24>가진 약 {Count}개\n{Purse}</size>",
             Pack(1, One), Pack(4, Four));
 
         static PlaceChoice Pack(int count, Cost[] costs) => new PlaceChoice
         {
             name = $"독 막는 약 {count}개",
-            side = () => Price(costs),
-            can = () => Has(costs),
-            pick = () => { Pay(costs); Count += count; }
+            side = () => Tag(costs),
+            can = () => Affords(costs),
+            pick = () => { Buy(costs); Count += count; }
         };
     }
 }

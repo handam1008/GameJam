@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace TinyWorld
 {
-    /// <summary>재료를 다른 재료나 비바리움 장식으로 바꿔 주는 곳. 돈은 없다.</summary>
+    /// <summary>재료를 다른 재료나 비바리움 장식으로 바꿔 주는 곳. 모자란 재료는 골드로 채운다.</summary>
     public class Trader : TownPlace
     {
         [Serializable]
@@ -22,15 +22,15 @@ namespace TinyWorld
         [TextArea] public string words;
         public Offer[] offers = new Offer[0];
 
-        protected override void Open() => PlacePage.Open(title, () => $"{words}\n<size=24>{Bag()}</size>", offers.Select(o => new PlaceChoice
+        protected override void Open() => PlacePage.Open(title, () => $"{words}\n<size=24>{Bag()}\n{Purse}</size>", offers.Select(o => new PlaceChoice
         {
             name = o.Name,
             model = o.prop != null ? o.prop.model : null,
-            side = () => Price(o.costs),
-            can = () => Has(o.costs),
+            side = () => Tag(o.costs),
+            can = () => Affords(o.costs),
             pick = () =>
             {
-                Pay(o.costs);
+                Buy(o.costs);
                 if (o.prop != null) Game.Vivarium.Give(o.prop, o.count);
                 else Game.Vivarium.Give(o.mat, o.count);
             }
