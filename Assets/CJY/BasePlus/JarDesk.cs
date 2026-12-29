@@ -89,6 +89,7 @@ namespace BasePlus
             {
                 host.Ui.prompt.text = "E 비바리움 바꾸기";
                 host.Ui.prompt.color = Palette.Cream;
+                foreach (var view in views.Values) TargetMarker.Show(view.root);
             }
             string name = Jars.Made > 0 ? Jars.Active.name : "";
             string more = Jars.CanMake && !host.Tutorial.Running ? "C 새 비바리움 제작 가능" : "";

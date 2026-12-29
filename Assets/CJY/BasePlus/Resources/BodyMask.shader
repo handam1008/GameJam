@@ -1,7 +1,7 @@
 Shader "BasePlus/BodyMask"
 {
     Properties { _Bit ("Stencil Bit", Integer) = 1 }
-    // 화면에는 아무것도 그리지 않고, 캐릭터가 보이는 자리만 스텐실에 적어 마법진(ClearCircle)과 물(WaterBigSea)이 그 위를 덮지 않게 한다.
+    // 화면에는 아무것도 그리지 않고, 캐릭터가 보이는 자리만 스텐실에 적어 물(WaterBigSea)이 그 위를 덮지 않게 한다.
     HLSLINCLUDE
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
     struct Attributes { float4 position : POSITION; float3 normal : NORMAL; float3 smoothNormal : TEXCOORD3; };

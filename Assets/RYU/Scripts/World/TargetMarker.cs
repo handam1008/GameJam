@@ -1,33 +1,54 @@
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace TinyWorld
 {
     public class TargetMarker : MonoBehaviour
     {
         public Renderer aim;
-        public Renderer capturable;
 
-        MaterialPropertyBlock block;
+        static WhiteOutline outline;
 
-        void Awake() => block = new MaterialPropertyBlock();
+        void OnEnable()
+        {
+            outline = new WhiteOutline();
+            RenderPipelineManager.beginCameraRendering += Draw;
+        }
+
+        void OnDisable()
+        {
+            RenderPipelineManager.beginCameraRendering -= Draw;
+            outline.Dispose();
+        }
 
         void LateUpdate()
         {
             var game = GameManager.Instance;
-            bool active = game.CanControl;
             var shrinkable = game.CatchTarget;
-            bool canShrink = shrinkable != null;
-            var enemy = active && !canShrink ? game.player.AimedEnemy() : null;
-
-            capturable.enabled = canShrink;
+            var enemy = game.CanControl && shrinkable == null ? game.player.AimedEnemy() : null;
             aim.enabled = enemy != null;
-            if (canShrink)
-            {
-                block.SetColor("_Color", Palette.Health(shrinkable.CatchChance).Bright(1.8f));
-                capturable.SetPropertyBlock(block);
-                Place(capturable.transform, shrinkable.transform.position, (shrinkable is Combatant c ? c.Radius : 1f) * 3.4f + Mathf.Sin(Time.time * 7f) * 0.2f);
-            }
             if (enemy != null) Place(aim.transform, enemy.transform.position, enemy.Radius * 3f);
+
+            outline.Clear();
+            var usable = Usable(game, shrinkable);
+            if (usable != null) Show(usable);
+        }
+
+        static Transform Usable(GameManager game, IShrinkable target)
+        {
+            if (target is Creature) return target.transform;
+            var landmark = game.NearLandmark;
+            if (landmark != null) return landmark.Shape;
+            var near = game.NearInteractable;
+            return near != null ? near.transform : target?.transform;
+        }
+
+        public static void Show(Transform thing) => outline.Add(thing);
+
+        static void Draw(ScriptableRenderContext context, Camera camera)
+        {
+            if (!outline.Empty && camera == Camera.main) camera.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(outline);
         }
 
         static void Place(Transform t, Vector3 position, float size)

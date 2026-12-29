@@ -232,7 +232,6 @@ namespace TinyWorld
 
             var marker = Group("TargetMarker").gameObject.AddComponent<TargetMarker>();
             marker.aim = Decal(marker.transform, Vector3.zero, 1f, Glow("AimRing", 1, 1.5f, Palette.Danger)).GetComponent<Renderer>();
-            marker.capturable = Decal(marker.transform, Vector3.zero, 1f, Glow("CaptureCircle", 3, 1.8f, Palette.Slime)).GetComponent<Renderer>();
 
             var field = Group("Field");
             WorldMapBuilder.Build(field, database);

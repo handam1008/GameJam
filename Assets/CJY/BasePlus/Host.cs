@@ -34,7 +34,6 @@ namespace BasePlus
         TypeTags types;
         Crowns crowns;
         TankLens lens;
-        CatchCircle circle;
         bool ready;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -72,7 +71,6 @@ namespace BasePlus
             types = new TypeTags(this);
             crowns = new Crowns(this);
             lens = new TankLens(this);
-            circle = new CatchCircle(this);
             Names = new SlotNames(this);
             Pick = new SnailPick(this);
             gameObject.AddComponent<HostLate>().host = this;
@@ -104,7 +102,6 @@ namespace BasePlus
             Pick.Late();
             types.Late();
             crowns.Late();
-            circle.Late();
             Pins.Late();
             Tutorial.Late();
             Glow.Tick(Game.player.transform.position);

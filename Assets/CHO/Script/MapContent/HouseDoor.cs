@@ -25,6 +25,7 @@ namespace TinyWorld
         public Vector3 Step => (step != null ? step : point).position;
         float Yaw => transform.eulerAngles.y;
 
+        public override Transform Shape => built == null ? transform.parent : transform;
         public override string Prompt => built == null ? $"E {title} 들어가기" : "E 밖으로 나가기";
 
         public override bool Use()

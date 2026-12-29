@@ -18,6 +18,7 @@ namespace TinyWorld
 
         public bool Done { get; private set; }
 
+        public virtual Transform Shape => transform;
         public virtual string Prompt => kind == LandmarkKind.Statue ? "E 석상 깨우기" : kind == LandmarkKind.Chest ? "E 상자 열기" : "E 알 꺼내기";
 
         void OnEnable() => All.Add(this);
