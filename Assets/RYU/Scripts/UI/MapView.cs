@@ -28,7 +28,7 @@ namespace TinyWorld
         }
 
         const int WarpPicture = 6, HomeWarpPicture = 7;
-        const float WarpSize = 1.35f;
+        const float WarpSize = 1.35f, OpenZoom = 1.6f;
 
         static readonly int Fog = Shader.PropertyToID("_Fog"), View = Shader.PropertyToID("_View");
 
@@ -68,7 +68,8 @@ namespace TinyWorld
         {
             if (Whole)
             {
-                zoom = 1f;
+                zoom = OpenZoom;
+                map.rectTransform.sizeDelta = Vector2.zero;
                 var at = Game.player.transform.position;
                 window.size = WholeSpan;
                 PanTo(new Vector2(at.x, at.z) - window.size * 0.5f);
