@@ -152,6 +152,10 @@ namespace TinyWorld
         protected override bool Planted => base.Planted && !movement.OnSteep;
         protected override float FloatHeight => Surfing ? WorldLayout.WaterLevel - 0.08f : base.FloatHeight;
 
+        const float HopHeight = 0.3f;
+        protected override bool OverGround => !Grounded && !Climbing && !Swimming
+            && transform.position.y - WorldLayout.Height(transform.position.x, transform.position.z) > HopHeight;
+
         public override bool Evading => movement.Dodging || !game.CanTakeDamage;
 
         public override void TakeDamage(float amount, Element element, Combatant source)

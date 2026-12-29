@@ -121,7 +121,6 @@ namespace TinyWorld
             {
                 var mat = (Mat)i;
                 var prop = Array.Find(props, p => p.fromMaterial && p.material == mat);
-                materialCells[i].chip.color = Materials.Color(mat);
                 materialCells[i].label.text = Materials.Name(mat);
                 materialCells[i].tip.title = Materials.Name(mat);
                 materialCells[i].tip.body = Materials.Help(mat);

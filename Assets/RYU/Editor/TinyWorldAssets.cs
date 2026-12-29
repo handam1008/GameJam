@@ -14,7 +14,7 @@ namespace TinyWorld
         static readonly HashSet<string> written = new HashSet<string>();
         public static bool Overwrite { set { overwrite = value; written.Clear(); } }
 
-        static bool Keep(string path, Object existing) => existing != null && !(overwrite && written.Add(path));
+        internal static bool Keep(string path, Object existing) => existing != null && !(overwrite && written.Add(path));
 
         static T Save<T>(string path, Func<T> create) where T : Object
         {

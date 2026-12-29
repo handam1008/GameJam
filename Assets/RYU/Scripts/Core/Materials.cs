@@ -23,6 +23,8 @@ namespace TinyWorld
             "빛나는 구슬로 놓습니다."
         };
 
+        static readonly int[] Worths = { 2, 2, 3, 2, 8, 3, 4, 20, 15 };
+
         static readonly Color[] Colors =
         {
             Palette.Wood, Palette.Path, Palette.Stone, Palette.Water, Palette.Gold, Palette.Leaf,
@@ -31,6 +33,7 @@ namespace TinyWorld
 
         public static string Name(Mat m) => Names[(int)m];
         public static string Help(Mat m) => Helps[(int)m];
+        public static int Worth(Mat m) => Worths[(int)m];
         public static Color Color(Mat m) => Colors[(int)m];
     }
 }

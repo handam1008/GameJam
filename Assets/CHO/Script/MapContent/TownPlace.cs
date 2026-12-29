@@ -34,6 +34,27 @@ namespace TinyWorld
             Sfx.Play(Sound.Craft, 0.7f);
         }
 
+        protected static string Purse => $"골드 {Game.Gold}   모자란 재료는 골드로 채울 수 있어요";
+
+        static int Fill(Cost[] costs) => costs.Sum(c => Mathf.Max(0, c.count - Game.Vivarium.Whole(c.mat)) * Materials.Worth(c.mat));
+
+        protected static bool Affords(Cost[] costs) => Fill(costs) <= Game.Gold;
+
+        protected static void Buy(Cost[] costs)
+        {
+            Game.Gold -= Fill(costs);
+            foreach (var c in costs) Game.Vivarium.Give(c.mat, -Mathf.Min(c.count, Game.Vivarium.Whole(c.mat)));
+            Sfx.Play(Sound.Craft, 0.7f);
+        }
+
+        protected static string Tag(Cost[] costs)
+        {
+            int gold = Fill(costs);
+            if (gold == 0) return Price(costs);
+            string line = $"+ 골드 {gold}";
+            return $"{Price(costs)}\n{(gold > Game.Gold ? line.Paint(Color.Lerp(Palette.Danger, Palette.Cream, 0.35f)) : line.Paint(Palette.Gold))}";
+        }
+
         /// <summary>"물방울구슬 3/5". 모자란 재료는 붉은 글자다</summary>
         protected static string Price(Cost[] costs) => string.Join("   ", costs.Select(c =>
         {

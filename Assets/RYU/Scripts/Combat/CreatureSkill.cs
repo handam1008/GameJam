@@ -117,7 +117,7 @@ namespace TinyWorld
             if (skill == Skill.Tailwind) return Tailwind();
             if (!Fair(target)) return false;
             // 한 상대만 노리는 기술도 표시 밖으로 나가면 빗나간다
-            if (mode == Mode.Wild && (skill == Skill.Drain || skill == Skill.Dash) && Flat(target.transform.position - castAt) > Area(skill) + target.Radius) return false;
+            if (mode == Mode.Wild && (skill == Skill.Drain || skill == Skill.Dash) && !target.Caught(castAt, Area(skill))) return false;
             Vector3 center = mode == Mode.Wild ? castAt : target.transform.position;
             switch (skill)
             {
@@ -283,9 +283,10 @@ namespace TinyWorld
                 if (mode == Mode.Ally) GameUI.Instance.Toast("적에게 더 가까이 가야 합니다");
                 return false;
             }
+            if (mode == Mode.Ally) center = transform.position;
             spinLeft = SpinSeconds;
-            DamageArea(transform.position, SwingReach, Might * 2.6f, Element, Foes, this);
-            foreach (var foe in FoesNear(transform.position, SwingReach)) foe.Push(foe.transform.position - transform.position, 45f);
+            DamageArea(center, SwingReach, Might * 2.6f, Element, Foes, this);
+            foreach (var foe in FoesNear(center, SwingReach)) foe.Push(foe.transform.position - center, 45f);
             Fx.Ring(transform.position + Vector3.up * 0.5f, Palette.Earth, SwingReach * 1.2f, 0.45f);
             Fx.Dust(transform.position, 34);
             Sfx.Play(Sound.Slam, 0.6f);
@@ -310,15 +311,17 @@ namespace TinyWorld
                 away.y = 0f;
                 if (away.sqrMagnitude < 0.01f) away = Vector3.forward;
                 yield return Fly(next.transform.position - Quaternion.Euler(0f, 50f, 0f) * away.normalized * (next.Radius + Radius));
-                if (next.Targetable) next.TakeDamage(Might * 0.8f, Element, this);
+                if (next.Targetable && InDash(next)) next.TakeDamage(Might * 0.8f, Element, this);
             }
             yield return Fly(home);
             Teleport(home);
             dashing = false;
         }
 
+        bool InDash(Combatant c) => mode == Mode.Ally || c.Caught(castAt, Area(Skill.Dash));
+
         Combatant NextSting(Combatant first, List<Combatant> stung) =>
-            Nearest(transform.position, 10f, c => c.Team == Foes && !stung.Contains(c) && (c == first || mode == Mode.Wild || (c is Creature wild && wild.IsAggressive)));
+            Nearest(transform.position, 10f, c => c.Team == Foes && !stung.Contains(c) && InDash(c) && (c == first || mode == Mode.Wild || (c is Creature wild && wild.IsAggressive)));
 
         IEnumerator Fly(Vector3 to)
         {
@@ -344,7 +347,7 @@ namespace TinyWorld
         {
             var found = new List<Combatant>();
             foreach (var c in All)
-                if (c.Team == Foes && !(c is Boss) && c.Targetable && !c.Evading && Flat(c.transform.position - center) <= radius + c.Radius) found.Add(c);
+                if (c.Team == Foes && !(c is Boss) && c.Targetable && !c.Evading && c.Caught(center, radius)) found.Add(c);
             return found;
         }
 

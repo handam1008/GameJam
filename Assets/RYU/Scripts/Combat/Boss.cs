@@ -12,7 +12,7 @@ namespace TinyWorld
         const float ReturnSeconds = 600f;
         static readonly Element[] ShieldOrder = { Element.Fire, Element.Earth };
 
-        public float maxHp = 24000f;
+        public float maxHp = 12000f;
         public float maxShield = 4000f;
         public float attackInterval = 2.3f;
         public float slamRadius = 6f;

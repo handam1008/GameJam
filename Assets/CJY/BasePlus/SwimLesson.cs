@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using SnailPlus;
 using TinyWorld;
 using UnityEngine;
@@ -23,7 +22,6 @@ namespace BasePlus
         readonly Host host;
         readonly RectTransform panel;
         readonly Text title, help;
-        readonly Text[] list;
         readonly Image skipFill;
         float done, rest, linger, skipHeld;
         bool sunk, holding;
@@ -42,13 +40,10 @@ namespace BasePlus
             this.host = host;
             Finished = data.swim;
             var corner = new Vector2(0f, 1f);
-            panel = PlusUi.Rect("SwimLesson", host.Hud, corner, corner, new Vector2(28f, -24f), new Vector2(560f, 300f));
+            panel = PlusUi.Rect("SwimLesson", host.Hud, corner, corner, new Vector2(28f, -24f), new Vector2(500f, 172f));
             PlusUi.Picture("Back", panel, corner, Vector2.zero, panel.sizeDelta, null, Palette.Ink.Alpha(0.45f));
-            PlusUi.Label("Part", panel, corner, new Vector2(22f, -12f), new Vector2(516f, 28f), 20, TextAnchor.MiddleLeft).text = "수영";
-            title = PlusUi.Label("Title", panel, corner, new Vector2(22f, -42f), new Vector2(516f, 44f), 32, TextAnchor.MiddleLeft);
-            title.color = Palette.Gold;
-            help = PlusUi.Label("Help", panel, corner, new Vector2(22f, -90f), new Vector2(516f, 62f), 22, TextAnchor.UpperLeft);
-            list = Titles.Select((_, i) => PlusUi.Label($"Step{i + 1}", panel, corner, new Vector2(22f, -162f - i * 29f), new Vector2(516f, 28f), 20, TextAnchor.MiddleLeft)).ToArray();
+            title = PlusUi.Label("Title", panel, corner, new Vector2(22f, -12f), new Vector2(456f, 44f), 32, TextAnchor.MiddleLeft);
+            help = PlusUi.Label("Help", panel, corner, new Vector2(22f, -60f), new Vector2(456f, 62f), 22, TextAnchor.UpperLeft);
             var skip = PlusUi.Label("Skip", panel, new Vector2(1f, 0f), new Vector2(-18f, 10f), new Vector2(300f, 30f), 20, TextAnchor.MiddleRight);
             skip.color = Palette.Cream.Alpha(0.75f);
             skip.text = "T 길게 눌러 수영 편 건너뛰기";
@@ -140,14 +135,9 @@ namespace BasePlus
         {
             panel.gameObject.SetActive(Active);
             if (!Active) return;
-            int past = rest > 0f ? now + 1 : now;
             title.text = $"{now + 1}/{Titles.Length}   {Titles[now]}";
+            title.color = rest > 0f ? Palette.Heal : Palette.Gold;
             help.text = Help();
-            for (int i = 0; i < list.Length; i++)
-            {
-                list[i].text = $"{(i < past ? "<color=#7BE495>완료</color>" : i == now ? "<color=#FFCB5C>지금</color>" : "다음")}   {Titles[i]}";
-                list[i].color = Palette.Cream.Alpha(i == now ? 1f : 0.6f);
-            }
             skipFill.rectTransform.sizeDelta = new Vector2(270f * Mathf.Clamp01(skipHeld / SkipSeconds), 4f);
         }
 

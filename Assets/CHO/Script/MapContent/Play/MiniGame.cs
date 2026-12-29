@@ -91,10 +91,23 @@ namespace TinyWorld
             }
             string gift = Gifts(medal, had);
             if (gift != "") words += "\n" + gift + "를 받았어요.";
+            int pay = Prize(medal, had);
+            if (pay > 0)
+            {
+                words += $"\n{pay}골드를 벌었어요.";
+                Game.Earn(pay, Game.player.Center + Vector3.up);
+            }
             if (medal > had) Game.Places[MedalKey] = medal;
             if (medal > 0) Fx.Confetti(Game.player.Center, 20 + medal * 20);
             while (!Game.CanControl) yield return null;
             Ask(words, "다시 하기");
+        }
+
+        public static int Prize(int medal, int had)
+        {
+            int pay = medal * 10;
+            for (int i = had; i < medal; i++) pay += (i + 1) * 50;
+            return pay;
         }
 
         string Gifts(int medal, int had)

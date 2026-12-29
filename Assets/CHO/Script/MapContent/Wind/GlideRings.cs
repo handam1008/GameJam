@@ -6,7 +6,7 @@ namespace TinyWorld
     public class GlideRings : MonoBehaviour
     {
         public const string Key = "활공 고리";
-        const float Fall = 2.5f, Forward = 4f, Gravity = 25f;
+        const float Fall = 2.5f, Forward = 4f, Gravity = 25f, Stray = 40f;
 
         [Tooltip("지나는 차례대로")] public Transform[] rings = new Transform[0];
         [Tooltip("다음 고리에만 켜지는 빛")] public GameObject[] lights = new GameObject[0];
@@ -16,11 +16,26 @@ namespace TinyWorld
 
         int next, score;
         float air;
-        bool flying, warned;
+        bool flying, warned, running;
 
         static GameManager Game => GameManager.Instance;
 
-        void Start() => Light(0);
+        void Start() => Light(rings.Length);
+
+        public void Begin()
+        {
+            running = true;
+            score = 0;
+            Light(0);
+            Sfx.Play(Sound.Wind, 0.7f);
+            GameUI.Instance.Toast("활공대에서 뛰어 고리를 차례로 지나가세요");
+        }
+
+        void End()
+        {
+            running = false;
+            Light(rings.Length);
+        }
 
         void Light(int on)
         {
@@ -44,11 +59,15 @@ namespace TinyWorld
             }
             if (!flying)
             {
+                if (running && far > Stray)
+                {
+                    End();
+                    GameUI.Instance.Toast("활공대에서 멀어져 바람 고리가 사라졌습니다");
+                }
                 if (!player.Launched || motor.Grounded || far > 9f) return;
                 flying = true;
                 next = score = 0;
                 air = 0f;
-                Light(0);
                 Sfx.Play(Sound.Wind, 0.7f);
                 Feel.Kick(6f);
             }
@@ -57,7 +76,7 @@ namespace TinyWorld
             wind.Push = way * Forward;
             if (motor.FallSpeed < -Fall) motor.FallSpeed = -Fall + Gravity * 0.4f * Time.deltaTime;
             if (Random.value < Time.deltaTime * 16f) Fx.Trail(player.Center + Random.insideUnitSphere, Palette.Wind, 0.45f);
-            for (int i = next; i < rings.Length; i++)
+            for (int i = next; running && i < rings.Length; i++)
                 if (Through(rings[i], player.Center)) { Pass(i, motor); break; }
             if (air > 0.5f && (motor.Grounded || motor.Swimming)) Land();
         }
@@ -84,8 +103,8 @@ namespace TinyWorld
         {
             flying = false;
             wind.Push = Vector3.zero;
-            Light(0);
             if (score == 0) return;
+            End();
             if (score < rings.Length) GameUI.Instance.Toast($"바람 고리 {score}/{rings.Length}");
             else if (Game.Places[Key] == 0)
             {

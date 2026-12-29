@@ -20,15 +20,15 @@ namespace TinyWorld
         static float Seconds => Game.Hazards.airSeconds + Extra;
 
         protected override void Open() => PlacePage.Open(title,
-            () => Full ? $"지금 숨은 {Seconds:0}초예요.\n더 늘릴 수 없을 만큼 튼튼한 물방울이에요." : $"지금 숨은 {Seconds:0}초예요.\n물방울구슬을 주면 머리에 쓰는 물방울을 더 크게 불어 줄게요.",
+            () => Full ? $"지금 숨은 {Seconds:0}초예요.\n더 늘릴 수 없을 만큼 튼튼한 물방울이에요." : $"지금 숨은 {Seconds:0}초예요.\n물방울구슬을 주면 머리에 쓰는 물방울을 더 크게 불어 줄게요.\n<size=24>{Purse}</size>",
             new PlaceChoice
             {
                 name = "숨 15초 늘리기",
-                side = () => Full ? "다 늘렸어요" : Price(Prices[Step]),
-                can = () => !Full && Has(Prices[Step]),
+                side = () => Full ? "다 늘렸어요" : Tag(Prices[Step]),
+                can = () => !Full && Affords(Prices[Step]),
                 pick = () =>
                 {
-                    Pay(Prices[Step]);
+                    Buy(Prices[Step]);
                     Game.Places[Key]++;
                     GameUI.Instance.Toast($"숨이 {Seconds:0}초로 늘었습니다");
                 }

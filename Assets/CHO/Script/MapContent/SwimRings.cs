@@ -5,20 +5,39 @@ namespace TinyWorld
     /// <summary>물속 고리 길. 차례로 지나면 헤엄이 잠깐 빨라지고 숨이 찬다. 끝까지 지나면 물방울구슬을 준다.</summary>
     public class SwimRings : SeaStream
     {
-        const float Between = 9f, PrizeSeconds = 150f;
+        const float Between = 9f, PrizeSeconds = 150f, Patience = 60f;
 
         [Tooltip("지나는 차례대로")] public Transform[] rings = new Transform[0];
         [Tooltip("다음 고리에만 켜지는 빛")] public GameObject[] lights = new GameObject[0];
+        [Tooltip("첫 고리 위의 부표")] public GameObject buoy;
         public float radius = 1.9f;
         [Tooltip("빨라지는 속도(m/s)")] public float boost = 8f;
         public float boostSeconds = 3.2f;
         [Tooltip("가장 빠른 기록을 적는 이름")] public string key = "물속 고리";
 
         int next;
-        float left, wait, started;
+        float left, wait, started, idle;
+        bool running;
         double prizeAt;
 
-        void Start() => Light();
+        void Start() => Show(false);
+
+        public void Begin()
+        {
+            next = 0;
+            idle = Patience;
+            Show(true);
+            Light();
+            Sfx.Play(Sound.Water, 0.7f);
+            GameUI.Instance.Toast("부표 아래 첫 고리부터 차례로 지나가세요");
+        }
+
+        void Show(bool on)
+        {
+            running = on;
+            buoy.SetActive(on);
+            foreach (var ring in rings) ring.gameObject.SetActive(on);
+        }
 
         void Light()
         {
@@ -39,6 +58,14 @@ namespace TinyWorld
             left -= Time.deltaTime;
             wait -= Time.deltaTime;
             if (left > 0f && Random.value < Time.deltaTime * 26f) Fx.Trail(Game.player.Center + Random.insideUnitSphere * 0.7f, Palette.Cream, 0.3f);
+            if (!running) return;
+            idle -= Time.deltaTime;
+            if (idle <= 0f)
+            {
+                Show(false);
+                GameUI.Instance.Toast("시간이 지나 물속 고리가 사라졌습니다");
+                return;
+            }
             if (next > 0 && wait <= 0f)
             {
                 next = 0;
@@ -69,14 +96,16 @@ namespace TinyWorld
             Feel.Kick(5f);
             left = boostSeconds;
             wait = Between;
+            idle = Patience;
             next++;
             if (next == rings.Length) Finish();
-            Light();
+            else Light();
         }
 
         void Finish()
         {
             next = 0;
+            Show(false);
             int time = Mathf.RoundToInt((Time.time - started) * 10f), best = Game.Places[key];
             bool record = best == 0 || time < best;
             if (record) Game.Places[key] = time;

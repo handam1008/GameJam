@@ -123,7 +123,7 @@ namespace SnailPlus
         public void Build(Plus plus, GameManager game)
         {
             this.game = game;
-            field = new FieldScreen(plus, game);
+            field = new FieldScreen(game);
             bars = new HpBars(game);
             vivarium = new VivariumScreen(game);
         }
