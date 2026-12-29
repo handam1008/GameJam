@@ -20,10 +20,11 @@ namespace TinyWorld
 
         [Header("효과")]
         public Material glowDot;
-        public Material glowSpark;
         public Material glowRing;
         public Material glowTrail;
-        public Material magicCircle;
+        public Material fxSheet;
+        public Material fxShock;
+        public Material fxSnail;
         public Material solidPiece;
         public Mesh crystalMesh;
         public Mesh dropMesh;

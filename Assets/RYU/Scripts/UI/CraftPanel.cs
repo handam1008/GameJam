@@ -51,7 +51,7 @@ namespace TinyWorld
         {
             if (!Game.Craft(CraftAt(index))) return;
             Refresh();
-            StartCoroutine(Ease.Tween(0.3f, t => pictures[index].transform.localScale = Vector3.one * (1f + Mathf.Sin(t * Mathf.PI) * 0.25f)));
+            UiMotion.Punch(pictures[index].transform, 0.3f);
         }
 
         void Refresh()

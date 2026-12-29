@@ -27,7 +27,7 @@ namespace TinyWorld
             {
                 if (r == null) continue;
                 if (amount <= 0f) { r.SetPropertyBlock(null); continue; }
-                block.SetFloat(FlashId, amount * 0.5f);
+                block.SetFloat(FlashId, amount * 0.85f);
                 r.SetPropertyBlock(block);
             }
         }

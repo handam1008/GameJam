@@ -12,10 +12,10 @@ namespace TinyWorld
     static partial class BigMapBuilder
     {
         static void Smoke(Transform t, Vector3 at, float size, Color color, float rate, float rise, Vector3 area, float life = 6f) =>
-            Ambient(t, at, area, color, rate, size, V(0.25f, rise, 0.1f), Big.Glow("Smoke", 0, 1f, Color.white, 0.5f), life);
+            Ambient(t, at, area, color, rate, size, V(0.25f, rise, 0.1f), Big.Glow("Smoke", 4, 1f, Color.white, 0.5f), life);
 
         static void Sparks(Transform t, Vector3 at, Vector3 area, Color color, float rate, float size, float rise, float life = 6f) =>
-            Ambient(t, at, area, color, rate, size, V(0.1f, rise, 0.05f), Big.Glow("Dot", 0, 1.3f, Color.white), life);
+            Ambient(t, at, area, color, rate, size, V(0.1f, rise, 0.05f), Big.Glow("Dot", 5, 1.3f, Color.white), life);
 
         // ---------- 화덕마을 ----------
 

@@ -54,13 +54,16 @@ namespace TinyWorld
             held = null;
             shownFrame = Time.frameCount;
             line.text = lines[index];
+            UiMotion.Appear(line, 0.25f);
             choosing = index == lines.Length - 1 && options.Count > 0;
             next.gameObject.SetActive(!choosing);
             for (int i = 0; i < choices.Length; i++)
             {
                 bool used = choosing && i < options.Count;
                 choices[i].gameObject.SetActive(used);
-                if (used) choiceLabels[i].text = $"{options[i].number}  {options[i].label}";
+                if (!used) continue;
+                choiceLabels[i].text = $"{options[i].number}  {options[i].label}";
+                UiMotion.Pop(choices[i].transform, 0.5f, i * 0.04f);
             }
         }
 

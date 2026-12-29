@@ -605,7 +605,7 @@ namespace TinyWorld
             trail.time = 0.22f;
             trail.widthCurve = new AnimationCurve(new Keyframe(0, 0.55f), new Keyframe(1, 0));
             trail.minVertexDistance = 0.1f;
-            trail.sharedMaterial = Glow("GlowTrail", 2);
+            trail.sharedMaterial = Effect("FxTrail", 3);
             trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             var ps = Group("Halo", t).gameObject.AddComponent<ParticleSystem>();
             var main = ps.main;
@@ -621,7 +621,7 @@ namespace TinyWorld
             var size = ps.sizeOverLifetime;
             size.enabled = true;
             size.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.Linear(0, 1, 1, 0));
-            ps.GetComponent<ParticleSystemRenderer>().sharedMaterial = Glow("GlowDot", 0);
+            ps.GetComponent<ParticleSystemRenderer>().sharedMaterial = Glow("GlowDot", 5);
             Lamp(t, Vector3.zero, Color.white, 5f, 3f);
         });
     }
