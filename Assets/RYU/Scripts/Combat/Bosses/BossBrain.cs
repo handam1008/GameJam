@@ -20,6 +20,7 @@ namespace TinyWorld
             ["Snail_Fossil"] = typeof(EarthGuardian),
             ["Snail_Volcano"] = typeof(VolcanoGuardian),
             ["Snail_Apple"] = typeof(WaterGuardian),
+            ["Snail_Turban"] = typeof(TurbanChief),
         };
 
         /// 이 종에 맞는 패턴이 있으면 붙인다. 없으면 null.
@@ -37,6 +38,8 @@ namespace TinyWorld
         public bool Angry { get; private set; }
         /// 패턴이 정한 이동. 바쁜 동안 매 프레임 이만큼 움직인다.
         protected Vector3 drive;
+        /// true면 패턴 중 몸이 플레이어 대신 움직이는 쪽을 본다 (구르기 같은 돌진용).
+        protected bool aimless;
 
         float rest, gap, ambientLeft;
         int turn;
@@ -79,7 +82,7 @@ namespace TinyWorld
             }
             if (Busy)
             {
-                Me.Drive(drive, foe);
+                Me.Drive(drive, aimless ? null : foe);
                 return true;
             }
             if (rest > 0f)
@@ -103,6 +106,7 @@ namespace TinyWorld
             drive = Vector3.zero;
             yield return Pattern(index);
             drive = Vector3.zero;
+            aimless = false;
             Busy = false;
             rest = Recovery;
             gap = Angry ? AngryGap : CalmGap;
@@ -138,6 +142,7 @@ namespace TinyWorld
                 StopAllCoroutines();
                 Busy = false;
                 drive = Vector3.zero;
+                aimless = false;
             }
             if ((ambientLeft -= Time.deltaTime) > 0f) return;
             ambientLeft = 0.1f;
