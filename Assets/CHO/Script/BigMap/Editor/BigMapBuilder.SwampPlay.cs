@@ -164,15 +164,7 @@ namespace TinyWorld
             var land = World(632.6f, 1084.2f);
             there.goals = new[] { new CurrentStop.Goal { name = "등불마을", help = "안개 늪. 독웅덩이와 짙은 안개를 조심하세요", at = land + V(0, 0.3f, 0), yaw = Toward(land, World(617.4f, 1080f)) } };
 
-            Vector3 Deck(float x, float y) => town.InverseTransformPoint(World(x, y));
-            Vector3 Hub(float degrees, float r) => Deck(617.4f, 1080f) + Quaternion.Euler(0, degrees, 0) * V(0, 0, r);
-            Residents(town, new[]
-            {
-                "초록 달팽이: 등불 가게에서 늪 등불을 그냥 나눠 준대요.", "초록 달팽이: 뱃사공이 만든 새총은 돌이 두 번이나 튀어요!", "초록 달팽이: 머드 쉼터의 진흙은 껍데기에 정말 좋아요.",
-                "초록 달팽이: 안개가 짙을 땐 등불을 따라 걸으세요.", "초록 달팽이: 촌장님이 꺼진 등불을 걱정하고 계세요."
-            },
-                Route(Hub, (20f, 4f), (70f, 4f), (115f, 4f)), Route(Hub, (215f, 4f), (260f, 4f)), Route(Deck, (593f, 1073.7f), (600f, 1075.8f), (606f, 1077.2f)), Route(Deck, (627f, 1081.3f), (634f, 1082.3f), (641f, 1083.4f)),
-                Route(Deck, (627f, 1043.6f), (616.6f, 1042.4f), (606f, 1044.6f)), Route(Deck, (619f, 1099f), (622.4f, 1104f), (630f, 1106.4f)), Route(Deck, (626f, 1065.5f), (630f, 1058.5f), (633f, 1053.2f)));
+            SwampNeighbors(town);
         }
 
         // 머드 쉼터 앞의 진흙 목욕통

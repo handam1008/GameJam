@@ -86,14 +86,7 @@ namespace TinyWorld
             flowers.shelf = "산호 꽃집";
             flowers.words = "비바리움에 놓는 바다 장식이에요. 천천히 둘러보세요.";
 
-            Vector3 Sand(float x, float z) => V(x, WorldLayout.Height(c.x + x, c.y + z) - town.position.y, z);
-            Residents(town, new[]
-            {
-                "초록 달팽이: 방울 안에서는 뭍에서처럼 숨을 쉴 수 있어요.", "초록 달팽이: 진주 무기고의 마법봉, 적을 따라가서 터진대요!", "초록 달팽이: 숨이 짧으면 숨 공방에 가 보세요.",
-                "초록 달팽이: 산호 꽃집에서 진주 조개를 샀어요. 비바리움이 환해졌어요.", "초록 달팽이: 촌장님 소라집은 왕관이 있는 집이에요."
-            },
-                Route(Sand, (0f, -6f), (1.2f, -11f), (-1f, -16f)), Route(Sand, (-1f, -19.5f), (1.2f, -23f)), Route(Sand, (5f, -2.5f), (10f, -1.5f), (12f, 1f)), Route(Sand, (-5f, -2.5f), (-10f, -1.5f), (-12.5f, 1f)),
-                Route(Sand, (17f, -1f), (20f, -3.5f)), Route(Sand, (-17f, -1f), (-20f, -3.5f), (-18f, 1f)), Route(Sand, (0f, 6f), (1.5f, 9.5f), (-1.5f, 10f)));
+            SeaNeighbors(town);
 
             var stop = Group("해류 정류장", town, V(0.4f, 0, -26.5f));
             var swirl = Set(StopSwirl(), Group("Swirl", stop, V(0, 4.1f, 0.1f)), Vector3.zero);

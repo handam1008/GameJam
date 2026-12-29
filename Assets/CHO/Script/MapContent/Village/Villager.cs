@@ -3,14 +3,17 @@ using UnityEngine;
 namespace TinyWorld
 {
     /// <summary>
-    /// 마을에 사는 초록 달팽이. 정해진 자리를 천천히 오가다가, 다가가면 돌아보고, E를 누르면 폴짝 뛰며 한마디 한다.
+    /// 마을에 사는 달팽이. 정해진 자리를 천천히 오가다가, 다가가면 돌아보고, E를 누르면 폴짝 뛰며 한마디 한다.
     /// 자리는 마을을 만들 때 땅 높이에 맞춰 정해 둔다.
     /// </summary>
     public class Villager : Interactable
     {
-        const float LookRange = 4.5f, Pace = 0.9f, TurnSpeed = 3.5f, HopSeconds = 0.55f, HopHeight = 0.55f;
+        const float LookRange = 4.5f, TurnSpeed = 3.5f, HopSeconds = 0.55f, HopHeight = 0.55f;
 
-        [Tooltip("오가는 자리(마을 기준)")] public Vector3[] stops = new Vector3[0];
+        public string title = "초록 달팽이";
+        [Tooltip("걷는 빠르기")] public float pace = 0.9f;
+        [Tooltip("인사할 때 튀는 빛깔")] public Color spark = Color.green;
+        [Tooltip("오가는 자리(마을 기준). 끝에 닿으면 되짚어 온다")] public Vector3[] stops = new Vector3[0];
         [Tooltip("숨 쉬고 폴짝 뛰는 몸")] public Transform body;
         [TextArea] public string[] lines = new string[0];
 
@@ -20,13 +23,15 @@ namespace TinyWorld
 
         static GameManager Game => GameManager.Instance;
 
-        public override string Prompt => "E 초록 달팽이와 인사하기";
+        public override string Prompt => $"E {title}{(Closed(title) ? "과" : "와")} 인사하기";
+
+        // 마지막 글자에 받침이 있는가
+        static bool Closed(string word) => word.Length > 0 && word[^1] >= '가' && word[^1] <= '힣' && (word[^1] - '가') % 28 != 0;
 
         void Awake()
         {
             size = body.localScale;
             rest = Random.Range(0f, 5f);
-            said = Random.Range(0, Mathf.Max(1, lines.Length));
         }
 
         void Update()
@@ -48,15 +53,16 @@ namespace TinyWorld
 
         bool Walk(float dt)
         {
-            var goal = stops[next % stops.Length];
+            int turns = (stops.Length - 1) * 2;
+            var goal = stops[next < stops.Length ? next : turns - next];
             var way = goal - transform.localPosition;
             if (way.magnitude < 0.05f)
             {
-                next = (next + 1) % stops.Length;
+                next = (next + 1) % turns;
                 rest = Random.Range(2.5f, 7f);
                 return false;
             }
-            transform.localPosition = Vector3.MoveTowards(transform.localPosition, goal, Pace * dt);
+            transform.localPosition = Vector3.MoveTowards(transform.localPosition, goal, pace * dt);
             Turn(transform.parent.TransformDirection(way), dt);
             return true;
         }
@@ -71,7 +77,7 @@ namespace TinyWorld
         {
             hop = 1f;
             Sfx.Play(Sound.Jump, 0.45f, 0.1f, 1.5f);
-            Fx.Burst(transform.position + Vector3.up * 1.4f, Palette.Leaf, 6, 2f);
+            Fx.Burst(transform.position + Vector3.up * 1.4f, spark, 6, 2f);
             if (lines.Length > 0) GameUI.Instance.Toast(lines[said++ % lines.Length]);
         }
     }

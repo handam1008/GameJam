@@ -7,30 +7,9 @@ using M = TinyWorld.PlaceholderModels;
 
 namespace TinyWorld
 {
-    // 네 마을이 함께 쓰는 것: 초록 달팽이 주민, 종이 등. 버섯마을과 화덕마을에서 할 일도 여기서 놓는다
+    // 네 마을이 함께 쓰는 것: 종이 등. 버섯마을과 화덕마을에서 할 일도 여기서 놓는다
     static partial class BigMapBuilder
     {
-        // ---------- 초록 달팽이 ----------
-
-        // routes의 자리를 천천히 오가는 초록 달팽이를 한 마리씩 둔다. 자리는 town 기준이다
-        static void Residents(Transform town, string[] lines, params Vector3[][] routes)
-        {
-            for (int i = 0; i < routes.Length; i++)
-            {
-                var route = routes[i];
-                var t = Group("초록 달팽이 " + (i + 1), town, route[0], V(0, i * 137f, 0));
-                var body = Group("Body", t);
-                Set(M.Friend(i % 3 == 2 ? "Leaf" : "Nomal"), body, Vector3.zero, 1.2f + 0.16f * (i * 5 % 4));
-                var snail = t.gameObject.AddComponent<Villager>();
-                snail.stops = route;
-                snail.body = body;
-                snail.reach = 3f;
-                snail.lines = Enumerable.Range(0, lines.Length).Select(k => lines[(k + i) % lines.Length]).ToArray();
-            }
-        }
-
-        static Vector3[] Route(Func<float, float, Vector3> at, params (float x, float z)[] stops) => stops.Select(s => at(s.x, s.z)).ToArray();
-
         // ---------- 종이 등 ----------
 
         // 살마다 잘록한 둥근 종이 몸의 옆줄. v는 아래에서 위로 0~1
@@ -82,8 +61,6 @@ namespace TinyWorld
         static void MeadowPlay(Transform meadow)
         {
             var town = Group("버섯마을", meadow, V(0, WorldLayout.Height(0f, 0f), 0));
-            Vector3 At(float x, float z) => V(x, WorldLayout.Height(x, z) - town.position.y, z);
-            Vector3 Plan(float x, float y) { var p = P(x, y); return At(p.x, p.y); }
 
             // 자리와 방향은 MushroomVillage의 게시판과 같다
             var board = Spot(town, 713.5f, 842.5f, 1.2f);
@@ -97,15 +74,7 @@ namespace TinyWorld
             for (int i = 0; i < 4; i++) Set(head, full, V(-1.05f + i * 0.7f, 0.5f, 0.05f * (i % 2)), 0.8f, i * 80f);
             feed.filled = full.gameObject;
 
-            Residents(town, new[]
-            {
-                "초록 달팽이: 촌장 집 옆 밭의 양배추가 다 자랐어요!", "초록 달팽이: 게시판에 새 일거리가 붙었던데, 보셨어요?", "초록 달팽이: 다친 달팽이는 쉼터에서 푹 재워 주세요.",
-                "초록 달팽이: 잡화점에서 버섯 등을 샀어요. 밤에 아주 예뻐요.", "초록 달팽이: 늪의 뱃사공은 새총을 아주 잘 만든대요.", "초록 달팽이: 오늘도 이슬이 반짝반짝하네요."
-            },
-                Route(At, (14f, 1.2f), (20f, -1f), (24f, 1.3f)), Route(At, (-15f, -1.2f), (-20f, 1f), (-22.5f, -1.2f)), Route(At, (1f, -13f), (-1.2f, -19f), (1.2f, -23f)),
-                Route(At, (-1f, 14f), (1.2f, 21f), (-1.2f, 25f)), Route(At, (31f, -1f), (37f, 1.2f), (34f, -1.3f)), Route(At, (-30f, 1f), (-37f, -1f)),
-                Route(At, (1f, 33f), (-1.3f, 40f)), Route(At, (1.3f, -30f), (-1f, -35f)),
-                Route(Plan, (667f, 795.6f), (674f, 795.6f), (682f, 795.6f)), Route(Plan, (738f, 857f), (743f, 858.5f)));
+            MeadowNeighbors(town);
         }
 
         // ---------- 화덕마을 ----------
@@ -115,7 +84,6 @@ namespace TinyWorld
             var c = P(300f, 592f);
             var town = Group("화덕마을", fire, V(c.x, 0, c.y));
             Vector3 At(float x, float z, float reach) => V(x, WorldLayout.Lowest(new Vector2(c.x + x, c.y + z), reach), z);
-            Vector3 On(float x, float z) => At(x, z, 0.3f);
             void Guest(Transform t, string friend, Vector3 at, float yaw, float scale = 1.35f) { var snail = Set(M.Friend(friend), Group("Friend", t, at, V(0, yaw, 0)), Vector3.zero, scale); Wobble(snail, 1.6f, V(0, 0, 1.2f), default, V(-0.012f, 0.022f, -0.012f), default, at.x + t.position.x); }
 
             // 큰 화덕이 촌장 집이다. 어느 마을에서나 촌장 집에는 왕관이 있다
@@ -138,13 +106,7 @@ namespace TinyWorld
             goods.shelf = "용암 공방";
             goods.words = "용암으로 빚은 비바리움 장식이에요. 식혀 두었으니 뜨겁지 않답니다.";
 
-            Residents(town, new[]
-            {
-                "초록 달팽이: 대장간에서 검은 날에 불이 흐르는 검을 봤어요!", "초록 달팽이: 온천에 몸을 담그면 껍데기까지 노곤해져요.", "초록 달팽이: 큰 화덕 촌장님이 일손을 찾고 계세요.",
-                "초록 달팽이: 용암 고리 가까이 가면 뜨거워요. 다리로 건너세요.", "초록 달팽이: 용암 공방의 꼬마 화산, 정말 연기가 나는 것 같죠?"
-            },
-                Route(On, (9f, 0.5f), (8f, 4.5f), (9.5f, 3f)), Route(On, (-9f, 1f), (-8.5f, 5.5f)), Route(On, (0f, 8.5f), (3.5f, 8f), (-2.5f, 8.8f)), Route(On, (0.5f, -9.5f), (3.6f, -9f)),
-                Route(On, (41f, -2f), (47f, -3f), (44f, -1f)), Route(On, (56f, -2f), (50.5f, -3f)), Route(On, (-41f, -2f), (-47f, -3f), (-52f, -1.6f)), Route(On, (6.5f, 29f), (9f, 28f)));
+            FireNeighbors(town);
         }
 
         // 돌 아궁이 위로 좁아지는 갓과 굴뚝
