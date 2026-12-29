@@ -126,11 +126,17 @@ namespace SnailPlus
             vivarium = new VivariumScreen(game);
         }
 
+        // 매 프레임 새 목록과 람다를 만들지 않도록 한 번 만들어 다시 쓴다.
+        readonly List<(Creature creature, SnailBody body)> bodies = new List<(Creature creature, SnailBody body)>();
+        System.Func<CreatureInstance, float?> claim;
+
         void LateUpdate()
         {
             game.enabled = true;
-            var bodies = Combatant.All.OfType<Creature>().Select(c => (creature: c, body: SnailBody.Of(c))).ToList();
-            Plus.Book.Register(caught => Claim(caught, bodies));
+            bodies.Clear();
+            foreach (var c in Combatant.All)
+                if (c is Creature creature) bodies.Add((creature, SnailBody.Of(creature)));
+            Plus.Book.Register(claim ??= caught => Claim(caught, bodies));
             foreach (var b in bodies) b.body.Tick();
             Plus.Book.Tick(Time.deltaTime);
             field.Tick();

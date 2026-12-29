@@ -40,6 +40,7 @@ namespace BasePlus
 
         static readonly List<Pair> pairs = new List<Pair>();
         readonly HashSet<Egg> known = new HashSet<Egg>();
+        System.Predicate<Egg> stale;
         readonly Dictionary<CreatureInstance, float> rests = new Dictionary<CreatureInstance, float>();
         readonly List<Heart> hearts = new List<Heart>();
         IDictionary eggs, residents;
@@ -78,7 +79,7 @@ namespace BasePlus
                 var parents = home.Residents.Where(c => c != home.Out && c.rest > (rests.TryGetValue(c, out float before) ? before : 0f) + 0.5f).Take(2).ToArray();
                 if (parents.Length == 2) Begin(parents[0], parents[1], egg);
             }
-            known.RemoveWhere(e => !home.Eggs.Contains(e));
+            known.RemoveWhere(stale ??= e => !Game.Vivarium.Eggs.Contains(e));
             foreach (var c in home.Residents) rests[c] = c.rest;
             started = true;
         }
