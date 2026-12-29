@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace TinyWorld
 {
-    public class Fx : MonoBehaviour
+    public partial class Fx : MonoBehaviour
     {
         enum Row { PuffRound, PuffWide, Impact, Flame, Swoosh, Splash, Streak, Bit }
 

@@ -58,6 +58,7 @@ namespace TinyWorld
                 : c.Wear(GameManager.Instance.database.saddle, species.seat + 0.04f);
             c.flash = go.AddComponent<HitFlash>();
             c.flash.Bind(c.model);
+            c.AttachBrain();
             return c;
         }
 
@@ -118,6 +119,7 @@ namespace TinyWorld
             c.wanderRadius = 6f;
             c.sinks = position.y < WorldLayout.SeabedLevel;
             c.onRemoved = onRemoved;
+            c.WakeBrain();
             return c;
         }
 
@@ -130,6 +132,7 @@ namespace TinyWorld
             c.Instance = instance;
             Tint.Apply(c.model, instance);
             c.ReadStats(vivarium);
+            c.WakeBrain();
             return c;
         }
 
@@ -249,6 +252,7 @@ namespace TinyWorld
 
         void Fight(Combatant enemy)
         {
+            if (BossSteer(enemy)) return;
             Vector3 to = enemy.transform.position - transform.position;
             to.y = 0f;
             float gap = to.magnitude - Radius - enemy.Radius;
@@ -298,6 +302,7 @@ namespace TinyWorld
         public override void TakeDamage(float amount, Element element, Combatant source)
         {
             if (mode == Mode.Ally && !GameManager.Instance.CanTakeDamage) return;
+            amount = BossGuard(amount, source);
             base.TakeDamage(Shelled ? amount * 0.2f : Swollen ? amount * 0.5f : amount, element, source);
             if (Shelled && !IsDown && source != null)
             {
