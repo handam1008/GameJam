@@ -11,8 +11,8 @@ namespace TinyWorld
 
         static Feel instance;
 
-        public float maxShakeAngle = 3.2f;
-        public float maxShakeOffset = 0.45f;
+        public float maxShakeAngle = 2f;
+        public float maxShakeOffset = 0.2f;
         [Tooltip("폭발처럼 사방으로 떨리는 흔들림")] public CinemachineImpulseDefinition rumble = Shape(CinemachineImpulseDefinition.ImpulseShapes.Explosion, 0.5f);
         [Tooltip("맞은 쪽으로 한 번 밀렸다 돌아오는 흔들림")] public CinemachineImpulseDefinition knock = Shape(CinemachineImpulseDefinition.ImpulseShapes.Recoil, 0.26f);
 

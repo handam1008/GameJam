@@ -67,7 +67,7 @@ namespace TinyWorld
             Hp = Mathf.Max(0f, Hp - damage);
             ShowHit(element, multiplier);
             if (source != null) Push(transform.position - source.transform.position, multiplier > 1f ? 7f : 3f);
-            if (source is PlayerController) Feel.Knock(transform.position - source.transform.position, 0.3f, 0.05f);
+            if (source is PlayerController) Feel.Knock(transform.position - source.transform.position, 0.15f, 0.05f);
             Fx.DamageText(Center + Vector3.up, damage, multiplier);
             if (IsDown) OnDown();
         }
@@ -96,7 +96,7 @@ namespace TinyWorld
             Sfx.Play(strong ? Sound.StrongHit : Sound.Hit, strong ? 0.9f : 0.6f);
             if (!strong) return;
             Feel.HitStop(0.07f);
-            Feel.Shake(0.5f, Center);
+            Feel.Shake(0.15f, Center);
         }
 
         public void Push(Vector3 direction, float strength)

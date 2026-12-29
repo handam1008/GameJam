@@ -140,7 +140,7 @@ namespace TinyWorld
         {
             if (movement.Dodging || !game.CanTakeDamage) return;
             base.TakeDamage(amount, element, source);
-            if (source != null) Feel.Knock(transform.position - source.transform.position, 0.9f, 0.08f);
+            if (source != null) Feel.Knock(transform.position - source.transform.position, 0.3f, 0.12f);
         }
 
         protected override void ShowHit(Element element, float multiplier)
@@ -148,7 +148,6 @@ namespace TinyWorld
             flash.Play();
             Fx.Impact(Center, ElementChart.Color(element), false);
             Sfx.Play(Sound.Hurt);
-            Feel.Shake(0.45f);
             GameUI.Instance.HurtFlash();
         }
 
