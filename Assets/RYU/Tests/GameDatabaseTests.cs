@@ -7,7 +7,7 @@ namespace TinyWorld
     public class GameDatabaseTests
     {
         [TestCase(Element.Fire, "불 달팽이", "화산달팽이", "흑요석 달팽이")]
-        [TestCase(Element.Water, "물 달팽이", "거북팽이", "해변달팽이", "심해달팽이", "뿔소라", "서핑팽이")]
+        [TestCase(Element.Water, "물 달팽이", "거북팽이", "해변달팽이", "심해달팽이", "뿔소라", "산호 왕달팽이", "서핑팽이")]
         [TestCase(Element.Wind, "바람 달팽이", "바다나비", "외도 팽이", "태풍팽이", "바람보스")]
         [TestCase(Element.Earth, "땅 달팽이", "화석 달팽이", "보석달팽이")]
         [TestCase(Element.Ice, "얼음 달팽이", "눈덩이달팽이", "빙산달팽이", "빙하달팽이")]

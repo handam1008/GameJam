@@ -48,15 +48,16 @@ namespace TinyWorld
                 Part("Ball", t, V(x * side, y, z), V(size, size * 0.6f, size * 0.25f), Blush, V(0, turn * side, 0));
         }
 
-        static GameObject Sculpted(string name, string source, float lift = 0f) => Model(name, t =>
+        /// folderPath를 주면 그 폴더의 FBX를 쓰고, height를 주면 모델 높이를 그 값에 맞춘다. turn은 앞을 +Z로 돌리는 각도.
+        static GameObject Sculpted(string name, string source, float lift = 0f, string folderPath = null, float height = 0f, float turn = 180f) => Model(name, t =>
         {
-            const float scale = 1.15f;
-            var folder = new[] { "Assets/SDG/Fbx/" + source };
+            var folder = new[] { folderPath ?? "Assets/SDG/Fbx/" + source };
             T Find<T>(string filter) where T : UnityEngine.Object => AssetDatabase.LoadAssetAtPath<T>(AssetDatabase.GUIDToAssetPath(AssetDatabase.FindAssets(filter, folder)[0]));
             var parts = Find<GameObject>("t:Model").GetComponentsInChildren<MeshFilter>().ToLookup(f => f.name.Contains("Wings"));
             var bounds = parts[false].First().GetComponent<Renderer>().bounds;
             foreach (var part in parts[false]) bounds.Encapsulate(part.GetComponent<Renderer>().bounds);
-            var place = Matrix4x4.Scale(Vector3.one * scale) * Matrix4x4.Rotate(Quaternion.Euler(0, 180, 0)) * Matrix4x4.Translate(-V(bounds.center.x, bounds.min.y, bounds.center.z));
+            float scale = height > 0f ? height / Mathf.Max(bounds.size.y, 0.001f) : 1.15f;
+            var place = Matrix4x4.Scale(Vector3.one * scale) * Matrix4x4.Rotate(Quaternion.Euler(0, turn, 0)) * Matrix4x4.Translate(-V(bounds.center.x, bounds.min.y, bounds.center.z));
             var paint = Toon(name + "Paint", Color.white);
             paint.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{Root}/Materials/{name}Paint.png") ?? Find<Texture2D>("BaseMap t:Texture2D"));
             var body = Group("Body", t, V(0, lift, 0));
@@ -79,6 +80,9 @@ namespace TinyWorld
         public static GameObject SeaButterfly() => Sculpted("SeaButterfly", "Butterfly", 0.45f);
 
         public static GameObject TurbanSnail() => Sculpted("TurbanSnail", "Tire");
+
+        /// 산호 왕달팽이: LMY 폴더의 FBX(SanHooKing)를 한 덩어리로 합쳐 발밑 원점, 높이 1.6으로 맞춘다.
+        public static GameObject CoralKingSnail() => Sculpted("CoralKingSnail", null, 0f, "Assets/LMY/Snails/SanHooKing", 1.6f, 0f);
 
         public static GameObject Friend(string name) => AssetDatabase.LoadAssetAtPath<GameObject>($"{Root}/Models/Friends/{name}Snail.prefab");
 
