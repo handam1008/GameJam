@@ -52,6 +52,7 @@ namespace TinyWorld
         public bool Swimming { get; private set; }
         public bool Submerged { get; private set; }
         protected virtual bool Floats => true;
+        protected virtual bool Planted => Body.isGrounded;
         protected virtual float FloatHeight => WorldLayout.WaterLevel - Body.height * transform.localScale.y * SwimDepth;
 
         protected virtual void OnEnable() => All.Add(this);
@@ -112,7 +113,7 @@ namespace TinyWorld
             Swimming = Floats && lift > -0.15f && fallSpeed < 4f && WorldLayout.Height(at.x, at.z) < FloatHeight;
             Submerged = Swimming && lift > SubmergedDepth;
             if (Swimming) fallSpeed = Mathf.Lerp(fallSpeed, SwimSpeed(lift), 8f * Time.deltaTime);
-            else fallSpeed = Body.isGrounded && fallSpeed <= 0f ? -2f : fallSpeed - gravity * Time.deltaTime;
+            else fallSpeed = Planted && fallSpeed <= 0f ? -2f : fallSpeed - gravity * Time.deltaTime;
             velocity += push;
             push = Vector3.Lerp(push, Vector3.zero, 9f * Time.deltaTime);
             velocity.y = fallSpeed;

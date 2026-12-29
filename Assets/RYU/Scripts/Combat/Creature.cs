@@ -76,7 +76,7 @@ namespace TinyWorld
             var c = pool.Take(species);
             c.Level = level;
             c.Rank = rank;
-            c.size = CreatureInstance.SizeAt(level) * (rank == Rank.Guardian ? 2.5f : rank == Rank.Alpha ? 1.7f : 1f);
+            c.size = CreatureInstance.SizeAt(level) * (rank == Rank.Guardian ? species.guardianScale : rank == Rank.Alpha ? 1.7f : 1f);
             c.transform.localScale = Vector3.one * c.size;
             c.gameObject.SetActive(true);
             c.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
