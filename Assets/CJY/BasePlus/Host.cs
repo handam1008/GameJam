@@ -34,7 +34,6 @@ namespace BasePlus
         TypeTags types;
         Crowns crowns;
         TankLens lens;
-        CatchCircle circle;
         TitleSpot title;
         Rules rules;
         RideGather rideGather;
@@ -78,7 +77,6 @@ namespace BasePlus
             types = new TypeTags(this);
             crowns = new Crowns(this);
             lens = new TankLens(this);
-            circle = new CatchCircle(this);
             rules = new Rules(this);
             gameObject.AddComponent<RulesBefore>().rules = rules;
             gameObject.AddComponent<RulesAfter>().rules = rules;
@@ -116,7 +114,6 @@ namespace BasePlus
             Pick.Late();
             types.Late();
             crowns.Late();
-            circle.Late();
             rules.Late();
             rideGather.Late();
             NetModels.Match(Game);

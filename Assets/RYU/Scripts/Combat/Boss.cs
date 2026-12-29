@@ -6,10 +6,14 @@ namespace TinyWorld
     public class Boss : Combatant, IShrinkable
     {
         public const float CaptureHpRatio = 0.15f;
+        const int BossLevel = 100;
+        const float VolleyDamage = 80f, RingDamage = 70f, SlamDamage = 220f;
+        public const string BeatenKey = "beaten.Boss";
+        const float ReturnSeconds = 600f;
         static readonly Element[] ShieldOrder = { Element.Fire, Element.Earth };
 
-        public float maxHp = 1600f;
-        public float maxShield = 380f;
+        public float maxHp = 24000f;
+        public float maxShield = 4000f;
         public float attackInterval = 2.3f;
         public float slamRadius = 6f;
         public Transform arenaCenter;
@@ -24,11 +28,14 @@ namespace TinyWorld
         public bool Engaged { get; private set; }
         public Element ShieldElement => Element;
         public float CatchChance => 1f;
+        public bool Away => Game.Notes.Has(BeatenKey) && Game.PlayTime < Game.Notes.Read(BeatenKey) + ReturnSeconds;
+        static GameManager Game => GameManager.Instance;
 
         int shieldIndex;
         int pattern;
         float attackLeft;
-        Vector3 spawn;
+        Vector3 spawn, size;
+        Quaternion facing;
         Transform flapL, flapR;
         Quaternion restL, restR;
         float raise;
@@ -40,8 +47,11 @@ namespace TinyWorld
         void Start()
         {
             Label = "거대 군소";
+            Level = BossLevel;
             Team = Team.Wild;
             spawn = transform.position;
+            size = transform.localScale;
+            facing = transform.rotation;
             shieldBlock = new MaterialPropertyBlock();
             flash = gameObject.AddComponent<HitFlash>();
             flash.Bind(model);
@@ -50,6 +60,18 @@ namespace TinyWorld
                 if (t.name == "FlapL") { flapL = t; restL = t.localRotation; }
                 if (t.name == "FlapR") { flapR = t; restR = t.localRotation; }
             }
+            ResetFight();
+        }
+
+        public void Refresh()
+        {
+            if (Away) Engaged = false;
+            if (gameObject.activeSelf != Away) return;
+            gameObject.SetActive(!Away);
+            if (Away) return;
+            enabled = true;
+            transform.localScale = size;
+            transform.rotation = facing;
             ResetFight();
         }
 
@@ -160,7 +182,7 @@ namespace TinyWorld
             Fx.Flash(Center, ElementChart.Color(Element), 6f, 0.25f);
             Sfx.Play(Sfx.Of(Element), 0.6f);
             for (int i = -1; i <= 1; i++)
-                Projectile.Launch(this, Center, Quaternion.Euler(0f, i * 12f, 0f) * aim, 15f, 12f, Element);
+                Projectile.Launch(this, Center, Quaternion.Euler(0f, i * 12f, 0f) * aim, 15f, VolleyDamage, Element);
         }
 
         void Ring()
@@ -172,7 +194,7 @@ namespace TinyWorld
             Sfx.Play(Sfx.Of(Element), 0.8f);
             Feel.Shake(0.3f);
             for (int i = 0; i < 16; i++)
-                Projectile.Launch(this, from, Quaternion.Euler(0f, i * 22.5f, 0f) * Vector3.forward, 10f, 10f, Element);
+                Projectile.Launch(this, from, Quaternion.Euler(0f, i * 22.5f, 0f) * Vector3.forward, 10f, RingDamage, Element);
         }
 
         IEnumerator Slam(Vector3 position)
@@ -188,7 +210,7 @@ namespace TinyWorld
             Fx.Dust(position, 30);
             Sfx.Play(Sound.Slam);
             Feel.Shake(0.9f);
-            DamageArea(position, slamRadius, 28f, Element, Team.Player, this);
+            DamageArea(position, slamRadius, SlamDamage, Element, Team.Player, this);
         }
 
         public override void TakeDamage(float amount, Element element, Combatant source)
@@ -203,7 +225,7 @@ namespace TinyWorld
                     Sfx.Play(Sound.ShieldBlock, 0.6f);
                     return;
                 }
-                float damage = amount * ElementChart.Strong;
+                float damage = amount * ElementChart.Strong * EdgeOf(source);
                 Shield = Mathf.Max(0f, Shield - damage);
                 shieldHit = 1f;
                 ShowHit(element, ElementChart.Strong);
@@ -224,7 +246,7 @@ namespace TinyWorld
             }
 
             float before = Hp;
-            float dealt = amount * ElementChart.Multiplier(element, Element);
+            float dealt = amount * ElementChart.Multiplier(element, Element) * EdgeOf(source);
             ShowHit(element, ElementChart.Multiplier(element, Element));
             bool secondShieldPending = shieldIndex < ShieldOrder.Length - 1;
             Hp = Mathf.Max(secondShieldPending ? MaxHp * 0.5f : 1f, Hp - dealt);

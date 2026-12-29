@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace TinyWorld
@@ -18,7 +19,9 @@ namespace TinyWorld
         [Tooltip("지도에 표시한다")] public bool onMap = true;
 
         public bool Done { get; private set; }
+        public string SaveKey => Notes.PlaceKey(transform);
 
+        public virtual Transform Shape => transform;
         public virtual string Prompt => kind == LandmarkKind.Statue ? "E 석상 깨우기" : kind == LandmarkKind.Chest ? "E 상자 열기" : "E 알 꺼내기";
 
         void OnEnable() => All.Add(this);
@@ -33,11 +36,17 @@ namespace TinyWorld
 
         public bool Near(Vector3 position) => Vector3.Distance(position, point.position) < reach;
 
-        public static Landmark Usable(Vector3 position) => All.Find(l => !l.Done && l.kind != LandmarkKind.Tower && l.Near(position));
+        public static Landmark Usable(Vector3 position)
+        {
+            foreach (var l in All)
+                if (!l.Done && l.kind != LandmarkKind.Tower && l.Near(position)) return l;
+            return null;
+        }
 
         /// <summary>상자처럼 한 번 쓰고 끝나지 않는 장소가 직접 할 일을 하면 true</summary>
         public virtual bool Use() => false;
 
+        public bool SavedIn(string[] saved) => saved.Contains(SaveKey) || saved.Contains(name);
         public void Restore() => Done = true;
 
         public void Finish()

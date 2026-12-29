@@ -267,7 +267,7 @@ namespace TinyWorld
             zone.props = new PropData[0];
             zone.creatureCount = 0;
             zone.radius = zone.propRadius = 12f;
-            zone.guardian = Species("Water");
+            zone.guardian = Species("Apple");
             zone.guardianPoint = Group("Guardian", hall, V(0, 1f, -1.5f));
 
             // 수호신이 떠난 산호 바위섬은 산호 군도 우두머리의 자리다
@@ -277,7 +277,7 @@ namespace TinyWorld
             rock.creatureCount = 1;
             rock.radius = 5f;
             rock.alphaName = "산호 뿔소라";
-            rock.minLevel = rock.maxLevel = 10;
+            rock.minLevel = rock.maxLevel = 32;
         }
 
         // ---------- 물살 ----------

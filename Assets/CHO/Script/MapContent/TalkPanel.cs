@@ -36,7 +36,7 @@ namespace TinyWorld
         public void Open(SnailNpc npc)
         {
             this.npc = npc;
-            speaker.text = npc.dialogue.speaker;
+            speaker.text = npc.Speaker;
             Say(npc.Greeting, npc.dialogue.choices.Select((c, i) => new TalkOption { number = i + 1, label = c.label, pick = () => Pick(c) }).ToList());
             GameManager.Instance.TogglePage(Page.Talk);
         }
@@ -95,7 +95,8 @@ namespace TinyWorld
 
         void Pick(Dialogue.Choice choice)
         {
-            npc.Remember();
+            npc.Chosen(choice);
+            speaker.text = npc.Speaker;
             var jobs = choice.startsJob ? npc.job.Options : Nothing;
             foreach (var job in jobs) Link(job);
             var answer = choice.startsJob && jobs.Count == 0 ? choice.notReady : choice.reply;

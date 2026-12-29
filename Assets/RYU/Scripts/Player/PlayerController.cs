@@ -34,9 +34,11 @@ namespace TinyWorld
         public bool Surfing => Mount != null && Mount.OnBoard;
         public bool CanRide => riding.CanRide;
         public float RunBlend => visual.RunBlend;
-        public bool Grounded => Body.isGrounded;
+        public bool Climbing => !Body.enabled;
+        public bool Grounded => !Climbing && Body.isGrounded;
 
         Vector3 IMotor.Velocity => Body.velocity;
+        bool IMotor.Stuck => Climbing;
         float IMotor.Pace => Pace;
         float IMotor.FallSpeed { get => fallSpeed; set => fallSpeed = value; }
         float IMotor.GravityScale { set => gravity = Gravity * value; }
@@ -89,7 +91,11 @@ namespace TinyWorld
         void Update()
         {
             foreach (ITickable tickable in tickables) tickable.Tick();
-            if (!game.CanControl) { Move(Vector3.zero); return; }
+            if (!game.CanControl)
+            {
+                if (!Climbing) Move(Vector3.zero);
+                return;
+            }
             foreach (IControllable controllable in controllables) controllable.Control();
         }
 
@@ -98,6 +104,7 @@ namespace TinyWorld
         public void Restore(int level, int exp)
         {
             Growth = new Growth(level, Growth.Max, exp);
+            Level = level;
             MaxHp = Hp = maxHp + hpPerLevel * (level - 1);
         }
 
@@ -105,6 +112,7 @@ namespace TinyWorld
         {
             int levels = Growth.Gain(amount);
             if (levels == 0) return false;
+            Level = Growth.Level;
             MaxHp += hpPerLevel * levels;
             if (!IsDown) HealFull();
             return true;
@@ -128,12 +136,20 @@ namespace TinyWorld
 
         void IMotor.Move(Vector3 velocity) => Move(velocity);
         void IMotor.Climb(Vector3 velocity) => Body.Move(velocity * Time.deltaTime);
+        void IMotor.Unstick(Vector3 position) => Teleport(position);
+        void IMotor.Stick(Vector3 position, Quaternion rotation)
+        {
+            Body.enabled = false;
+            transform.SetPositionAndRotation(position, rotation);
+        }
         void IMotor.Face(Vector3 direction, float speed) => Face(direction, speed);
         void IStriker.Strike(Combatant target) => target.TakeDamage(Attack, Element.None, this);
         void IStriker.Shoot(Vector3 from, Vector3 direction, float speed, float range, Combatant target) =>
             Projectile.Launch(this, from, direction, speed, Attack, Element.None, target, game.database.cotton, range / speed);
 
         protected override float SwimSpeed(float lift) => movement.SwimSpeed(lift > SubmergedDepth, base.SwimSpeed(lift));
+        public bool Launched => movement.Launched;
+        protected override bool Planted => base.Planted && !movement.OnSteep;
         protected override float FloatHeight => Surfing ? WorldLayout.WaterLevel - 0.08f : base.FloatHeight;
 
         public override void TakeDamage(float amount, Element element, Combatant source)

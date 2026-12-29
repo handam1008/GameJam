@@ -74,7 +74,8 @@ namespace TinyWorld
                 view.map.material = Big.Material(whole ? "BigFullMap" : "BigMiniMap", "Map", m =>
                 {
                     m.CopyPropertiesFromMaterial(like);
-                    m.SetTexture("_Ground", Big.Map("BigGround", true));
+                    m.SetTexture("_Ground", Big.Map("BigAtlas", true));
+                    m.SetFloat("_Illustrated", 1f);
                     m.SetTexture("_Depth", Big.Map("BigDepth", false));
                 });
                 PrefabUtility.RecordPrefabInstancePropertyModifications(view.map);

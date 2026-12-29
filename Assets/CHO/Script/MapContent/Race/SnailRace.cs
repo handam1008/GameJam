@@ -60,6 +60,7 @@ namespace TinyWorld
             if (Game.Page != Page.Race) return;
             Game.RecallAlly();
             Game.Gold -= bet = gold;
+            Game.Achievements.Add(Feats.Race);
             open = true;
             started = false;
             cheers = Cheers;
@@ -140,6 +141,11 @@ namespace TinyWorld
             stage.Quiet = true;
             int won = Payout(bet, mine.Place);
             Game.Gold += won;
+            if (mine.Place == 1 && !mine.Out)
+            {
+                Game.Achievements.Add(Feats.RaceWin);
+                if (bet > 0) Game.Achievements.Add(Feats.RaceBetWin);
+            }
             string text = bet == 0 ? "골드는 걸지 않았습니다" : won > 0 ? $"{won}골드를 받았습니다" : $"걸었던 {bet}골드를 잃었습니다";
             Ui.Banner(mine.Out ? "탈락!" : $"{mine.Place}등!", text);
             bool happy = mine.Finished && mine.Place <= payouts.Length;

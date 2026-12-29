@@ -8,6 +8,9 @@ namespace TinyWorld
     {
         readonly Mesh terrain, water, honey, grass;
         readonly GameObject grassObject;
+        readonly Renderer terrainView, waterView, honeyView;
+        // 물이나 꿀이 하나도 없어 이미 빈 메시면 다시 비우지 않는다.
+        bool waterEmpty, honeyEmpty;
         readonly List<Vector3> v = new List<Vector3>(), nrm = new List<Vector3>();
         readonly List<Color> col = new List<Color>();
         readonly List<Vector2> uv = new List<Vector2>();
@@ -19,14 +22,17 @@ namespace TinyWorld
 
         public TankMesh(Transform root, Material tMat, Material gMat, Material wMat, Material hMat)
         {
-            terrain = Make(root, "Terrain", tMat, true);
-            grass = Make(root, "Grass", gMat, false);
+            terrain = Make(root, "Terrain", tMat, true, out terrainView);
+            grass = Make(root, "Grass", gMat, false, out _);
             grassObject = root.Find("Grass").gameObject;
-            honey = Make(root, "Honey", hMat, false);
-            water = Make(root, "Water", wMat, false);
+            honey = Make(root, "Honey", hMat, false, out honeyView);
+            water = Make(root, "Water", wMat, false, out waterView);
         }
 
-        static Mesh Make(Transform root, string name, Material m, bool shadow)
+        /// 어느 카메라(그림자 포함)에든 이번에 그려졌는지
+        public bool Seen => terrainView.isVisible || waterView.isVisible || honeyView.isVisible;
+
+        static Mesh Make(Transform root, string name, Material m, bool shadow, out Renderer view)
         {
             var go = new GameObject(name);
             go.transform.SetParent(root, false);
@@ -36,6 +42,7 @@ namespace TinyWorld
             var r = go.AddComponent<MeshRenderer>();
             r.sharedMaterial = m;
             r.shadowCastingMode = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            view = r;
             return mesh;
         }
 
@@ -105,11 +112,12 @@ namespace TinyWorld
 
         public void BuildLiquids(TankSim s)
         {
-            Liquid(honey, s, s.honey, null, 0.015f);
-            Liquid(water, s, s.water, s.honey, 0.012f);
+            honeyEmpty = Liquid(honey, s, s.honey, null, 0.015f, honeyEmpty);
+            waterEmpty = Liquid(water, s, s.water, s.honey, 0.012f, waterEmpty);
         }
 
-        void Liquid(Mesh mesh, TankSim s, float[] depth, float[] under, float min)
+        /// 메시가 비었으면 true를 돌려준다.
+        bool Liquid(Mesh mesh, TankSim s, float[] depth, float[] under, float min, bool wasEmpty)
         {
             int n = s.N, count = n * n;
             if (surf.Length != count) { surf = new float[count]; on = new bool[count]; }
@@ -119,6 +127,7 @@ namespace TinyWorld
                 on[i] = depth[i] > min; any |= on[i];
                 surf[i] = Mathf.Min(s.h[i] + s.rock[i] + (under != null ? under[i] : 0) + depth[i], s.wall - 0.05f);
             }
+            if (!any && wasEmpty) return true;
             Begin();
             if (any)
             {
@@ -163,6 +172,7 @@ namespace TinyWorld
                     }
             }
             End(mesh);
+            return !any;
         }
 
         static float Hash(int i) { float f = Mathf.Sin(i * 12.9898f) * 43758.547f; return f - Mathf.Floor(f); }

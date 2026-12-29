@@ -7,7 +7,9 @@ namespace TinyWorld
 {
     public class CreatureInstance
     {
-        public const int MaxLevel = 20;
+        public const int MaxLevel = 99;
+        const int FullSizeLevel = 20;
+        const float GapLevels = 10f;
 
         public SpeciesData species;
         public Growth growth = NewGrowth(1);
@@ -38,7 +40,8 @@ namespace TinyWorld
 
         public static Growth NewGrowth(int level) => new Growth(level, MaxLevel);
         public static float Power(int level) => 0.6f + 0.1f * level;
-        public static float SizeAt(int level) => level < 10 ? Mathf.Lerp(0.32f, 1f, (level - 1) / 9f) : 1f + (level - 10) * 0.04f;
+        public static float SizeAt(int level) => level < 10 ? Mathf.Lerp(0.32f, 1f, (level - 1) / 9f) : 1f + (Mathf.Min(level, FullSizeLevel) - 10) * 0.04f;
+        public static float Edge(int attacker, int defender) => 1f + 0.5f * Mathf.Clamp((attacker - defender) / GapLevels, -1f, 1f);
     }
 
     public class Egg
@@ -182,13 +185,16 @@ namespace TinyWorld
 
         public void Heal(float seconds)
         {
-            foreach (var c in Residents)
-                if (c != Out) c.HpRatio += HealPerSecond * seconds * (c.Has(Trait.Hardy) ? 2f : 1f);
+            // 매 프레임 불리므로 Residents(LINQ) 대신 칸을 바로 돈다.
+            foreach (var c in Slots)
+                if (c != null && c != Out) c.HpRatio += HealPerSecond * seconds * (c.Has(Trait.Hardy) ? 2f : 1f);
         }
 
         public void Rest(float seconds)
         {
-            foreach (var c in Residents.Concat(Box)) c.rest = Mathf.Max(0f, c.rest - seconds);
+            foreach (var c in Slots)
+                if (c != null) c.rest = Mathf.Max(0f, c.rest - seconds);
+            foreach (var c in Box) c.rest = Mathf.Max(0f, c.rest - seconds);
         }
 
         public List<CreatureInstance> GainExp(int amount)
@@ -199,15 +205,21 @@ namespace TinyWorld
             return grown;
         }
 
+        public Func<SpeciesData, SpeciesData, SpeciesData> Mix = (a, b) => null;
+
         public Trait WildTrait() => Breeding.Wild(random);
 
         public string Blocked(CreatureInstance a, CreatureInstance b) =>
             Eggs.Count >= MaxEggs ? "알 자리가 가득 찼습니다"
             : a != null && a == Out || b != null && b == Out ? "밖에 나가 있는 달팽이가 있습니다"
-            : Breeding.Blocked(a, b);
+            : Breeding.Blocked(a, b, a != null && b != null && Mix(a.species, b.species) != null);
 
-        public Forecast Predict(CreatureInstance a, CreatureInstance b) =>
-            Breeding.Predict(a, b, (Comfort(a.species) + Comfort(b.species)) * 0.3f + Decor.Score(this).Total * 0.4f);
+        public Forecast Predict(CreatureInstance a, CreatureInstance b)
+        {
+            var forecast = Breeding.Predict(a, b, (Comfort(a.species) + Comfort(b.species)) * 0.3f + Decor.Score(this).Total * 0.4f);
+            forecast.mix = Mix(a.species, b.species);
+            return forecast;
+        }
 
         public bool Breed(CreatureInstance a, CreatureInstance b)
         {

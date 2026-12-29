@@ -36,7 +36,7 @@ namespace SnailPlus
         {
             if (creature.Covered) return;
             var own = creature.Instance;
-            float rank = creature.Rank == Rank.Guardian ? 2.5f : creature.Rank == Rank.Alpha ? 1.7f : 1f;
+            float rank = creature.Rank == Rank.Guardian ? creature.Species.guardianScale : creature.Rank == Rank.Alpha ? 1.7f : 1f;
             float goal = own != null ? own.Size : CreatureInstance.SizeAt(creature.Level) * rank;
             grown = fresh ? goal : Mathf.MoveTowards(grown, goal, GrowSpeed * Time.deltaTime);
             fresh = false;

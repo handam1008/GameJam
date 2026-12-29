@@ -249,7 +249,7 @@ namespace TinyWorld
             forecast.text = blocked;
             if (blocked != null) return;
             var f = Home.Predict(pair[0], pair[1]);
-            forecast.text = $"{f.seconds:0}초 뒤에 태어남\n잠재력 x{f.potentialMin:0.00} ~ x{f.potentialMax:0.00}\n{Traits.List(f.possible)}".TrimEnd();
+            forecast.text = $"{f.seconds:0}초 뒤에 {(f.mix != null ? f.mix.displayName + " " : "")}태어남\n잠재력 x{f.potentialMin:0.00} ~ x{f.potentialMax:0.00}\n{Traits.List(f.possible)}".TrimEnd();
         }
 
         void ShowScore()
@@ -269,7 +269,7 @@ namespace TinyWorld
             detailInfo.text = $"{Numbers(Selected)}\n{Habitats[(int)species.habitat]} {(Home.Comfort(species) >= 1f ? "충분합니다" : "더 필요합니다")}\n{Traits.List(Selected.traits)}";
             callLabel.text = Home.Out == Selected ? "불러들이기" : "꺼내기";
             callButton.interactable = !Selected.Fainted;
-            breedButton.gameObject.SetActive(breed.activeSelf || Home.Residents.Any(c => c != Selected && c.species.element == species.element));
+            breedButton.gameObject.SetActive(breed.activeSelf || Home.Residents.Any(c => c != Selected && (c.species.element == species.element || Home.Mix(c.species, species) != null)));
             breedLabel.text = breed.activeSelf ? "닫기" : "번식";
         }
 

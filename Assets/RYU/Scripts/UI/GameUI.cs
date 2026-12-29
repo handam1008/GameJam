@@ -27,6 +27,13 @@ namespace TinyWorld
         bool learnedMovement;
         float allyHintLeft;
         Creature previousAlly;
+
+        // 매 프레임 같은 글을 새로 만들지 않도록, 값이 바뀔 때만 글을 다시 만든다.
+        int shownLevel = -1, shownNets = -1, shownStrongNets = -1, shownCakes = -1, shownMeters = -1, shownChance = -1;
+        string chanceLine = "";
+        Combatant labelFor;
+        string labelSource, labelText;
+        Element labelElement;
         public Text playerLevel;
         public UiBar playerBar;
         public UiBar expBar;
@@ -51,6 +58,7 @@ namespace TinyWorld
         public GameObject dexPage;
         public GameObject craftPage;
         public GameObject pausePage;
+        public GameObject achievementPage;
         public TalkPanel talk;
         public RacePanel race;
         public Button[] closeButtons;
@@ -69,12 +77,17 @@ namespace TinyWorld
         public Text captureName;
         public Text captureNote;
 
+        [Header("업적")]
+        public AchievementCard achievementCard;
+
         [Header("타이틀")]
         public CanvasGroup title;
         public RectTransform titleLogo;
         public Button startButton;
         public Text startLabel;
         [Tooltip("저장을 지우고 처음부터")] public Button resetButton;
+        public Button settingsButton;
+        public GameObject settingsPage;
 
         [Header("비바리움")]
         public VivariumPanel vivarium;
@@ -82,7 +95,7 @@ namespace TinyWorld
         [Header("엔딩")]
         public RectTransform ending;
         public Text endingSummary;
-        public Button restartButton;
+        public Button continueButton;
 
         const float LowHp = 0.35f;
         static readonly int LowId = Shader.PropertyToID("_Low"), HitId = Shader.PropertyToID("_Hit"), BeatId = Shader.PropertyToID("_Beat"), ClockId = Shader.PropertyToID("_Clock");
@@ -106,6 +119,7 @@ namespace TinyWorld
             crosshairSize = crosshair.rectTransform.sizeDelta;
 
             title.gameObject.SetActive(true);
+            settingsPage.SetActive(false);
             hud.SetActive(false);
             vivarium.gameObject.SetActive(false);
             ending.gameObject.SetActive(false);
@@ -119,11 +133,13 @@ namespace TinyWorld
             resetButton.gameObject.SetActive(GameManager.Instance.HasSave);
             startButton.onClick.AddListener(() => GameManager.Instance.StartGame());
             resetButton.onClick.AddListener(() => GameManager.Instance.Restart());
+            settingsButton.onClick.AddListener(() => ShowSettings(true));
             foreach (var button in closeButtons) button.onClick.AddListener(() => GameManager.Instance.ClosePage());
-            restartButton.onClick.AddListener(() => GameManager.Instance.Restart());
+            continueButton.onClick.AddListener(() => GameManager.Instance.ContinueGame());
 
             UiMotion.Pop(titleLogo, 0.5f);
             UiMotion.Pop(startButton.transform, 0f, 0.35f);
+            UiMotion.Pop(settingsButton.transform, 0f, 0.4f);
             UiMotion.Pop(resetButton.transform, 0f, 0.45f);
         }
 
@@ -136,7 +152,8 @@ namespace TinyWorld
             if (!game.ShowHud) return;
 
             ShowObjective(game);
-            playerLevel.text = $"Lv.{game.player.Growth.Level}";
+            int level = game.player.Growth.Level;
+            if (level != shownLevel) { shownLevel = level; playerLevel.text = $"Lv.{level}"; }
             playerBar.SetHealth(game.player.HpRatio);
             expBar.Set(game.player.Growth.Ratio);
             danger.text = game.Hazards.Status;
@@ -187,9 +204,12 @@ namespace TinyWorld
 
         void ShowSupplies(Workshop workshop)
         {
-            string line = $"그물 {workshop.Count(Craft.Net)}";
-            if (workshop.Count(Craft.StrongNet) > 0) line += $"   튼튼한 그물 {workshop.Count(Craft.StrongNet)}";
-            if (workshop.Count(Craft.Cake) > 0) line += $"   꿀떡 {workshop.Count(Craft.Cake)}";
+            int nets = workshop.Count(Craft.Net), strong = workshop.Count(Craft.StrongNet), cakes = workshop.Count(Craft.Cake);
+            if (nets == shownNets && strong == shownStrongNets && cakes == shownCakes) return;
+            (shownNets, shownStrongNets, shownCakes) = (nets, strong, cakes);
+            string line = $"그물 {nets}";
+            if (strong > 0) line += $"   튼튼한 그물 {strong}";
+            if (cakes > 0) line += $"   꿀떡 {cakes}";
             supplies.text = line;
         }
 
@@ -224,13 +244,20 @@ namespace TinyWorld
             var near = game.NearInteractable;
             prompt.color = target is Creature ? Palette.Health(target.CatchChance) : Palette.Cream;
             string shown = target is Creature && !game.Workshop.AnyNet ? "좌클릭 때리기"
-                : target is Creature ? $"좌클릭 때리기   우클릭 잡기 {target.CatchChance * 100f:0}%"
+                : target is Creature ? ChanceLine(target.CatchChance)
                 : landmark != null ? landmark.Prompt
                 : near != null ? near.Prompt
                 : target != null ? $"우클릭 {target.Label}"
                 : game.player.CanRide ? "F 타기" : "";
             if (prompt.text.Length == 0 && shown.Length > 0) UiMotion.Pop(prompt.transform);
             prompt.text = shown;
+        }
+
+        string ChanceLine(float chance)
+        {
+            int percent = (int)System.Math.Round(chance * 100f, System.MidpointRounding.AwayFromZero);
+            if (percent != shownChance) { shownChance = percent; chanceLine = $"좌클릭 때리기   우클릭 잡기 {percent}%"; }
+            return chanceLine;
         }
 
         void UpdateEnemyBars(GameManager game)
@@ -254,17 +281,38 @@ namespace TinyWorld
                 crosshair.rectTransform.DOKill();
                 crosshair.rectTransform.DOSizeDelta(crosshairSize * (aiming ? 1.55f : 1f), 0.22f).SetEase(Curve.OutBack, 4f).SetUpdate(true).SetLink(gameObject);
             }
-            var guardian = fighting ? null : Combatant.All.OfType<Creature>().FirstOrDefault(c => c.IsGuardian && c.Targetable && (c.IsAggressive || c.InFight));
+            Creature guardian = null;
+            if (!fighting)
+                foreach (var c in Combatant.All)
+                    if (c is Creature creature && creature.IsGuardian && creature.Targetable && (creature.IsAggressive || creature.InFight)) { guardian = creature; break; }
             if (guardian != null)
             {
                 bossBar.gameObject.SetActive(true);
-                bossBar.SetHealth(guardian.HpRatio, WithElement(guardian));
+                bossBar.SetHealth(guardian.HpRatio, LabelOf(guardian));
             }
-            target = Combatant.All.Where(c => c.Team == Team.Wild && c.Targetable && c.InFight && !(c is Boss) && c != guardian)
-                .OrderByDescending(c => c.LastHit).FirstOrDefault() ?? target;
+            Combatant hit = null;
+            foreach (var c in Combatant.All)
+            {
+                if (c.Team != Team.Wild || !c.Targetable || !c.InFight || c is Boss || c == guardian) continue;
+                if (hit == null || c.LastHit > hit.LastHit) hit = c;
+            }
+            target = hit ?? target;
             bool show = target != null && !(target is Boss) && target != guardian;
             targetBar.gameObject.SetActive(show && guardian == null);
-            if (show) targetBar.SetHealth(target.HpRatio, WithElement(target));
+            if (show) targetBar.SetHealth(target.HpRatio, LabelOf(target));
+        }
+
+        /// 대상이 그대로면 지난번 이름 글을 다시 쓴다. 보스 막대와 대상 막대가 다른 대상을 보이면 예전처럼 매번 새로 만든다.
+        string LabelOf(Combatant target)
+        {
+            if (target != labelFor || !ReferenceEquals(target.Label, labelSource) || target.Element != labelElement)
+            {
+                labelFor = target;
+                labelSource = target.Label;
+                labelElement = target.Element;
+                labelText = WithElement(target);
+            }
+            return labelText;
         }
 
         static string WithElement(Combatant target) =>
@@ -282,7 +330,8 @@ namespace TinyWorld
             if (view.z < 0f) p = -p.normalized * 2f;
             float scale = Mathf.Max(1f, Mathf.Max(Mathf.Abs(p.x) / 0.42f, Mathf.Abs(p.y) / 0.33f));
             marker.anchoredPosition = Vector2.Scale(p / scale, ((RectTransform)transform).rect.size) + Vector2.up * (Mathf.Sin(Time.unscaledTime * 4f) * 5f);
-            markerText.text = $"{Vector3.Distance(point.Value, game.player.transform.position):0}m";
+            int meters = (int)System.Math.Round(Vector3.Distance(point.Value, game.player.transform.position), System.MidpointRounding.AwayFromZero);
+            if (meters != shownMeters) { shownMeters = meters; markerText.text = $"{meters}m"; }
         }
 
         public void HurtFlash(float amount = 1f) => hurtAmount = Mathf.Max(hurtAmount, amount);
@@ -355,6 +404,7 @@ namespace TinyWorld
             Toggle(dexPage, page == Page.Dex);
             Toggle(craftPage, page == Page.Craft);
             Toggle(pausePage, page == Page.Pause);
+            Toggle(achievementPage, page == Page.Achievements);
             Toggle(talk.gameObject, page == Page.Talk);
             Toggle(race.gameObject, page == Page.Race);
         }
@@ -399,11 +449,19 @@ namespace TinyWorld
             yield return fade.DOFade(to, 0.35f).SetUpdate(true).SetLink(gameObject).WaitForCompletion();
         }
 
+        public void ShowSettings(bool open)
+        {
+            Sfx.Play(Sound.Page, 0.5f);
+            Toggle(title.gameObject, !open);
+            Toggle(settingsPage, open);
+        }
+
         public void HideTitle()
         {
             title.interactable = title.blocksRaycasts = false;
             Timeline()
                 .Append(startButton.transform.DOScale(0f, 0.22f).SetEase(Curve.InBack))
+                .Join(settingsButton.transform.DOScale(0f, 0.22f).SetEase(Curve.InBack))
                 .Join(resetButton.transform.DOScale(0f, 0.22f).SetEase(Curve.InBack))
                 .Join(titleLogo.DOScale(1.25f, 0.5f).SetEase(Curve.InBack))
                 .Insert(0.2f, title.DOFade(0f, 0.32f))
@@ -417,7 +475,7 @@ namespace TinyWorld
             ending.gameObject.SetActive(true);
             ending.anchoredPosition = endingHome + Vector2.down * (ending.sizeDelta.y + 80f);
             ending.DOAnchorPos(endingHome, 0.6f).SetEase(Curve.OutBack).SetUpdate(true).SetLink(gameObject);
-            UiMotion.Pop(restartButton.transform, 0f, 0.6f);
+            UiMotion.Pop(continueButton.transform, 0f, 0.6f);
         }
     }
 }

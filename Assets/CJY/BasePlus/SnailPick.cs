@@ -148,7 +148,7 @@ namespace BasePlus
 
             if (number >= 0) Choose(number);
             float wheel = mouse.scroll.ReadValue().y;
-            if (wheel != 0f) Step(wheel > 0f ? -1 : 1);
+            if (wheel != 0f && !MapView.ZoomKey) Step(wheel > 0f ? -1 : 1);
 
             if (keyboard.eKey.wasPressedThisFrame && Free && Snail != null && !swallow)
             {

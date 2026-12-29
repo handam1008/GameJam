@@ -16,6 +16,8 @@ namespace BasePlus
         readonly Host host;
         readonly Transform table;
         readonly Dictionary<Jar, JarView> views = new Dictionary<Jar, JarView>();
+        readonly List<Jar> gone = new List<Jar>();
+        string statusName, statusMore;
         readonly Text status;
         int allowed;
 
@@ -31,7 +33,7 @@ namespace BasePlus
             table = Game.basePoint.parent.Find("Table");
             allowed = Jars.Allowed;
             ClearTop();
-            host.Glow.Add(table.position + Vector3.up * Top, 1.7f, 5f, () => Jars.Placed.Any());
+            host.Glow.Add(table.position + Vector3.up * Top, 1.7f, 5f, () => Jars.AnyPlaced);
             status = PlusUi.Label("JarStatus", host.Hud, new Vector2(1f, 0f), new Vector2(-40f, 116f), new Vector2(700f, 32f), 22, TextAnchor.LowerRight);
         }
 
@@ -67,7 +69,7 @@ namespace BasePlus
         // ---------- 바꾸기 ----------
         public void Update()
         {
-            Near = Game.CanControl && Game.NearLandmark == null && Jars.Placed.Any() && Distance(Game.player.transform.position) < Reach;
+            Near = Game.CanControl && Game.NearLandmark == null && Jars.AnyPlaced && Distance(Game.player.transform.position) < Reach;
             if (Near && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame) Game.TogglePage(Host.JarPage);
         }
 
@@ -89,20 +91,29 @@ namespace BasePlus
             {
                 host.Ui.prompt.text = "E 비바리움 바꾸기";
                 host.Ui.prompt.color = Palette.Cream;
+                foreach (var view in views.Values) TargetMarker.Show(view.root);
             }
             string name = Jars.Made > 0 ? Jars.Active.name : "";
             string more = Jars.CanMake && !host.Tutorial.Running ? "C 새 비바리움 제작 가능" : "";
+            if (name == statusName && more == statusMore) return;
+            (statusName, statusMore) = (name, more);
             status.text = $"{name}   {more}".Trim();
         }
 
         void Show()
         {
-            foreach (var gone in views.Keys.Where(j => !j.Placed).ToList())
+            // 매 프레임 불리므로 LINQ 정렬 대신 반복문으로 찾는다. 고르는 순서(자리 번호 순)는 같다.
+            gone.Clear();
+            foreach (var jar in views.Keys)
+                if (!jar.Placed) gone.Add(jar);
+            foreach (var jar in gone)
             {
-                views[gone].Destroy();
-                views.Remove(gone);
+                views[jar].Destroy();
+                views.Remove(jar);
             }
-            var next = Jars.Placed.FirstOrDefault(j => !views.ContainsKey(j));
+            Jar next = null;
+            foreach (var jar in Jars.All)
+                if (jar.Placed && !views.ContainsKey(jar) && (next == null || jar.seat < next.seat)) next = jar;
             if (next == null) return;
             var view = views[next] = new JarView(Game.tank, next.sim, next.props, next.slots); // 한 프레임에 하나씩 만든다.
             view.root.SetPositionAndRotation(SeatPoint(next.seat), table.rotation);

@@ -70,7 +70,7 @@ namespace TinyWorld
             currentDistance = Mathf.Lerp(currentDistance, wanted, 2f * Time.deltaTime);
 
             Quaternion rotation = Quaternion.Euler(Pitch, Yaw, 0f);
-            Vector3 pivot = target.position + Vector3.up * height + rotation * Vector3.right * shoulder;
+            Vector3 pivot = target.position + target.up * height + rotation * Vector3.right * shoulder;
             Vector3 back = rotation * Vector3.back;
             float length = currentDistance;
             foreach (var hit in Physics.SphereCastAll(pivot, 0.25f, back, currentDistance, WorldLayout.Solid, QueryTriggerInteraction.Ignore))

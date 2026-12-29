@@ -9,7 +9,7 @@ namespace SnailPlus
     /// 들판 화면: 겹쳐 보는 지도, 등급 색
     public class FieldScreen
     {
-        static readonly Vector2 MapSize = new Vector2(1000f, 750f);
+        const float MapHeight = 840f;
 
         readonly GameManager game;
         readonly GameUI ui;
@@ -35,11 +35,12 @@ namespace SnailPlus
         {
             var view = ui.mapPage.GetComponentInChildren<MapView>(true);
             ui.mapPage.transform.Find("Dim").GetComponent<Image>().color = Palette.Ink.Alpha(0.28f);
-            ((RectTransform)view.transform).sizeDelta = view.map.rectTransform.sizeDelta = MapSize;
+            var size = WorldLayout.Size * Mathf.Min(1100f / WorldLayout.Size.x, MapHeight / WorldLayout.Size.y);
+            ((RectTransform)view.transform).sizeDelta = view.map.rectTransform.sizeDelta = size;
             ((RectTransform)view.transform).anchoredPosition = new Vector2(0f, 20f);
             view.map.color = view.map.color.Alpha(0.93f);
             view.caption.rectTransform.anchorMin = view.caption.rectTransform.anchorMax = Vector2.one * 0.5f;
-            view.caption.rectTransform.anchoredPosition = new Vector2(0f, 20f + MapSize.y * 0.5f + 6f);
+            view.caption.rectTransform.anchoredPosition = new Vector2(0f, 20f + size.y * 0.5f + 6f);
             return view.caption;
         }
 
@@ -97,7 +98,9 @@ namespace SnailPlus
             if (!game.Dex.Seen(species)) return;
             var rule = Plus.Config.RuleOf(species);
             dex.title.color = rule.color;
-            string line = $"{rule.name.Paint(rule.color)}   {"야생 레벨".Paint(Palette.Muted)} {rule.minLevel}~{rule.maxLevel}";
+            string line = rule.name.Paint(rule.color);
+            var zones = WildZone.All.Where(z => z.species.Contains(species)).ToList();
+            if (zones.Count > 0) line += $"   {"야생 레벨".Paint(Palette.Muted)} {zones.Min(z => z.minLevel)}~{zones.Max(z => z.maxLevel)}";
             if (!dex.home.text.Contains(rule.name)) dex.home.text = $"{line}\n{dex.home.text}";
         }
     }
