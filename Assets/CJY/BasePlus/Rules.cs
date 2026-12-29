@@ -26,6 +26,9 @@ namespace BasePlus
         string status = "";
         bool warned;
 
+        /// 원래 게임이 정한 초당 용암 피해
+        public float Lava => lava;
+
         GameManager Game => host.Game;
         Hazards Hazards => Game.Hazards;
 
@@ -49,12 +52,12 @@ namespace BasePlus
                 pending = 0f;
                 warned = false;
             }
-            bool carried = mount != null;
+            bool carried = mount != null, passing = host.Tempers.Lapping;
             Hazards.heatPerSecond = carried ? 0f : heat;
             Hazards.poisonPerSecond = carried ? 0f : poison;
             Hazards.lavaPerSecond = carried ? 0f : lava;
             // 물 달팽이는 숨이 막히지 않으니, 깊이 잠수했을 때 막히는 것은 플레이어의 숨이다.
-            Hazards.drownPerSecond = carried && Breathes(mount) ? 0f : drown;
+            Hazards.drownPerSecond = passing || carried && Breathes(mount) ? 0f : drown;
             PullLeash();
         }
 
@@ -62,7 +65,7 @@ namespace BasePlus
         {
             LetLeash();
             status = "";
-            if (!Game.CanControl) return;
+            if (!Game.CanControl || host.Tempers.Lapping) return;
             float airNow = Hazards.Air;
             bool venting = Game.player.Submerged && airNow > air;
             air = airNow;
@@ -128,7 +131,7 @@ namespace BasePlus
             var player = Game.player.transform.position;
             foreach (var c in Combatant.All)
             {
-                if (!(c is Creature wild) || wild.Team != Team.Wild) continue;
+                if (!(c is Creature wild) || wild.Team != Team.Wild || Tempers.Runs(wild)) continue;
                 var at = wild.transform.position;
                 if (!wild.IsAggressive && (at - player).sqrMagnitude > Care * Care) continue;
                 var home = (Vector3)Home.GetValue(wild);
@@ -156,14 +159,14 @@ namespace BasePlus
     [DefaultExecutionOrder(-2)]
     public class RulesBefore : MonoBehaviour
     {
-        public Rules rules;
-        void Update() => rules.Before();
+        public Host host;
+        void Update() => host.BeforeGame();
     }
 
     [DefaultExecutionOrder(2)]
     public class RulesAfter : MonoBehaviour
     {
-        public Rules rules;
-        void Update() => rules.After();
+        public Host host;
+        void Update() => host.AfterGame();
     }
 }

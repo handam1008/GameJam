@@ -35,6 +35,8 @@ namespace BasePlus
 
         public readonly List<Jar> All = new List<Jar>();
         public Jar Active { get; private set; }
+        /// 첫 비바리움을 만들기 전. 잡은 달팽이는 메고 있을 칸에 그대로 담아 두고, 모습과 화면만 감춘다.
+        public bool Bare { get; private set; }
 
         readonly Host host;
         GameManager Game => host.Game;
@@ -55,6 +57,7 @@ namespace BasePlus
         public JarStore(Host host, BaseSave data)
         {
             this.host = host;
+            Bare = !host.Game.HasSave || data.Bare;
             foreach (var record in data.jars) Load(record);
             if (Active == null)
             {
@@ -73,10 +76,19 @@ namespace BasePlus
         {
             if (!CanCraft) return false;
             foreach (var (mat, count) in Cost) Home.Give(mat, -count);
-            AddNew();
+            if (Bare) Wear();
+            else AddNew();
             Sfx.Play(Sound.Craft, 0.8f);
             host.SaveAll();
             return true;
+        }
+
+        /// 첫 비바리움은 책상에 두지 않고 바로 등에 멘다.
+        public void Wear()
+        {
+            if (!Bare) return;
+            Bare = false;
+            Tank.Pulse();
         }
 
         void AddNew() => All.Add(new Jar { name = NewName(), seat = FreeSeat(), sim = Starter().Snapshot() });
@@ -194,6 +206,7 @@ namespace BasePlus
         public void Save(BaseSave data)
         {
             data.jars = All.Select(Record).ToArray();
+            data.owned = !Bare;
         }
 
         BaseSave.JarRecord Record(Jar jar)

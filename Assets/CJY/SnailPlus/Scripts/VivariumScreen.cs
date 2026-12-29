@@ -139,10 +139,10 @@ namespace SnailPlus
             cardField.Show(c);
 
             string kind = $"<color=#{ColorUtility.ToHtmlStringRGB(rule.color)}>{rule.name}</color> {c.species.displayName}   크기 {record.size * 100f:0}%   성격 {Plus.Book.NatureOf(c)}\n";
-            if (!panel.cardInfo.text.StartsWith(kind)) panel.cardInfo.text = kind + panel.cardInfo.text.TrimEnd();
+            if (!panel.cardInfo.text.StartsWith(kind)) panel.cardInfo.text = kind + panel.cardInfo.text.Replace("야생에서 옴   ", "").TrimEnd();
             float y = panel.cardInfo.rectTransform.anchoredPosition.y - panel.cardInfo.preferredHeight - CardGap;
             panel.cardStory.rectTransform.anchoredPosition = new Vector2(0f, y);
-            y -= panel.cardStory.preferredHeight + CardGap;
+            if (panel.cardStory.text != "") y -= panel.cardStory.preferredHeight + CardGap;
             ((RectTransform)careButton.transform).anchoredPosition = new Vector2(0f, y);
             cardLove.rectTransform.anchoredPosition = new Vector2(148f, y);
             cardLove.text = Feeling(record);

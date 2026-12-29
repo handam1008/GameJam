@@ -24,7 +24,7 @@ namespace SnailPlus
         const float PetPixels = 170f, PetHold = 0.35f;
         const float WantSeconds = 9f, PlayRest = 5f;
         const float Full = 95f, Low = 50f;
-        const float PotentialGift = 0.03f;
+        const float PotentialGift = 0.15f;
         const float SunSide = 25f, FadeSeconds = 0.35f;
 
         readonly GameManager game;
@@ -41,6 +41,7 @@ namespace SnailPlus
         readonly Gauge food, clean, mood;
         readonly Choice pet, feed, cake, wash, play;
         readonly Image hand;
+        readonly PetPalm palm;
         readonly List<Heart> flying = new List<Heart>();
 
         CreatureInstance snail;
@@ -102,6 +103,7 @@ namespace SnailPlus
             foreach (var outline in bubbleText.GetComponents<Shadow>()) UnityEngine.Object.Destroy(outline);
             hand = PlusUi.Picture("Hand", root, Vector2.zero, Vector2.zero, Vector2.one * 58f, config.hand, Palette.Cream);
             hand.rectTransform.pivot = Vector2.one * 0.5f;
+            palm = new PetPalm(root, hand);
             root.gameObject.SetActive(false);
             fade = PlusUi.Screen("CareFade", panel.parent).gameObject.AddComponent<Image>();
             fade.transform.SetSiblingIndex(root.GetSiblingIndex() + 1);
@@ -168,6 +170,7 @@ namespace SnailPlus
             DropItem();
             foreach (var heart in flying) UnityEngine.Object.Destroy(heart.image.gameObject);
             flying.Clear();
+            palm.Clear();
             root.gameObject.SetActive(false);
             toast.anchoredPosition = toastHome;
             Cursor.visible = true;
@@ -256,8 +259,17 @@ namespace SnailPlus
                     if (petted >= PetPixels) { petted = 0f; Stroke(); }
                 }
             }
-            hand.enabled = near;
-            hand.rectTransform.localRotation = Quaternion.Euler(0f, 0f, petHold > 0f ? Mathf.Sin(time * 16f) * 14f : 0f);
+            // 단추로 쓰다듬을 때는 손이 스스로 달팽이 등을 오간다.
+            bool alone = act == Act.Pet && petHold <= 0f;
+            if (alone)
+            {
+                var across = Quaternion.Euler(0f, yaw, 0f) * Vector3.right * (Mathf.Sin(actTime * 9f) * Height * 0.42f);
+                if (PlusUi.Project(camera.Camera, root, World(Body.localPosition + across + Vector3.up * (top * 0.65f)), out var onBack))
+                    hand.rectTransform.anchoredPosition = onBack + root.rect.size * 0.5f;
+            }
+            hand.enabled = near || alone;
+            palm.Tick(alone || near && petHold > 0f, Time.deltaTime);
+            hand.rectTransform.localRotation = Quaternion.Euler(0f, 0f, petHold > 0f || alone ? Mathf.Sin(time * 16f) * 14f : 0f);
             Cursor.visible = !near;
         }
 
@@ -267,6 +279,7 @@ namespace SnailPlus
             record.mood = Mathf.Min(100f, record.mood + 5f);
             Love(pleased ? 1f : 0.2f, Want.Pet);
             Pop(pleased ? 2 : 1);
+            palm.Burst();
             Sfx.Play(Sound.Orb, 0.35f, 0.1f, 1.4f);
         }
 
@@ -388,7 +401,7 @@ namespace SnailPlus
             snail.potential = Mathf.Min(Vivarium.MaxPotential, snail.potential + PotentialGift);
             Fx.Confetti(World(Center + Vector3.up * Height), 40);
             Sfx.Play(Sound.LevelUp, 0.8f, 0f, 1.2f);
-            GameUI.Instance.Toast($"{Korean.Subject(Plus.Book.NameOf(snail))} 더 친해졌습니다   잠재력 +{PotentialGift:0.00}");
+            GameUI.Instance.Toast($"{Korean.With(Plus.Book.NameOf(snail))} 친해졌습니다   잠재력 +{PotentialGift:0.00}");
         }
 
         // ---- 몸짓

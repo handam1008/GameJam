@@ -28,7 +28,14 @@ namespace BasePlus
         public JarRecord[] jars = new JarRecord[0];
         public Vector3[] pins = new Vector3[0];
         public bool tutorial;
+        /// 튜토리얼 도중이라도 첫 비바리움을 이미 만들었다.
+        public bool owned;
+        /// 튜토리얼의 조작 편을 마쳤다.
+        public bool controls;
         public float heldFiber, heldWood;
+
+        /// 아직 첫 비바리움을 만들지 않아 등이 비어 있다.
+        public bool Bare => tutorial && !owned && kits == 0 && jars.Length <= 1;
 
         static string FilePath => Path.Combine(Application.persistentDataPath, "baseplus.json");
 
