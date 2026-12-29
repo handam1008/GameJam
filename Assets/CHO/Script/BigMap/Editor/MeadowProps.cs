@@ -248,20 +248,7 @@ namespace TinyWorld
                 case "Log": Grow(t, "Log_1/Moss", 1.3f); break;
                 case "Branch": Grow(t, "Branch_1/Oak", 0.95f, V(0, 0.02f, 0)); break;
                 case "Daisy": Grow(t, "Bloom_1/White", 0.82f); Grow(t, "Bloom_1/White", 0.6f, V(0.22f, 0, 0.12f), 110f); break;
-                case "Bush":
-                    Grow(t, "Bush_1/Green", 0.98f);
-                    Put(t, "Nature Bush Berries", kit =>
-                    {
-                        kit.Use("gem#D8354A");
-                        for (int i = 0; i < 15; i++)
-                        {
-                            float a = i * 137.5f, up = 18f + i % 4 * 17f;
-                            var way = Quaternion.Euler(-up, a, 0) * Vector3.forward;
-                            var at = V(0, 0.28f, 0) + Vector3.Scale(way, V(0.45f, 0.4f, 0.45f));
-                            kit.Tint("D8354A").Ball(at, 0.045f, 14, 9).Tint("FFB6B0").Ball(at + V(-0.012f, 0.026f, 0.018f), 0.014f, 8, 5);
-                        }
-                    });
-                    break;
+                case "Bush": Grow(t, "BerryShrub_1/Berry", 0.98f); break;
                 case "Boulder":
                     FloraBuilder.Boulder("Moss_1", "Moss", t, V(-0.05f, 0.33f, 0), V(0.95f, 0.76f, 0.95f), V(0, 25, 0));
                     FloraBuilder.Boulder("Stone_1", "Moss", t, V(0.42f, 0.13f, 0.3f), V(0.5f, 0.34f, 0.38f), V(0, 70, 0));

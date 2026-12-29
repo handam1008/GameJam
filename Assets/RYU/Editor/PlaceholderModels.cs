@@ -124,17 +124,7 @@ namespace TinyWorld
 
         public static GameObject Egg() => Meadow($"{Root}/Prefabs/Egg.prefab", MeadowProps.Egg);
 
-        public static GameObject Berry() => Prefab($"{Root}/Prefabs/Berry.prefab", t =>
-        {
-            Part("Ball", t, V(0, 0.3f, 0), V(1f, 0.66f, 0.95f), LeafDark);
-            Part("Ball", t, V(0.26f, 0.36f, 0.1f), V(0.6f, 0.5f, 0.6f), Leaf);
-            var fruit = Toon("BerryFruit", Palette.Danger, null, 0f, 0.25f);
-            for (int i = 0; i < 8; i++)
-            {
-                var turn = Quaternion.Euler(-18 - i % 3 * 22, i * 45, 0);
-                Part("Ball", t, V(0, 0.32f, 0) + Vector3.Scale(turn * Vector3.forward, V(0.54f, 0.4f, 0.52f)), 0.2f, fruit);
-            }
-        });
+        public static GameObject Berry() => Prefab($"{Root}/Prefabs/Berry.prefab", t => FloraBuilder.Plant("BerryShrub_2/Berry", t, 1f));
 
         public static GameObject Cake() => Prefab($"{Root}/Prefabs/Cake.prefab", t =>
         {

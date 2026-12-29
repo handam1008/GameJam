@@ -24,7 +24,6 @@ namespace BasePlus
         const string Closing = "일시정지   M으로 닫기", Help = "   휠 확대·축소   드래그 이동   클릭 핑 찍기 / 지우기   이동 지점은 우클릭   미니맵 Ctrl+휠";
 
         const string Travel = "눌러서 이동";
-        const int StatuePicture = 1;
 
         class Pin
         {
@@ -140,21 +139,12 @@ namespace BasePlus
             foreach (var icon in icons)
                 icon.gameObject.AddComponent<ClickArea>().clicked = e =>
                 {
-                    var world = Under(icon);
-                    if (e.button == PointerEventData.InputButton.Right || !CanTravel(icon, world)) Put(WorldLayout.OnGround(world));
+                    if (e.button == PointerEventData.InputButton.Right || !big.CanTravel(icon)) Put(WorldLayout.OnGround(Under(icon)));
                 };
         }
 
         Vector2 Under(MapIcon icon) =>
             big.WorldAt(((RectTransform)icon.transform).anchoredPosition);
-
-        /// MapView.CanTravel과 같은 규칙. 어느 곳의 아이콘인지는 그림과 자리로 알아낸다.
-        bool CanTravel(MapIcon icon, Vector2 world)
-        {
-            bool At(Vector3 place) => (new Vector2(place.x, place.z) - world).sqrMagnitude < 1f;
-            if (icon.picture.sprite == big.pictures[StatuePicture]) return Landmark.All.Any(l => l.kind == LandmarkKind.Statue && l.Done && At(l.point.position));
-            return icon.picture.sprite == big.pictures[(int)LandmarkKind.Door] && At(Game.basePoint.position);
-        }
 
         void Place(Pin pin, Vector3 here)
         {

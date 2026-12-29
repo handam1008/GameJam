@@ -22,6 +22,7 @@ namespace TinyWorld
         public virtual bool Targetable => !IsDown;
         /// <summary>구르는 중이거나 화면이 멈춰 있어 피해와 기술 효과를 받지 않는다</summary>
         public virtual bool Evading => false;
+        protected virtual bool OverGround => false;
         public float LastHit { get; protected set; } = float.NegativeInfinity;
         public bool InFight => Time.time - LastHit < RecoverSeconds;
         public float Radius => Body.radius * transform.localScale.x;
@@ -33,6 +34,7 @@ namespace TinyWorld
         const float SwimDepth = 0.7f;
         protected const float SubmergedDepth = 1f;
         const float RecoverSeconds = 10f;
+        const float DrawnEdge = 0.94f;
         protected float sinceHit;
         protected float fallSpeed;
         protected float gravity = Gravity;
@@ -159,6 +161,12 @@ namespace TinyWorld
             return best;
         }
 
+        public bool Caught(Vector3 center, float radius)
+        {
+            float distance = new Vector2(transform.position.x - center.x, transform.position.z - center.z).magnitude;
+            return Team == Team.Player ? distance <= radius * DrawnEdge && !OverGround : distance <= radius + Radius;
+        }
+
         public static void DamageArea(Vector3 center, float radius, float damage, Element element, Team targetTeam, Combatant source)
         {
             for (int i = All.Count - 1; i >= 0; i--)
@@ -167,9 +175,7 @@ namespace TinyWorld
                 if (i >= All.Count) continue;
                 var c = All[i];
                 if (c.Team != targetTeam || !c.Targetable) continue;
-                Vector3 flat = c.transform.position - center;
-                flat.y = 0f;
-                if (flat.magnitude <= radius + c.Radius) c.TakeDamage(damage, element, source);
+                if (c.Caught(center, radius)) c.TakeDamage(damage, element, source);
             }
         }
     }

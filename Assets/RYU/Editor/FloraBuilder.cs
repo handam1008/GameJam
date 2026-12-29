@@ -17,7 +17,7 @@ namespace TinyWorld
             { "Gold", ("8a661c", "efc850") }, { "Red", ("7c2026", "e8623c") }, { "Swamp", ("314d2a", "7e9a45") }, { "Purple", ("574490", "b8a2e6") },
             { "Pine", ("23432b", "5e8851") }, { "Frost", ("35625f", "e8f4f8") }, { "Ember", ("5e2220", "f2883e") }, { "Palm", ("3d672a", "9eb94b") },
             { "Stem", ("325c27", "82ab42") }, { "Fern", ("6f8f78", "f2ffe0") }, { "Herb", ("7c9478", "fff8e0") }, { "Dry", ("a08058", "ffe2a8") },
-            { "Rose", ("c85a86", "ffb0c8") }, { "Blue", ("5470c8", "b0ccff") }
+            { "Rose", ("c85a86", "ffb0c8") }, { "Blue", ("5470c8", "b0ccff") }, { "Berry", ("4a6b45", "a9c48c") }
         };
 
         static readonly Dictionary<string, (string color, string cap, float amount, float edge)> Stones = new Dictionary<string, (string, string, float, float)>
@@ -73,6 +73,12 @@ namespace TinyWorld
             m.enableInstancing = true;
         });
 
+        static Material Fruit => Material("BerryFruit", "Toon", m =>
+        {
+            m.SetColor("_BaseColor", Hex("8c0c18"));
+            m.SetFloat("_Smooth", 0.85f);
+        });
+
         static Material Bark(string look) => Stone("Bark_" + look, "Bark", Hex(Barks[look].color), Hex("6c9640").Alpha(Barks[look].moss), 0.35f);
 
         // 큰 바위는 사방이 막힌 작은 바위 스캔을 겹쳐 만든 더미라 그 스캔의 그림을 입는다
@@ -120,6 +126,7 @@ namespace TinyWorld
                 case "Palm": return Kind(name, mesh, far, 0.3f, 0.25f, 48f, 1600f, Bark(family), Leaf("Leaf_Frond", look));
                 case "Dead": return Kind(name, mesh, far, 0.45f, 0.36f, 48f, 1600f, Bark(look));
                 case "Bush": return model == "Bush_1" ? Kind(name, mesh, far, 0.6f, 0f, 40f, 260f, Leaf("Leaf_Broad", look)) : Kind(name, mesh, far, 0.6f, 0f, 40f, 260f, Leaf("Leaf_Broad", look), Leaf("Leaf_Blossom", "White"));
+                case "BerryShrub": return Kind(name, mesh, null, 0.4f, 0f, 60f, 60f, Leaf("Plain", "Stem"), Leaf("Leaf_Shrub", look), Fruit);
                 case "Bloom": return Kind(name, mesh, null, 0.4f, 0f, 60f, 60f, Leaf("Plain", "Stem"), Leaf("Leaf_Flower", look));
                 case "Cactus": return Kind(name, mesh, far, 0.4f, model == "Cactus_2" ? 0f : 0.34f, 45f, 900f, Bark(family), Leaf("Leaf_Flower", "Rose", 0f));
                 case "Tuft": return Kind(name, mesh, null, 0.3f, 0f, 55f, 55f, Leaf("Plain", look, 0.3f));
