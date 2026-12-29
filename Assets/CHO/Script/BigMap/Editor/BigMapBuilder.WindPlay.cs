@@ -57,8 +57,7 @@ namespace TinyWorld
             gusts.streaks = ps;
         }
 
-        static void GlideHost(GlideRings course) => Host(course.transform, "Wind", "바람 고리 활공", On(-432.5f, 173.5f), 150f,
-            "활공대에서 뛰어 바람 고리를 차례로 지나가요.\n보는 쪽으로 날고, 모두 지나면 내려앉는 자리의 상자가 열려요.", course.Begin);
+        static void GlideHost(GlideRings course) => Host(course.transform, "바람 고리 활공", On(-432.5f, 173.5f), 150f, course.Begin);
 
         static void GlideCourse(Transform wind)
         {

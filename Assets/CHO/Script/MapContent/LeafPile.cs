@@ -18,6 +18,7 @@ namespace TinyWorld
         float growth = 1f, readyAt, stir;
         Creature live;
 
+        protected override bool Ready => growth >= 1f;
         public override void Hit() => Scatter();
 
         void Awake()

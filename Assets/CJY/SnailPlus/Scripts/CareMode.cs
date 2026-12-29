@@ -303,11 +303,13 @@ namespace SnailPlus
         void Feed(bool sweet)
         {
             if (record.food >= Full) { Refuse(Line(Moment.Full)); return; }
-            if (sweet) game.Workshop.Use(Craft.Cake); else Home.Give(Mat.Fiber, -1f);
+            bool cabbage = !sweet && Cabbages.Count > 0;
+            if (sweet) game.Workshop.Use(Craft.Cake); else if (cabbage) Cabbages.Count--; else Home.Give(Mat.Fiber, -1f);
             Begin(Act.Eat, 2.2f);
             var weed = game.database.PropNamed("Nature_Weed");
-            Hold(sweet || weed == null ? game.database.cake : weed.model, Height * 0.42f);
-            item.name = sweet ? "Cake" : "Leaf";
+            var head = VillageGoods.Now != null ? VillageGoods.Now.cabbage : null;
+            Hold(cabbage && head != null ? head : sweet || weed == null ? game.database.cake : weed.model, Height * 0.42f);
+            item.name = sweet ? "Cake" : cabbage ? "Cabbage" : "Leaf";
         }
 
         void Wash()
@@ -351,7 +353,7 @@ namespace SnailPlus
         void Finish()
         {
             var done = act;
-            bool sweet = item != null && item.name == "Cake";
+            bool sweet = item != null && item.name == "Cake", cabbage = item != null && item.name == "Cabbage";
             act = Act.None;
             DropItem();
             switch (done)
@@ -360,10 +362,11 @@ namespace SnailPlus
                     Stroke();
                     break;
                 case Act.Eat:
-                    record.food = Mathf.Min(100f, record.food + (sweet ? 60f : 30f));
-                    record.mood = Mathf.Min(100f, record.mood + (sweet ? 18f : 4f));
-                    snail.HpRatio += sweet ? 0.5f : 0.1f;
-                    Love(sweet ? 5f : 2f, Want.Food);
+                    record.food = Mathf.Min(100f, record.food + (sweet ? 60f : cabbage ? 50f : 30f));
+                    record.mood = Mathf.Min(100f, record.mood + (sweet ? 18f : cabbage ? 10f : 4f));
+                    snail.HpRatio += sweet ? 0.5f : cabbage ? Cabbages.Hp : 0.1f;
+                    if (cabbage) snail.growth.Gain(Cabbages.Exp);
+                    Love(sweet ? 5f : cabbage ? 3f : 2f, Want.Food);
                     Pop(sweet ? 6 : 3);
                     Say(Line(sweet ? Moment.Cake : Moment.Ate));
                     break;
@@ -527,7 +530,7 @@ namespace SnailPlus
             int fiber = Home.Whole(Mat.Fiber), water = Home.Whole(Mat.Water), cakes = game.Workshop.Count(Craft.Cake);
             bool free = act == Act.None || act == Act.Pet;
             Offer(pet, "문질러도 됩니다", free, want == Want.Pet);
-            Offer(feed, $"풀 {fiber}", free && fiber > 0, want == Want.Food);
+            Offer(feed, Cabbages.Count > 0 ? $"양배추 {Cabbages.Count}" : $"풀 {fiber}", free && (fiber > 0 || Cabbages.Count > 0), want == Want.Food);
             Offer(cake, $"꿀떡 {cakes}", free && cakes > 0, want == Want.Food && cakes > 0);
             Offer(wash, $"물 {water}", free && water > 0, want == Want.Wash);
             Offer(play, playLeft > 0f ? $"{Mathf.CeilToInt(playLeft)}초 쉬기" : "공놀이", free && playLeft <= 0f, want == Want.Play);

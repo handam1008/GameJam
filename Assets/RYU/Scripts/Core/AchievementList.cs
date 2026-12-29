@@ -57,7 +57,7 @@ namespace TinyWorld
             Normal("lava", "앗 뜨거", "화산달팽이를 타고 용암 위 지나기", 1, Feat(Feats.Lava)),
             Normal("glide", "바람을 타고", "바람 달팽이를 타고 3초 동안 떠 있기", 1, Feat(Feats.Glide)),
             Normal("alpha", "우두머리 등장", "우두머리 달팽이 이기기", 1, Feat(Feats.Alpha)),
-            Normal("house5", "마당발", "마을 집 5곳 모두 들어가기", 5, Feat(Feats.House)),
+            Normal("house5", "마당발", "마을 집 5곳에 들어가 보기", 5, Feat(Feats.House)),
             Normal("racewin3", "경주장의 단골", "달팽이 경주에서 3번 1등 하기", 3, Feat(Feats.RaceWin)),
             Normal("generation3", "손주까지 봤어", "3세대 달팽이 얻기", 3, g => Owned(g).Select(c => c.generation).DefaultIfEmpty().Max()),
             Normal("ride3km", "달팽이 마라톤", "달팽이를 타고 3,000m 달리기", 3000, Feat(Feats.RideMeters)),

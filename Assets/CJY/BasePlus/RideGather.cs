@@ -56,7 +56,7 @@ namespace BasePlus
         {
             var eye = Game.view.transform;
             var here = player.transform.position;
-            float reach = Game.Workshop.Weapon.catchReach + ExtraReach, nearest = AimAngle;
+            float reach = Game.Workshop.CatchReach + ExtraReach, nearest = AimAngle;
             ShrinkableProp best = null;
             foreach (var prop in ShrinkableProp.All)
             {

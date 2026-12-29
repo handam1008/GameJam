@@ -20,8 +20,9 @@ namespace TinyWorld
         public Goal[] goals = new Goal[0];
 
         protected override void Open() => PlacePage.Open(title, () => words,
-            goals.Select(g => new PlaceChoice { name = g.name, help = g.help, pick = () => { Game.ClosePage(); StartCoroutine(Ride(g)); } }).ToArray());
+            goals.Select(g => new PlaceChoice { name = g.name, help = g.help, pick = () => { Game.ClosePage(); Game.StartCoroutine(Ride(g)); } }).ToArray());
 
+        // 집 안에서 떠나면 방이 사라지므로 이동은 게임이 맡는다
         IEnumerator Ride(Goal goal)
         {
             Fx.Ring(Game.player.transform.position, Palette.Water, 3f, 0.7f);

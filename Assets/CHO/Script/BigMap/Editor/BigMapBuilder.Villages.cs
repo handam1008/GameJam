@@ -101,7 +101,7 @@ namespace TinyWorld
                 }
                 // 처마에 매단 등불
                 kit.Tint("5E3C26").Rod(V(3.7f, 3.36f, 2.9f), V(3.7f, 2.72f, 2.9f), 0.03f, 0.03f, 5);
-                LampHead(kit, V(3.7f, 2.3f, 2.9f), "FFC03A", "5E3C26", 0.4f);
+                PaperLamp(kit, V(3.7f, 2.1f, 2.9f), "FFC03A", "5E3C26", 0.36f);
             });
             // 난간
             kit.Use("wood").Tint("7A5E42");
@@ -173,12 +173,12 @@ namespace TinyWorld
                 for (int i = 0; i < 7; i++) kit.Use("wood").Tint(i % 2 == 0 ? "A2855F" : "8A6E4C").Rod(V(-1.5f + i * 0.5f, 0, -2.3f - (i % 2) * 0.15f), V(-1.5f + i * 0.5f, 0, 2.3f + (i % 3) * 0.12f), 0.25f, 0.24f, 10);
                 foreach (float z in new[] { -1.6f, 0f, 1.6f }) kit.Tint("6E5238").Box(V(0, 0.24f, z), V(3.4f, 0.12f, 0.24f));
                 kit.Tint("5E4630").Rod(V(-1.1f, 0.1f, -1.3f), V(-1.1f, 2.7f, -1.3f), 0.08f, 0.06f, 8).Rod(V(-1.1f, 2.6f, -1.3f), V(-0.5f, 2.65f, -1.3f), 0.05f, 0.045f, 6);
-                LampHead(kit, V(-0.55f, 2.25f, -1.3f), "FFC03A", "5E3C26", 0.24f);
+                PaperLamp(kit, V(-0.55f, 2.16f, -1.3f), "FFC03A", "5E3C26", 0.24f);
                 kit.Tint("B98A5E").Rod(V(1f, 0.35f, -2f), V(1.4f, 0.35f, 2.8f), 0.05f, 0.05f, 6);
             }, false, p => Lamp(p, V(-0.5f, 2.4f, -1.2f), Big.Hex("FFB43A"), 7f, 4f));
             var float_ = Group("Raft Float", t, t.InverseTransformPoint(V(P(612.6f, 1092f).x, WorldLayout.WaterLevel + 0.12f, P(612.6f, 1092f).y)));
             Set(raft, float_, Vector3.zero, 1f, 14f); Wobble(float_, 0.6f, V(1.4f, 0, 1.8f), V(0, 0.05f, 0));
-            var post = LampPost("Lamp Post Swamp", "4C5A50", "FFC03A", 2.8f);
+            var post = PaperPost();
             foreach (var (x, y) in new[] { (606.4f, 1068f), (625.8f, 1058.4f), (612f, 1053f), (578f, 1064.6f), (655f, 1084.4f), (640.5f, 1031f) }) Set(post, t, Spot(t, x, y, 0.4f), 1f);
         }
 

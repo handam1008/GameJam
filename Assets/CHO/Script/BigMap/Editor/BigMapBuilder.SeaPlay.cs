@@ -16,7 +16,7 @@ namespace TinyWorld
         static void MapContent()
         {
             Big.Begin();
-            Big.Prefab("Map Content", t => { SeaPlay(Group("거울 바다", t)); SwampPlay(Group("안개 늪", t)); CoralPlay(Group("산호 군도", t)); ForestPlay(Group("거목 숲", t)); PeninsulaPlay(Group("잊힌 반도", t)); DesertPlay(Group("껍데기 사막", t)); FirePlay(Group("잿불 분지", t)); WindPlay(Group("바람개비 언덕", t)); MountPlay(Group("소라산", t)); });
+            Big.Prefab("Map Content", t => { MeadowPlay(Group("이슬 초원", t)); SeaPlay(Group("거울 바다", t)); SwampPlay(Group("안개 늪", t)); CoralPlay(Group("산호 군도", t)); ForestPlay(Group("거목 숲", t)); PeninsulaPlay(Group("잊힌 반도", t)); DesertPlay(Group("껍데기 사막", t)); FirePlay(Group("잿불 분지", t)); WindPlay(Group("바람개비 언덕", t)); MountPlay(Group("소라산", t)); PlayKeepers(t); });
             AssetDatabase.SaveAssets();
         }
 
@@ -55,23 +55,20 @@ namespace TinyWorld
             void Guest(Transform t, string friend, Vector3 at, float yaw) { var snail = Set(M.Friend(friend), Group("Friend", t, at, V(0, yaw, 0)), Vector3.zero, 1.35f); Wobble(snail, 1.6f, V(0, 0, 1.2f), default, V(-0.012f, 0.022f, -0.012f), default, at.x + t.position.x); }
 
             var chief = House("촌장 집", 200, 90);
-            Guest(chief, "Water", V(2.4f, 0, 7.4f), -14f);
-            var elder = Spot<SeaChief>(chief, "촌장 집", V(0.6f, 0.3f, 8.4f), 3.4f);
-            elder.hole = P(1040, 128);
+            Enter(chief, SeaChiefRoom(), V(0.6f, 0.3f, 8.4f), 3.4f);
+            var deep = P(1040, 128);
+            var watch = Group("깊은 구멍", town, V(deep.x, 0, deep.y) - V(town.position.x, 0, town.position.z)).gameObject.AddComponent<SeaHole>();
+            watch.radius = 34f;
 
             var breath = House("숨 공방", 128, 104);
-            Guest(breath, "Wind", V(-1.9f, 0, 5.7f), 10f);
-            Spot<BreathShop>(breath, "숨 공방", V(0, 0.3f, 6.6f), 3.2f);
+            Enter(breath, BreathRoom(), V(0, 0.3f, 6.6f));
 
-            var pearl = House("진주 교환소", 274, 103);
-            Guest(pearl, "Nomal", V(1.9f, 0, 5.7f), -10f);
-            var bank = Spot<Trader>(pearl, "진주 교환소", V(0, 0.3f, 6.6f), 3.2f);
-            bank.words = "물방울구슬 하나면 뭍에서 나는 재료로 바꿔 줄게요.";
-            bank.offers = new[] { (Mat.Honey, 2), (Mat.Wood, 4), (Mat.Fiber, 4), (Mat.Stone, 4), (Mat.Glow, 1) }.Select(o => new Trader.Offer { mat = o.Item1, count = o.Item2, costs = Costs((Mat.Pearl, 1)) }).ToArray();
+            var pearl = House("진주 무기고", 274, 103);
+            Show(pearl, WandModel(), V(-2.7f, 0, 5.6f), 1.7f, "CFDCE8", "F6CE5A");
+            Enter(pearl, PearlArmsRoom(), V(0, 0.3f, 6.6f));
 
-            var rest = House("쉼터", 326, 163);
-            Guest(rest, "Ground", V(-1.8f, 0, 5.4f), 10f);
-            Spot<SnailInn>(rest, "쉼터", V(0, 0.3f, 6.3f), 3.2f);
+            var rest = House("물 달팽이 쉼터", 326, 163);
+            Enter(rest, SeaRestRoom(), V(0, 0.3f, 6.3f));
 
             Transform Stand(string title, float lx, float ly) { var at = At(lx, ly); return Group(title, town, at, V(0, Toward(at, Vector3.zero), 0)); }
             var market = Stand("조개 시장", 120, 206);
@@ -84,14 +81,12 @@ namespace TinyWorld
             var florist = Stand("산호 꽃집", 280, 208);
             Set(FloristBouquet(), florist, Vector3.zero);
             Guest(florist, "Nomal", V(0, 0.1f, -1.5f), 0f);
-            var flowers = Spot<Trader>(florist, "산호 꽃집", V(0, 0.3f, 2.2f), 3f);
-            flowers.words = "비바리움에 놓는 바다 장식이에요. 재료를 주면 바꿔 줄게요.";
-            flowers.offers = new[]
-            {
-                new Trader.Offer { prop = Ornament("Coral"), costs = Costs((Mat.Pearl, 1), (Mat.Sand, 3)) },
-                new Trader.Offer { prop = Ornament("Shell"), costs = Costs((Mat.Sand, 4)) },
-                new Trader.Offer { prop = Ornament("Weed"), costs = Costs((Mat.Fiber, 3)) }
-            };
+            Display(florist, "CoralVase", V(-2.75f, 0, 0.7f)); Display(florist, "PearlClam", V(2.75f, 0, 0.7f), 0.8f);
+            var flowers = Spot<DecorShop>(florist, "산호 꽃집", V(0, 0.3f, 2.2f), 3f);
+            flowers.shelf = "산호 꽃집";
+            flowers.words = "비바리움에 놓는 바다 장식이에요. 천천히 둘러보세요.";
+
+            SeaNeighbors(town);
 
             var stop = Group("해류 정류장", town, V(0.4f, 0, -26.5f));
             var swirl = Set(StopSwirl(), Group("Swirl", stop, V(0, 4.1f, 0.1f)), Vector3.zero);

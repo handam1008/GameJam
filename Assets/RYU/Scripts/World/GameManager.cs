@@ -194,6 +194,7 @@ namespace TinyWorld
                 else if (keyboard.bKey.wasPressedThisFrame) TogglePage(Page.Dex);
                 else if (keyboard.cKey.wasPressedThisFrame) TogglePage(Page.Craft);
                 else if (keyboard.jKey.wasPressedThisFrame) TogglePage(Page.Achievements);
+                else if (keyboard.xKey.wasPressedThisFrame) SwitchWeapon();
                 else if (keyboard.escapeKey.wasPressedThisFrame) Back();
             }
 
@@ -521,6 +522,15 @@ namespace TinyWorld
             return true;
         }
 
+        /// <summary>잠자리채와 만들어 둔 설계도 무기를 차례로 바꿔 든다</summary>
+        public void SwitchWeapon()
+        {
+            if (!CanControl) return;
+            if (!Workshop.HoldNext()) { GameUI.Instance.Toast("바꿔 들 무기가 없습니다. 마을에서 설계도를 얻어 만드세요"); return; }
+            Sfx.Play(Sound.Craft, 0.5f, 0f, 1.2f);
+            GameUI.Instance.Toast(Workshop.HeldName);
+        }
+
         public void Eat(float ratio, Vector3 at)
         {
             player.Heal(ratio);
@@ -612,7 +622,7 @@ namespace TinyWorld
             if (state == State.Ending) return;
             if (Random.value < 0.1f)
             {
-                var finds = System.Array.FindAll(database.props, p => p.element == species.element && p.bonus == 0f);
+                var finds = System.Array.FindAll(database.props, p => p.element == species.element && p.bonus == 0f && !p.sold);
                 var found = finds[Random.Range(0, finds.Length)];
                 Vivarium.Give(found, 1);
                 GameUI.Instance.Toast($"{species.displayName}의 선물: {found.displayName}");

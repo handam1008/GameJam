@@ -10,7 +10,8 @@ namespace TinyWorld
     {
         static readonly string[] medals = { "동메달", "은메달", "금메달" };
 
-        [TextArea] public string rule;
+        public PlayKeeper keeper;
+        [Tooltip("하겠다고 하면 나타나고 끝나면 사라지는 것")] public Transform[] props = new Transform[0];
         public string unit = "개";
         [Tooltip("동, 은, 금에 필요한 점수")] public int[] goals = { 10, 20, 30 };
         [Tooltip("처음 딴 메달의 선물")] public Cost[] bronze = new Cost[0], silver = new Cost[0], gold = new Cost[0];
@@ -26,8 +27,16 @@ namespace TinyWorld
         string BestKey => "기록 " + title;
         string MedalKey => "메달 " + title;
 
-        /// <summary>시작하기 전에 자리로 데려간다</summary>
-        protected virtual IEnumerator Ready() { yield break; }
+        public override string Prompt => "E 이야기하기";
+        public override Transform Shape => keeper.model;
+
+        protected virtual void Awake()
+        {
+            foreach (var prop in props) prop.gameObject.SetActive(false);
+        }
+
+        /// <summary>놀이에 쓰는 것이 나타난다. 자리로 데려가야 하면 이어서 데려간다</summary>
+        protected virtual IEnumerator Ready() { yield return new WaitForSeconds(PopIn.Show(props)); }
         protected abstract void Begin();
         protected abstract void Clear();
         /// <summary>끝난 뒤 돌아오는 길</summary>
@@ -36,17 +45,19 @@ namespace TinyWorld
         protected override void Open()
         {
             int best = Game.Places[BestKey];
-            Ask(rule + (best > 0 ? $"\n가장 좋은 기록 {best}{unit}" : ""), "시작하기");
+            keeper.Invite((best > 0 ? $"지금까지 가장 좋은 기록은 {best}{unit}! " : "") + Goal, Go);
         }
 
-        void Ask(string words, string go)
+        string Goal
         {
-            int medal = Game.Places[MedalKey];
-            string next = medal < 3 ? $"{medals[medal]}까지 {goals[medal]}{unit}" : "금메달을 땄어요";
-            PlacePage.Open(title, () => words,
-                new PlaceChoice { name = go, help = next, pick = () => { Game.ClosePage(); StartCoroutine(Play()); } },
-                PlacePage.Close("그만두기"));
+            get
+            {
+                int medal = Game.Places[MedalKey];
+                return medal < 3 ? $"{medals[medal]}은 {goals[medal]}{unit}부터야." : "금메달까지 다 땄네!";
+            }
         }
+
+        void Go() => StartCoroutine(Play());
 
         IEnumerator Play()
         {
@@ -80,27 +91,29 @@ namespace TinyWorld
             yield return new WaitForSeconds(1.1f);
             yield return Leave();
             PlayBoard.Hide();
+            PopIn.Hide(props);
             Now = null;
             reach = usualReach;
             int medal = goals.Count(g => score >= g), had = Game.Places[MedalKey];
-            string words = medal > 0 ? $"{score}{unit}! {medals[medal - 1]}이에요." : $"{score}{unit}! {goals[0]}{unit}부터 동메달이에요.";
+            string words = medal > 0 ? $"{score}{unit}! {medals[medal - 1]}이야!" : $"{score}{unit}! 아깝다.";
             if (score > Game.Places[BestKey])
             {
                 Game.Places[BestKey] = score;
-                words += " 새 기록이에요.";
+                words += " 새 기록이야!";
             }
             string gift = Gifts(medal, had);
-            if (gift != "") words += "\n" + gift + "를 받았어요.";
+            if (gift != "") words += "\n선물이야. " + gift + "!";
             int pay = Prize(medal, had);
             if (pay > 0)
             {
-                words += $"\n{pay}골드를 벌었어요.";
+                words += $"\n{pay}골드{(gift != "" ? "도" : "를")} 줄게!";
                 Game.Earn(pay, Game.player.Center + Vector3.up);
             }
             if (medal > had) Game.Places[MedalKey] = medal;
             if (medal > 0) Fx.Confetti(Game.player.Center, 20 + medal * 20);
             while (!Game.CanControl) yield return null;
-            Ask(words, "다시 하기");
+            if (medal > 0) keeper.Hop(4);
+            keeper.Ask(new[] { words, Goal + " 한 번 더 할래?" }, "한 번 더!", Go);
         }
 
         public static int Prize(int medal, int had)

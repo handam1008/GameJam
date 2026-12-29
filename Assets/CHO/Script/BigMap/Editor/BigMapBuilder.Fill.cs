@@ -209,7 +209,7 @@ namespace TinyWorld
                 if (seed % 2 == 0) HipRoof(kit, 2.9f, new Vector2(6.4f, 5.8f), new Vector2(0.4f, 0.34f), 3.3f, roof, 6, 0.8f, "wood", "6B4A32");
                 else { TileRoof(kit, V(0f, 2.55f, 0f), 6f, 6f, 2.7f, roof, seed, "6B4A32", 5); GableEnd(kit, V(0f, 2.8f, 0f), 2.1f, 3.6f, 1.9f, wall, "6B4A32"); }
                 kit.Use("paint").Tint("5E3C26").Rod(V(2.6f, 2.9f, 2.3f), V(2.6f, 2.36f, 2.3f), 0.03f, 0.03f, 5);
-                LampHead(kit, V(2.6f, 2f, 2.3f), seed % 3 == 0 ? "9FE07A" : seed % 3 == 1 ? "FFC03A" : "FF9A4A", "5E3C26", 0.32f);
+                PaperLamp(kit, V(2.6f, 1.86f, 2.3f), seed % 3 == 0 ? "9FE07A" : seed % 3 == 1 ? "FFC03A" : "FF9A4A", "5E3C26", 0.32f);
             });
             kit.Use("wood").Tint("7A5E42");
             foreach (var (a, b) in new[] { (V(-3f, 0f, 2.9f), V(-3f, 0f, -2.9f)), (V(3f, 0f, -2.9f), V(3f, 0f, 2.9f)), (V(-3f, 0f, 2.9f), V(-1.7f, 0f, 2.9f)), (V(3f, 0f, 2.9f), V(1.7f, 0f, 2.9f)) })
@@ -270,7 +270,7 @@ namespace TinyWorld
                     if (i == count - 1) string_.Rod(q + V(0f, -0.4f, 0f), q + V(0f, 3.5f, 0f), 0.09f, 0.07f, 7);
                     Vector3 On(float s) => Vector3.Lerp(p, q, s) + V(0f, 3.4f - 2.2f * s * (1f - s), 0f);
                     string_.Use("paint").Tint("4A3A2C").Tube(Enumerable.Range(0, 9).Select(j => On(j / 8f)).ToArray(), _ => 0.025f, 5);
-                    for (int j = 1; j < 4; j++) LampHead(string_, On(j / 4f) + V(0f, -0.3f, 0f), glow[(i + j) % 4], "5E3C26", 0.17f);
+                    for (int j = 1; j < 4; j++) PaperLamp(string_, On(j / 4f) + V(0f, -0.35f, 0f), glow[(i + j) % 4], "5E3C26", 0.17f);
                 }
             }
             Lights(588f, 1071.6f, 611f, 1078.6f, 1.75f, 4); Lights(623.6f, 1080.8f, 651f, 1084.8f, 1.75f, 4); Lights(623.4f, 1070f, 636f, 1048f, -1.75f, 4); Lights(634f, 1045.4f, 602f, 1046.2f, 1.45f, 5);

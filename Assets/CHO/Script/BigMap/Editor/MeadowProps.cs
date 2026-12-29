@@ -10,7 +10,7 @@ namespace TinyWorld
     /// 상자, 채집물, 이정표 건물의 모델. 이슬 초원 마을과 같은 나무, 돌, 물감 재질과 같은 나무, 바위 모델을 쓴다.
     /// 크기와 놓이는 자리는 예전 모델과 같다.
     /// </summary>
-    static class MeadowProps
+    static partial class MeadowProps
     {
         const string Metal = "D9A441", MetalDark = "8A6430", Timber = "7A5233", TimberDark = "5A3A26", Plank = "A8713F";
 
@@ -248,7 +248,9 @@ namespace TinyWorld
                 case "Log": Grow(t, "Log_1/Moss", 1.3f); break;
                 case "Branch": Grow(t, "Branch_1/Oak", 0.95f, V(0, 0.02f, 0)); break;
                 case "Daisy": Grow(t, "Bloom_1/White", 0.82f); Grow(t, "Bloom_1/White", 0.6f, V(0.22f, 0, 0.12f), 110f); break;
-                case "Bush": Grow(t, "BerryShrub_1/Berry", 0.98f); break;
+                case "Bush":
+                    FruitBush(t, "Nature Bush Berries", 0.98f, 10, 0.04f);
+                    break;
                 case "Boulder":
                     FloraBuilder.Boulder("Moss_1", "Moss", t, V(-0.05f, 0.33f, 0), V(0.95f, 0.76f, 0.95f), V(0, 25, 0));
                     FloraBuilder.Boulder("Stone_1", "Moss", t, V(0.42f, 0.13f, 0.3f), V(0.5f, 0.34f, 0.38f), V(0, 70, 0));

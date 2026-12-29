@@ -37,8 +37,9 @@ namespace TinyWorld
         static Keyboard Keys => Keyboard.current;
         static Gamepad Pad => Gamepad.current;
 
-        void Awake()
+        protected override void Awake()
         {
+            base.Awake();
             log.gameObject.SetActive(false);
             Show(false);
             lengths = new float[river.Length];
@@ -62,6 +63,7 @@ namespace TinyWorld
 
         protected override IEnumerator Ready()
         {
+            yield return base.Ready();
             var (at, way) = River(0f);
             yield return Game.TravelTo(at + Vector3.up * Deck, Quaternion.LookRotation(way).eulerAngles.y, () =>
             {
@@ -70,6 +72,7 @@ namespace TinyWorld
                 score = 0;
                 foreach (var t in things) t.gone = false;
                 Show(true);
+                foreach (var prop in props) prop.gameObject.SetActive(false);
                 log.gameObject.SetActive(true);
                 Game.player.Dismount();
                 Game.player.enabled = false;

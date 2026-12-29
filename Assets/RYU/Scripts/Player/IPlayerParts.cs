@@ -41,7 +41,8 @@ namespace TinyWorld
 
     public interface IStriker
     {
-        void Strike(Combatant target);
+        void Strike(Combatant target, float share = 1f);
+        void Launch(ShotKind kind, Vector3 from, Vector3 direction, float share, Combatant target);
         void Shoot(Vector3 from, Vector3 direction, float speed, float range, Combatant target);
     }
 

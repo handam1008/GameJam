@@ -43,6 +43,24 @@ namespace TinyWorld
                 buttons[i].onClick.AddListener(() => Make(index));
             }
             pictures[(int)Craft.StrongNet].color = Palette.Gold;
+            AddBench();
+        }
+
+        // 닫기 버튼을 본떠 아래 가운데에 설계도 무기 화면으로 가는 버튼을 단다
+        void AddBench()
+        {
+            var bench = Instantiate(GameUI.Instance.closeButtons[0], transform);
+            bench.name = "BenchButton";
+            bench.onClick = new Button.ButtonClickedEvent();
+            bench.onClick.AddListener(WeaponBench.Open);
+            var place = (RectTransform)bench.transform;
+            place.anchorMin = place.anchorMax = place.pivot = new Vector2(0.5f, 0.5f);
+            place.anchoredPosition = new Vector2(0f, -462f);
+            place.sizeDelta = new Vector2(420f, 48f);
+            var label = bench.GetComponentInChildren<Text>(true);
+            label.text = "설계도 무기 만들기와 바꿔 들기";
+            label.alignment = TextAnchor.MiddleCenter;
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
         }
 
         void OnEnable() => Refresh();

@@ -6,7 +6,7 @@ using static TinyWorld.TinyWorldAssets;
 
 namespace TinyWorld
 {
-    // 잿불 분지에서 할 일: 화구 문, 식은 돌 둘, 용암 건널목
+    // 잿불 분지에서 할 일: 식은 돌 둘, 용암 건널목
     static partial class BigMapBuilder
     {
         // 월드 좌표로 잡는 땅 위 자리
@@ -14,7 +14,7 @@ namespace TinyWorld
 
         static void FirePlay(Transform fire)
         {
-            CraterDoor(fire);
+            FireTown(fire);
             SmithyStone(fire);
             GlassCave(fire);
             LavaCrossing(fire);
@@ -26,45 +26,6 @@ namespace TinyWorld
             kit.Tint(skin == "paint" ? "3E3346" : tone).Ring(V(0, 0, 0), 0.63f, 0.035f, default, 44, 8);
             foreach (int s in new[] { -1, 1 }) kit.Within(V(0, 0.25f * s, 0), V(-90f * s, 0, 0), Vector3.one, () => SpiralIcon(kit, skin == "paint" ? "FFB25A" : tone, 0.36f, 2.4f));
         });
-
-        static void CraterDoor(Transform fire)
-        {
-            // 정상 길 끝의 두 돌기둥 사이
-            var p = P(328f + 47f * Mathf.Cos(-72f * Mathf.Deg2Rad), 398f + 47f * Mathf.Sin(-72f * Mathf.Deg2Rad));
-            var t = Group("화구 문", fire, V(p.x, WorldLayout.Height(p.x, p.y), p.y), V(0, 18f, 0));
-            var gate = Spot<CraterGate>(t, "화구 문", V(0, 0.3f, 3f), 5f);
-            gate.before = Group("Edge", t).gameObject;
-            gate.door = Group("Door", t);
-            Set(Kit.Model("Crater Door", kit =>
-            {
-                // 굳은 용암 벽. 갈라진 틈으로 불빛이 샌다
-                var random = new System.Random(12);
-                float R(float a, float b) => Mathf.Lerp(a, b, (float)random.NextDouble());
-                kit.Use("paint").Tint("2B222B").Box(V(0, 3.6f, 0), V(7.4f, 9.4f, 0.9f), default, 0.2f, 0.94f);
-                kit.Use("glow#FF6A20").Box(V(0, 3.4f, 0), V(7f, 8.6f, 1.1f), default, 0.05f, 0.94f);
-                for (int row = 0; row < 6; row++)
-                    for (int i = 0; i < 4; i++)
-                    {
-                        float w = 7.3f / 4f, x = (i - 1.5f) * w + (row % 2) * 0.3f - 0.15f;
-                        foreach (int f in new[] { -1, 1 }) kit.Use("paint").Block(V(x, row * 1.42f + 0.1f, 0.56f * f), V(w - R(0.06f, 0.16f), 1.42f - R(0.06f, 0.14f), R(0.55f, 0.8f)), new[] { "4A3C46", "584853", "3E323D" }[(i * 2 + row) % 3], i * 5 + row * 7 + f, V(0, 0, R(-3f, 3f)), 0.3f, 0.07f);
-                    }
-                foreach (int f in new[] { -1, 1 })
-                    foreach (int s in new[] { -1, 1 })
-                        kit.Use("paint").Tint("8A7A94").Ring(V(1.55f * s, 3.1f, 1f * f), 0.9f, 0.17f, V(90, 0, 0), 48, 12).Tint("1B141C").Extrude(V(1.55f * s, 3.1f, 0.93f * f), Kit.Disc(0.8f, 48), 0.06f, V(0, f > 0 ? 0 : 180f, 0), 0.01f);
-                foreach (int f in new[] { -1, 1 }) kit.Within(V(0, 5.6f, 1.02f * f), f > 0 ? 0f : 180f, () => SpiralIcon(kit, "FFB25A", 1.1f, 2.8f));
-            }, false, q => Lamp(q, V(0, 3f, 3f), Big.Hex("FF7A2A"), 13f, 8f)), gate.door, Vector3.zero);
-            Box(gate.door, V(0, 4f, 0), V(7.6f, 10f, 1.4f));
-            var stone = CoolStoneModel("Cool Stone Lit", "bright#FFB25A", "FFFFFF");
-            gate.stones = new[] { -1, 1 }.Select(s => { var one = Group("Stone", gate.door, V(1.55f * s, 3.1f, 1.06f), V(90, 0, 0)); Set(stone, one, Vector3.zero, 1.18f); return one.gameObject; }).ToArray();
-            // 돌기둥 옆으로 돌아가지 못하게 잇는 바위
-            Set(Kit.Model("Crater Wings", kit =>
-            {
-                var random = new System.Random(4);
-                float R(float a, float b) => Mathf.Lerp(a, b, (float)random.NextDouble());
-                foreach (int s in new[] { -1, 1 })
-                    for (int i = 0; i < 5; i++) kit.Use("paint").Rock(V(s * (6.2f + i * 1.7f), 1.6f - i * 0.5f, R(-0.6f, 0.4f) - i * 0.35f), V(R(1.5f, 1.9f), 6.2f - i * 0.6f + R(-0.6f, 0.6f), R(1.5f, 2f)), "2A2129", "6A5661", i * 3 + s + 5, V(R(-5f, 5f), R(0, 90), -s * R(0f, 7f)), 0.16f, null, 38, 28);
-            }, true), t, Vector3.zero);
-        }
 
         static CoolStone Stone(Transform at, int number, int hits, Vector3 step, float reach)
         {

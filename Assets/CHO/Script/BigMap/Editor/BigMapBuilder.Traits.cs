@@ -99,14 +99,14 @@ namespace TinyWorld
         static void Pillow(Kit kit, Vector3 at, Vector3 size, float yaw = 0f) => kit.Within(at, yaw, () => { kit.Use("paint").Tint("FFFDF4").Ball(Vector3.zero, size / 2f, default, 18, 10); foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 }) kit.Ball(V(size.x * 0.42f * a, 0, size.z * 0.42f * b), V(size.x * 0.13f, size.y * 0.24f, size.z * 0.13f), default, 10, 6); });
 
         // 입을 벌린 큰 조개. 앞(+z)으로 벌어진다
-        static void Clam(Kit kit, Vector3 at, float size, float open, string dark, string pale) => kit.Within(at, V(0, 0, 0), Vector3.one * size, () =>
+        static void Clam(Kit kit, Vector3 at, float size, float open, string dark, string pale, bool lower = true) => kit.Within(at, V(0, 0, 0), Vector3.one * size, () =>
         {
             Vector3 Valve(float u, float v, float lift, float inset)
             {
                 float a = Mathf.Lerp(-86f, 86f, u) * Mathf.Deg2Rad, r = 2f * v, wave = v * v * (0.2f * Mathf.Cos(u * Mathf.PI * 12f));
                 return V(Mathf.Sin(a) * (r + wave * 0.4f), lift * (0.95f * Mathf.Sin(v * 2.2f) + wave * 0.6f) - inset * lift, Mathf.Cos(a) * (r + wave));
             }
-            foreach (int s in new[] { 1, -1 })
+            foreach (int s in lower ? new[] { 1, -1 } : new[] { 1 })
                 kit.Within(V(0, 0.8f, -1.1f), V(s > 0 ? -open : 4f, 0, 0), Vector3.one, () =>
                 {
                     kit.Use("shell").Surface(48, 12, (u, v) => Valve(u, v, s, 0f), (u, v) => Color.Lerp(Kit.Hex(dark), Kit.Hex(pale), v) * (Mathf.Cos(u * Mathf.PI * 12f) > 0f ? 1f : 0.86f), false, false, s);
@@ -359,24 +359,30 @@ namespace TinyWorld
             foreach (int s in new[] { -1, 1 })
             {
                 kit.Use("wood").Tint("5E3C26").Tube(new[] { V(4f * s, 0, 3.6f), V(4f * s, 3.4f, 3.7f), V(3.2f * s, 4.1f, 3.9f) }, q => 0.11f, 8);
-                for (int i = 0; i < 2; i++) LampHead(kit, V((3.2f - i * 0.2f) * s, 3.4f - i * 1.35f, 3.95f), glow[(i + (s > 0 ? 2 : 0)) % 4], "5E3C26", 0.34f);
+                for (int i = 0; i < 2; i++) PaperLamp(kit, V((3.2f - i * 0.2f) * s, 3.4f - i * 1.35f, 3.95f), glow[(i + (s > 0 ? 2 : 0)) % 4], "5E3C26", 0.3f);
                 kit.Use("paint").Tint("3E2A1E").Rod(V(3.2f * s, 4.05f, 3.9f), V(3.05f * s, 2f, 3.95f), 0.025f, 0.025f, 5);
             }
         }, kit =>
         {
             kit.Use("wood").Tint("5E3C26").Box(V(0, 3.42f, 0), V(7.6f, 0.34f, 6.6f), default, 0.08f);
-            Vector2[] body = { Kit.P(0, 0), Kit.P(2.3f, 0), Kit.P(3f, 0.9f), Kit.P(3.25f, 2.1f), Kit.P(3f, 3.4f), Kit.P(2.2f, 4.3f), Kit.P(0, 4.3f) };
-            kit.Use("glow#FFB83E").Lathe(V(0, 3.75f, 0), 40, body);
-            kit.Use("bright#FFE9A0").Ball(V(0, 5.4f, 0), V(2.9f, 1.5f, 2.9f), default, 24, 12);
-            kit.Use("paint").Tint("4A2F22");
-            for (int i = 0; i < 12; i++) { var o = Quaternion.Euler(0, i * 30f + 15f, 0); kit.Tube(Enumerable.Range(0, 11).Select(k => { float q = Mathf.Lerp(1f, 5f, k / 10f); int j = Mathf.Min((int)q, 4); var p = Vector2.Lerp(body[j], body[j + 1], q - j); return V(0, 3.75f, 0) + o * V(0, p.y, p.x + 0.04f); }).ToArray(), q => 0.1f, 6); }
-            foreach (var (y, r) in new[] { (4.65f, 3f), (5.85f, 3.26f), (7.15f, 3.02f) }) kit.Ring(V(0, y, 0), r, 0.1f, default, 44, 6);
+            // 살이 층층이 든 커다란 종이 몸을 나무 살 여덟 개가 감싼다
+            var heart = V(0, 5.9f, 0);
+            PaperBody(kit, heart, 3f, 2.15f, "FFB83E", 9, 64, 6);
+            for (int i = 0; i < 8; i++)
+            {
+                var o = Quaternion.Euler(0, i * 45f + 22.5f, 0);
+                kit.Use("paint").Tint("4A2F22").Tube(Enumerable.Range(0, 25).Select(k => { var p = PaperLine(k / 24f, 3f, 2.15f, 1, 0f); return heart + o * V(0, p.y, p.x + 0.05f); }).ToArray(), q => 0.085f, 12);
+                kit.Tint("E9B949").Ball(heart + o * V(0, 0, 3.32f), V(0.17f, 0.17f, 0.1f), V(0, i * 45f + 22.5f, 0), 20, 12);
+            }
+            foreach (int s in new[] { -1, 1 }) kit.Within(heart + V(0, 0, 3.3f * s), s > 0 ? 0f : 180f, () => kit.Use("paint").Tint("8E3A22").Tube(Enumerable.Range(0, 49).Select(i => { float q = i / 48f, a = q * Mathf.PI * 4.8f; return V(Mathf.Cos(a) * q * 0.86f, Mathf.Sin(a) * q * 0.86f, -0.16f * q * q); }).ToArray(), q => 0.05f + 0.03f * q, 10));
+            kit.Use("paint").Tint("E9B949").Ring(heart, 3.27f, 0.055f, default, 64, 8);
+            kit.Tint("4A2F22");
             kit.Drum(V(0, 3.55f, 0), 2.6f, 0.42f, 32, 0.08f);
             kit.Tint("6B4430").Lathe(V(0, 7.95f, 0), 36, new[] { Kit.P(0, 0), Kit.P(3.5f, -0.1f), Kit.P(3.7f, 0.1f), Kit.P(2.6f, 0.75f), Kit.P(1.2f, 1.5f), Kit.P(0.55f, 2.1f), Kit.P(0, 2.2f) });
             kit.Tint("F2C14E").Ring(V(0, 10.9f, 0), 0.75f, 0.16f, V(90, 0, 0), 26, 8).Drum(V(0, 9.95f, 0), 0.42f, 0.3f, 16, 0.05f);
             // 처마에 줄줄이 매단 작은 등불
             string[] tones = { "FF8A5A", "9FE07A", "FFD35C", "C99BFF", "7CD6F0" };
-            for (int i = 0; i < 10; i++) { var o = Quaternion.Euler(0, i * 36f, 0) * V(0, 7.95f, 3.45f); kit.Use("paint").Tint("3E2A1E").Rod(o, o + V(0, -0.5f, 0), 0.025f, 0.025f, 5); LampHead(kit, o + V(0, -0.85f, 0), tones[i % 5], "4A2F22", 0.25f); }
+            for (int i = 0; i < 10; i++) { var o = Quaternion.Euler(0, i * 36f, 0) * V(0, 7.95f, 3.45f); kit.Use("paint").Tint("3E2A1E").Rod(o, o + V(0, -0.5f, 0), 0.025f, 0.025f, 5); PaperLamp(kit, o + V(0, -0.85f, 0), tones[i % 5], "4A2F22", 0.25f); }
         }, p => Lamp(p, V(0, 6f, 4.4f), Big.Hex("FFB43A"), 22f, 9f));
 
         // 이파리 지붕 위에 초록 약이 끓는 큰 물약병
@@ -556,7 +562,7 @@ namespace TinyWorld
         {
             kit.Use("paint").Tube(new[] { V(0, -0.5f, -1.9f), V(0.15f, 1.8f, -1.75f), V(0, 3.9f, -0.5f) }, q => 0.62f - 0.2f * q, 18, (u, v) => Color.Lerp(Kit.Hex("CDB98A"), Kit.Hex("FFF3CF"), v * 1.4f));
             kit.Cap(V(0, 3.75f, -0.1f), 3.5f, 2.5f, "8C5BB8", "FFE9A8", "9FE07A", 13, 0.15f, 6, 0.1f);
-            for (int i = 0; i < 9; i++) { var o = Quaternion.Euler(0, i * 40f, 0) * V(0, 3.62f, 3.1f) + V(0, 0, -0.1f); kit.Use("paint").Tint("3E2A1E").Rod(o, o + V(0, -0.4f, 0), 0.02f, 0.02f, 5); LampHead(kit, o + V(0, -0.66f, 0), i % 2 == 0 ? "9FE07A" : "FFC03A", "4A2F22", 0.17f); }
+            for (int i = 0; i < 9; i++) { var o = Quaternion.Euler(0, i * 40f, 0) * V(0, 3.62f, 3.1f) + V(0, 0, -0.1f); kit.Use("paint").Tint("3E2A1E").Rod(o, o + V(0, -0.4f, 0), 0.02f, 0.02f, 5); PaperLamp(kit, o + V(0, -0.66f, 0), i % 2 == 0 ? "9FE07A" : "FFC03A", "4A2F22", 0.17f); }
             foreach (int s in new[] { -1, 1 })
             {
                 kit.Use("stone").Tint("A8694A").Lathe(V(2.7f * s, -0.1f, 0.9f), 18, new[] { Kit.P(0, 0), Kit.P(0.5f, 0), Kit.P(0.7f, 0.8f), Kit.P(0.78f, 0.82f), Kit.P(0.76f, 0.95f), Kit.P(0.6f, 0.9f), Kit.P(0, 0.8f) });
@@ -572,7 +578,7 @@ namespace TinyWorld
             kit.Tint("8D6244").Beam(V(-1.7f, 3.1f, 0), V(1.7f, 3.1f, 0), 0.2f, 0.22f);
             HullRoof(kit, 3.2f, 2.6f, 1.5f, 1.35f);
             foreach (int s in new[] { -1, 1 }) kit.Within(V(0, 0, 0.24f), V(0, 0, 24f * s), Vector3.one, () => { kit.Use("wood").Tint("D9B380").Rod(V(1.2f * s, 0.4f, 0), V(1.2f * s, 3.4f, 0), 0.06f, 0.05f, 7).Box(V(1.2f * s, 3.9f, 0), V(0.42f, 1.1f, 0.07f), default, 0.03f); });
-            kit.Use("paint").Tint("3E2A1E").Rod(V(0, 3f, 0), V(0, 2.75f, 0), 0.03f, 0.03f, 5); LampHead(kit, V(0, 2.4f, 0), "FFC03A", "5E3C26", 0.27f);
+            kit.Use("paint").Tint("3E2A1E").Rod(V(0, 3f, 0), V(0, 2.75f, 0), 0.03f, 0.03f, 5); PaperLamp(kit, V(0, 2.4f, 0), "FFC03A", "5E3C26", 0.27f);
             kit.Tint("E8603C").Ring(V(-1.35f, 1.2f, 0.22f), 0.4f, 0.12f, V(90, 0, 0), 20, 7);
         }, true, p => Lamp(p, V(0, 2.3f, 0.4f), Big.Hex("FFB43A"), 7f, 4f));
     }

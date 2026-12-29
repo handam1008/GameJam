@@ -36,11 +36,20 @@ namespace TinyWorld
 
         public bool Near(Vector3 position) => Vector3.Distance(position, point.position) < reach;
 
+        /// <summary>닿는 곳이 겹치면 가장 가까운 것을 고른다</summary>
         public static Landmark Usable(Vector3 position)
         {
+            Landmark best = null;
+            float nearest = float.MaxValue;
             foreach (var l in All)
-                if (!l.Done && l.kind != LandmarkKind.Tower && l.Near(position)) return l;
-            return null;
+            {
+                if (l.Done || l.kind == LandmarkKind.Tower || !l.Near(position)) continue;
+                float distance = Vector3.Distance(position, l.point.position);
+                if (distance >= nearest) continue;
+                nearest = distance;
+                best = l;
+            }
+            return best;
         }
 
         /// <summary>상자처럼 한 번 쓰고 끝나지 않는 장소가 직접 할 일을 하면 true</summary>
