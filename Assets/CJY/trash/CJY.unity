@@ -52939,17 +52939,26 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: TinyWorld::TinyWorld.PlayerController
   maxHp: 120
-  moveSpeed: 7
-  dodgeSpeed: 17
-  swingDamage: 14
-  swingInterval: 0.45
-  swingReach: 3.4
-  catchReach: 5
   hpPerLevel: 10
+  swingDamage: 14
   damagePerLevel: 1
-  scoopInterval: 0.4
   model: {fileID: 1623483364}
   view: {fileID: 1608981248}
+  input: {fileID: 11400000, guid: 0be00b5863788ba498ba2297e7eb9562, type: 2}
+  movement:
+    moveSpeed: 7
+    dodgeSpeed: 17
+    jumpSpeed: 9.4
+    rideSpeed: 12.5
+    climbSpeed: 5
+  net:
+    swingInterval: 0.45
+  attack:
+    swingReach: 3.4
+  catcher:
+    catchReach: 5
+  gathering:
+    scoopInterval: 0.4
 --- !u!143 &1087151572
 CharacterController:
   m_ObjectHideFlags: 0

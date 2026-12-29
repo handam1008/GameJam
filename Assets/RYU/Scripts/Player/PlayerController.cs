@@ -1,0 +1,149 @@
+using UnityEngine;
+
+namespace TinyWorld
+{
+    public class PlayerController : Combatant, IMotor, IStriker
+    {
+        public float maxHp = 120f;
+        public float hpPerLevel = 10f;
+        public float swingDamage = 14f;
+        public float damagePerLevel = 2f;
+        public Transform model;
+        public ThirdPersonCamera view;
+        public InputReader input;
+
+        [SerializeField] PlayerMovement movement = new PlayerMovement();
+        [SerializeField] PlayerNet net = new PlayerNet();
+        [SerializeField] PlayerAttack attack = new PlayerAttack();
+        [SerializeField] PlayerCatcher catcher = new PlayerCatcher();
+        [SerializeField] PlayerGathering gathering = new PlayerGathering();
+
+        GameManager game;
+        PlayerAim aim;
+        PlayerRiding riding;
+        PlayerVisual visual;
+        IInputListener[] listeners;
+        ITickable[] tickables;
+        IControllable[] controllables;
+
+        public Growth Growth { get; private set; } = new Growth();
+        public float Attack => swingDamage + damagePerLevel * (Growth.Level - 1);
+        public Combatant FocusTarget => attack.Target;
+        public Creature Mount => riding.Mount;
+        public bool CanRide => riding.CanRide;
+        public float RunBlend => visual.RunBlend;
+        public bool Grounded => Body.isGrounded;
+
+        Vector3 IMotor.Velocity => Body.velocity;
+        float IMotor.Pace => Pace;
+        float IMotor.FallSpeed { get => fallSpeed; set => fallSpeed = value; }
+        float IMotor.GravityScale { set => gravity = Gravity * value; }
+
+        void Awake()
+        {
+            Team = Team.Player;
+            Label = "채집가";
+            Body.excludeLayers = 1 << WorldLayout.ShoreLayer;
+            MaxHp = Hp = maxHp;
+            flash = gameObject.AddComponent<HitFlash>();
+            flash.Bind(model);
+            Assemble();
+        }
+
+        void Assemble()
+        {
+            game = GameManager.Instance;
+            var supplies = game.Workshop;
+            var pose = new PlayerPose();
+            aim = new PlayerAim(transform, view.transform);
+            riding = new PlayerRiding(input, transform, pose, game, game, supplies);
+            movement.Init(input, this, riding, pose, game, view);
+            attack.Init(input, this, riding, this, net, aim);
+            catcher.Init(input, this, riding, supplies, net, aim);
+            gathering.Init(input, this, game, net);
+            visual = new PlayerVisual(model, this, movement, riding, supplies, pose, net, Body.skinWidth);
+
+            listeners = new IInputListener[] { movement, attack, catcher, gathering, riding, new PlayerCommands(input, game, game, game) };
+            tickables = new ITickable[] { movement, gathering, net, pose, visual, new PlayerFootsteps(this, riding, visual) };
+            controllables = new IControllable[] { movement, gathering, catcher, attack };
+        }
+
+        protected override void OnEnable()
+        {
+            base.OnEnable();
+            foreach (var listener in listeners) listener.Connect();
+            view.Connect(input);
+            input.Enable();
+        }
+
+        protected override void OnDisable()
+        {
+            input.Disable();
+            view.Disconnect(input);
+            foreach (var listener in listeners) listener.Disconnect();
+            base.OnDisable();
+        }
+
+        void Update()
+        {
+            foreach (var tickable in tickables) tickable.Tick();
+            if (!game.CanControl) { Move(Vector3.zero); return; }
+            foreach (var controllable in controllables) controllable.Control();
+        }
+
+        void OnControllerColliderHit(ControllerColliderHit hit) => movement.Touch(hit.normal);
+
+        public void Restore(int level, int exp)
+        {
+            Growth = new Growth(level, Growth.Max, exp);
+            MaxHp = Hp = maxHp + hpPerLevel * (level - 1);
+        }
+
+        public bool GainExp(int amount)
+        {
+            int levels = Growth.Gain(amount);
+            if (levels == 0) return false;
+            MaxHp += hpPerLevel * levels;
+            if (!IsDown) HealFull();
+            return true;
+        }
+
+        public void HealFull() => Hp = MaxHp;
+        public void Heal(float ratio) => Hp = Mathf.Min(MaxHp, Hp + MaxHp * ratio);
+
+        public void Drain(float amount, float floor)
+        {
+            if (Hp <= MaxHp * floor) return;
+            Hp = Mathf.Max(MaxHp * floor, Hp - amount);
+            if (IsDown) OnDown();
+        }
+
+        public Combatant AimedEnemy() => aim.Enemy();
+        public IShrinkable AimedShrinkable() => catcher.Aimed;
+        public void ForgetTarget(Combatant target) => attack.Forget(target);
+        public void DelayScoop(float seconds) => gathering.Delay(seconds);
+        public void Dismount() => riding.Dismount();
+
+        void IMotor.Move(Vector3 velocity) => Move(velocity);
+        void IMotor.Climb(Vector3 velocity) => Body.Move(velocity * Time.deltaTime);
+        void IMotor.Face(Vector3 direction, float speed) => Face(direction, speed);
+        void IStriker.Strike(Combatant target) => target.TakeDamage(Attack, Element.None, this);
+
+        public override void TakeDamage(float amount, Element element, Combatant source)
+        {
+            if (movement.Dodging || !game.CanTakeDamage) return;
+            base.TakeDamage(amount, element, source);
+        }
+
+        protected override void ShowHit(Element element, float multiplier)
+        {
+            flash.Play();
+            Fx.Impact(Center, ElementChart.Color(element), false);
+            Sfx.Play(Sound.Hurt);
+            Feel.Shake(0.35f);
+            GameUI.Instance.HurtFlash();
+        }
+
+        protected override void OnDown() => game.OnPlayerDown();
+    }
+}

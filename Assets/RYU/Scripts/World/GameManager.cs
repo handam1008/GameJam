@@ -10,7 +10,7 @@ namespace TinyWorld
     public enum Page { None, Map, Dex, Craft, Pause }
 
     [DefaultExecutionOrder(-100)]
-    public class GameManager : MonoBehaviour
+    public class GameManager : MonoBehaviour, IField, IGatherSite, ICompanions, IPantry
     {
         enum State { Title, Intro, Field, Vivarium, Menu, Busy, Ending }
 
@@ -60,6 +60,7 @@ namespace TinyWorld
         public bool WatchingTank => state == State.Vivarium || state == State.Ending;
         public bool CanControl => state == State.Field;
         public bool CanTakeDamage => state == State.Field;
+        public float SpeedScale => Hazards.SpeedScale;
         public bool ShowHud => state == State.Field || state == State.Busy;
         bool AtBase => state == State.Field && Vector3.Distance(player.transform.position, basePoint.position) < WorldLayout.BaseRadius;
         bool InBattle => boss != null && boss.Engaged || Combatant.All.OfType<Creature>().Any(c => c.IsGuardian && c.IsAggressive);

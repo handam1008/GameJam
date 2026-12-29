@@ -4,7 +4,7 @@ namespace TinyWorld
 {
     public enum Craft { Net, StrongNet, Cake, Saddle }
 
-    public class Workshop
+    public class Workshop : ISupplies
     {
         public class Recipe
         {
