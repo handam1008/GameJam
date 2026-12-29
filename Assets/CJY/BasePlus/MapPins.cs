@@ -21,9 +21,6 @@ namespace BasePlus
     {
         const float Arrived = 5f, MinimapPin = 28f;
         const float RimOfMinimap = 5f;
-        const string Closing = "일시정지   M으로 닫기", Help = "   휠 확대·축소   드래그 이동\n클릭 핑 찍기 / 지우기   이동 지점은 우클릭   미니맵 Ctrl+휠";
-
-        const string Travel = "눌러서 이동";
 
         class Pin
         {
@@ -105,14 +102,7 @@ namespace BasePlus
 
         public void Late()
         {
-            if (Game.Page == Page.Map)
-            {
-                if (!iconsReady) ReadyIcons();
-                string caption = big.caption.text;
-                if (caption == Closing) big.caption.text = Closing + Help;
-                else if (caption.EndsWith(Travel)) big.caption.text = caption + "   우클릭   핑 찍기";
-                else if (caption != "" && !caption.EndsWith("핑 찍기") && !caption.StartsWith(Closing)) big.caption.text = caption + "   클릭   핑 찍기";
-            }
+            if (Game.Page == Page.Map && !iconsReady) ReadyIcons();
             var here = Game.player.transform.position;
             // 원래 목표 표시도 테두리에 걸쳐 나가서 같이 가둔다.
             if (small.goal.gameObject.activeInHierarchy) Contain(small.goal, Vector2.zero, small.goal.rect.width * 0.5f);

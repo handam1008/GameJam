@@ -6,42 +6,20 @@ using UnityEngine.UI;
 
 namespace SnailPlus
 {
-    /// 들판 화면: 겹쳐 보는 지도, 등급 색
+    /// 들판 화면: 지도를 보는 동안 멈추기, 등급 색
     public class FieldScreen
     {
-        const float MapHeight = 840f;
-
         readonly GameManager game;
         readonly GameUI ui;
-        readonly GameObject realHud, spareHud, minimap;
-        readonly Text caption;
         readonly DexPanel dex;
         bool mapOpen;
 
-        public FieldScreen(Plus plus, GameManager game)
+        public FieldScreen(GameManager game)
         {
             this.game = game;
             ui = GameUI.Instance;
-            realHud = ui.hud;
-            spareHud = new GameObject("SpareHud");
-            spareHud.transform.SetParent(plus.transform, false);
-            minimap = realHud.GetComponentInChildren<MapView>(true).gameObject;
             dex = ui.dexPage.GetComponent<DexPanel>();
-            caption = RestyleMap();
             foreach (var text in ui.title.GetComponentsInChildren<Text>(true)) text.text = text.text.Replace("1~6 달팽이 소환", "1~6 달팽이 고르기   E 꺼내기와 넣기");
-        }
-
-        Text RestyleMap()
-        {
-            var view = ui.mapPage.GetComponentInChildren<MapView>(true);
-            ui.mapPage.transform.Find("Dim").GetComponent<Image>().color = Palette.Ink.Alpha(0.28f);
-            var size = WorldLayout.Size * Mathf.Min(1100f / WorldLayout.Size.x, MapHeight / WorldLayout.Size.y);
-            ((RectTransform)view.transform).sizeDelta = view.map.rectTransform.sizeDelta = size;
-            ((RectTransform)view.transform).anchoredPosition = new Vector2(0f, 20f);
-            view.map.color = view.map.color.Alpha(0.93f);
-            view.caption.rectTransform.anchorMin = view.caption.rectTransform.anchorMax = Vector2.one * 0.5f;
-            view.caption.rectTransform.anchoredPosition = new Vector2(0f, 20f + size.y * 0.5f + 20f);
-            return view.caption;
         }
 
         public void Tick()
@@ -54,19 +32,8 @@ namespace SnailPlus
         void ShowMap()
         {
             bool open = game.Page == Page.Map;
-            if (open != mapOpen)
-            {
-                mapOpen = open;
-                ui.hud = open ? spareHud : realHud;
-                realHud.SetActive(open || game.ShowHud);
-                if (open) Feel.Pause(true);
-                minimap.SetActive(!open);
-                ui.crosshair.enabled = !open;
-                ui.prompt.enabled = !open;
-                ui.markerText.enabled = !open;
-                ui.marker.GetComponentInChildren<Image>(true).enabled = !open;
-            }
-            if (open && caption.text == "") caption.text = "일시정지   M으로 닫기";
+            if (open && !mapOpen) Feel.Pause(true);
+            mapOpen = open;
         }
 
         void ShowColors()

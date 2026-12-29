@@ -52,6 +52,16 @@ namespace TinyWorld
         bool Whole => metres <= 0f;
 
         public float MinimapSpan => metres / zoom;
+
+        Vector2 WholeSpan
+        {
+            get
+            {
+                var size = map.rectTransform.rect.size;
+                return size * Mathf.Min(WorldLayout.Size.x / size.x, WorldLayout.Size.y / size.y) / zoom;
+            }
+        }
+
         public static bool ZoomKey => Keyboard.current != null && Keyboard.current.ctrlKey.isPressed;
 
         void OnEnable()
@@ -59,7 +69,9 @@ namespace TinyWorld
             if (Whole)
             {
                 zoom = 1f;
-                window = new Rect(WorldLayout.Origin, WorldLayout.Size);
+                var at = Game.player.transform.position;
+                window.size = WholeSpan;
+                PanTo(new Vector2(at.x, at.z) - window.size * 0.5f);
             }
         }
 
@@ -102,7 +114,7 @@ namespace TinyWorld
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, e.position, e.enterEventCamera, out var local) || !rect.rect.Contains(local)) return;
             var focus = WorldAt(local);
             zoom = Mathf.Clamp(zoom * (e.scrollDelta.y > 0 ? 1.25f : 0.8f), 1f, 8f);
-            window.size = WorldLayout.Size / zoom;
+            window.size = WholeSpan;
             PanTo(window.min + focus - WorldAt(local));
         }
 
@@ -223,7 +235,7 @@ namespace TinyWorld
             }
             foreach (var pin in pins) Refresh(pin);
             if (Whole) ShowLabels();
-            if (caption != null) caption.text = pointed == null ? "" : CanTravel(pointed) ? $"{pointed.name}   눌러서 이동" : pointed.name;
+            if (caption != null) caption.text = pointed == null ? "" : pointed.name;
         }
 
         void Refresh(Pin pin)
