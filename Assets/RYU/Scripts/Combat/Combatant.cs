@@ -148,7 +148,7 @@ namespace TinyWorld
             float bestSqr = range * range;
             foreach (var c in All)
             {
-                if (!c.Targetable || !filter(c)) continue;
+                if (c == null || !c.isActiveAndEnabled || !c.Targetable || !filter(c)) continue;
                 float sqr = (c.transform.position - from).sqrMagnitude;
                 if (sqr >= bestSqr) continue;
                 bestSqr = sqr;
