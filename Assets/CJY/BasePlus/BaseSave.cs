@@ -34,6 +34,8 @@ namespace BasePlus
         public bool controls;
         /// 물에 처음 들어갔을 때 나오는 수영 편을 마쳤다.
         public bool swim;
+        /// 처음 교배할 때 나오는 교배 편을 마쳤다.
+        public bool breed;
         public float heldFiber, heldWood;
 
         /// 아직 첫 비바리움을 만들지 않아 등이 비어 있다.

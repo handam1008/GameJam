@@ -57,6 +57,8 @@ namespace BasePlus
             return false;
         }
 
+        public static bool Busy => pairs.Count > 0;
+
         void OnDestroy() => pairs.Clear();
 
         void LateUpdate()

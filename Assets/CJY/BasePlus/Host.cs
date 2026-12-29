@@ -23,6 +23,7 @@ namespace BasePlus
         public MapPins Pins { get; private set; }
         public Tutorial Tutorial { get; private set; }
         public SwimLesson Swim { get; private set; }
+        public BreedLesson Breed { get; private set; }
         public Glow Glow { get; private set; }
         public Harvest Harvest { get; private set; }
 
@@ -45,7 +46,7 @@ namespace BasePlus
         ClamGuard clams;
         WaterPace fins;
         LadderGuard rungs;
-        EggLoss toll;
+        Collapse collapse;
         CraftSheet craft;
         HeroRig hero;
         Opening opening;
@@ -90,6 +91,7 @@ namespace BasePlus
             Pins = new MapPins(this, data);
             Swim = new SwimLesson(this, data);
             Tutorial = new Tutorial(this, data);
+            Breed = new BreedLesson(this, data);
             screen = new JarScreen(this);
             craft = new CraftSheet(this);
             slots = new SlotDrag(this);
@@ -104,7 +106,7 @@ namespace BasePlus
             clams = new ClamGuard(Game);
             fins = new WaterPace(Game);
             rungs = new LadderGuard(Game);
-            toll = new EggLoss(this);
+            collapse = new Collapse(this, hero);
             gameObject.AddComponent<RulesBefore>().host = this;
             gameObject.AddComponent<RulesAfter>().host = this;
             rideGather = new RideGather(this);
@@ -143,6 +145,7 @@ namespace BasePlus
             rules.Before();
             Tempers.Before();
             fins.Before();
+            rungs.Before();
         }
 
         public void AfterGame()
@@ -171,7 +174,7 @@ namespace BasePlus
             Desk.Late();
             screen.Late();
             craft.Late();
-            toll.Late();
+            collapse.Late();
             slots.Late();
             Names.Late();
             Pick.Late();
@@ -185,6 +188,7 @@ namespace BasePlus
             Pins.Late();
             Swim.Late();
             Tutorial.Late();
+            Breed.Late();
             Glow.Tick(Game.player.transform.position);
         }
 
@@ -205,6 +209,7 @@ namespace BasePlus
             Jars.Save(data);
             Pins.Save(data);
             Swim.Save(data);
+            Breed.Save(data);
             Tutorial.Save(data);
             data.Write();
         }
