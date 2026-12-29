@@ -10,7 +10,7 @@ namespace BasePlus
     /// 시작 화면의 제목을 바꾸고, 저장한 자리에서 띄운다. 저장이 없으면 씬에 놓인 처음 자리 그대로다.
     public class TitleSpot
     {
-        const string Title = "P@NGWORLD", OldTitle = "TINY WORLD";
+        const string Title = "달패리움", OldTitle = "TINY WORLD";
         const float BackSpace = 2.4f, ChestHeight = 1.3f;
 
         static readonly FieldInfo Saved = typeof(GameManager).GetField("saved", BindingFlags.Instance | BindingFlags.NonPublic);
