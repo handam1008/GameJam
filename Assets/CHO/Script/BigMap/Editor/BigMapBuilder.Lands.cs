@@ -114,7 +114,7 @@ namespace TinyWorld
                 }
             }
             kit.Put("Race Track", t, true);
-            Set(M.AppleSnail(), t, At(0.88f, -84f), 1.4f, 90f); Set(M.SwingSnail(), t, At(1.0f, -83f), 1.4f, 90f); Set(M.SlugSnail(), t, At(1.12f, -84f), 1.4f, 90f);
+            Set(M.AppleSnail(), t, At(0.88f, -84f), 1.4f, 90f); Set(M.Friend("Ground"), t, At(1.0f, -83f), 1.4f, 90f); Set(M.Friend("Slug"), t, At(1.12f, -84f), 1.4f, 90f);
         }
 
         // ---------- 바람개비 언덕 ----------

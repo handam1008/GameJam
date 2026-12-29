@@ -242,25 +242,25 @@ namespace TinyWorld
 
         static void BuildZones()
         {
-            Zone("plain", 572, 543, 17, 5, 1, 3, Props("덤불", "데이지", "참나무"), "Apple", "Swing");
-            Zone("plain", 654, 546, 15, 4, 2, 4, Props("덤불", "튤립", "참나무"), "Slug", "Apple");
-            Guardian(Zone("lake", 896, 387, 16, 4, 4, 7, PropsOf(Element.Water), "Cone", "Turban"), Element.Water, 960, 387);
-            Zone("lake", 864, 385, 16, 4, 3, 6, Props("버드나무", "부들", "연잎"), "Apple", "Cone");
-            Guardian(Zone("fire", 518, 261, 20, 5, 8, 11, PropsOf(Element.Fire), "Volcano", "Firefly"), Element.Fire, 523, 310);
-            Zone("fire", 508, 353, 15, 4, 8, 11, Props("바위", "수정"), "Firefly", "Volcano");
-            Zone("desert", 181, 524, 18, 4, 6, 9, Props("바위", "선인장", "수정"), "Desert");
-            Zone("desert", 162, 632, 14, 4, 7, 10, Props("바위 아치", "선인장"), "Desert", "Firefly");
-            Guardian(Zone("wind", 305, 676, 24, 6, 5, 8, PropsOf(Element.Wind), "Violet", "SeaButterfly", "Glaucus"), Element.Wind, 204, 705);
-            Zone("wind", 399, 635, 15, 4, 4, 7, Props("데이지", "튤립", "덤불"), "SeaButterfly", "Violet");
-            Zone("swamp", 599, 752, 16, 5, 5, 8, Props("고사리", "버섯", "통나무"), "Giant", "Slug", "Apple");
+            Zone("plain", 572, 543, 17, 5, 1, 3, Props("덤불", "데이지", "참나무"), "Apple", "Ground", "Grass");
+            Zone("plain", 654, 546, 15, 4, 2, 4, Props("덤불", "튤립", "참나무"), "Slug", "Apple", "Grass");
+            Guardian(Zone("lake", 896, 387, 16, 4, 4, 7, PropsOf(Element.Water), "Water", "Turban"), Element.Water, 960, 387);
+            Zone("lake", 864, 385, 16, 4, 3, 6, Props("버드나무", "부들", "연잎"), "Apple", "Water");
+            Guardian(Zone("fire", 518, 261, 20, 5, 8, 11, PropsOf(Element.Fire), "Volcano", "Fire"), Element.Fire, 523, 310);
+            Zone("fire", 508, 353, 15, 4, 8, 11, Props("바위", "수정"), "Fire", "Volcano");
+            Zone("desert", 181, 524, 18, 4, 6, 9, Props("바위", "선인장", "수정"), "Fossil");
+            Zone("desert", 162, 632, 14, 4, 7, 10, Props("바위 아치", "선인장"), "Fossil", "Fire");
+            Guardian(Zone("wind", 305, 676, 24, 6, 5, 8, PropsOf(Element.Wind), "Wind", "SeaButterfly", "Cheating"), Element.Wind, 204, 705);
+            Zone("wind", 399, 635, 15, 4, 4, 7, Props("데이지", "튤립", "덤불"), "SeaButterfly", "Wind");
+            Zone("swamp", 599, 752, 16, 5, 5, 8, Props("고사리", "버섯", "통나무"), "Mushroom", "Slug", "Apple");
             Zone("swamp", 540, 718, 13, 3, 5, 8, Props("고사리", "버섯"), "Slug");
-            Guardian(Zone("earth", 865, 608, 22, 5, 6, 9, PropsOf(Element.Earth), "Swing", "Giant"), Element.Earth, 893, 729);
-            Zone("earth", 814, 493, 16, 4, 5, 8, Props("참나무", "소나무", "버섯"), "Giant", "Swing", "Slug");
-            Zone("coral", 1105, 432, 17, 4, 7, 10, Props("산호", "조개"), "Turban", "Cone", "Glaucus");
-            Zone("coral", 1082, 493, 12, 3, 7, 10, Props("산호", "조개"), "Glaucus", "SeaButterfly");
-            Zone("pen", 1044, 684, 12, 3, 8, 11, Props("소나무", "버섯"), "Swing", "Giant");
-            Zone("mount", 593, 231, 16, 4, 10, 13, Props("수정", "바위"), "Firefly", "Volcano");
-            Zone("mount", 706, 191, 15, 4, 10, 13, Props("소나무", "수정"), "Glaucus", "Swing");
+            Guardian(Zone("earth", 865, 608, 22, 5, 6, 9, PropsOf(Element.Earth), "Ground", "Mushroom"), Element.Earth, 893, 729);
+            Zone("earth", 814, 493, 16, 4, 5, 8, Props("참나무", "소나무", "버섯"), "Mushroom", "Ground", "Slug");
+            Zone("coral", 1105, 432, 17, 4, 7, 10, Props("산호", "조개"), "Turban", "Water", "Cheating");
+            Zone("coral", 1082, 493, 12, 3, 7, 10, Props("산호", "조개"), "Cheating", "SeaButterfly");
+            Zone("pen", 1044, 684, 12, 3, 8, 11, Props("소나무", "버섯"), "Ground", "Mushroom");
+            Zone("mount", 593, 231, 16, 4, 10, 13, Props("수정", "바위"), "Fire", "Volcano");
+            Zone("mount", 706, 191, 15, 4, 10, 13, Props("소나무", "수정"), "Cheating", "Ground");
         }
 
         static void BuildWilds()
@@ -299,16 +299,16 @@ namespace TinyWorld
         {
             switch (region)
             {
-                case "plain": return new[] { "Apple", "Slug", "Swing" };
-                case "lake": return new[] { "Cone", "Turban", "Apple" };
-                case "fire": return new[] { "Volcano", "Firefly" };
-                case "desert": return new[] { "Desert", "Firefly" };
-                case "wind": return new[] { "Violet", "SeaButterfly", "Glaucus" };
-                case "swamp": return new[] { "Giant", "Slug" };
-                case "earth": return new[] { "Swing", "Giant", "Slug" };
-                case "coral": return new[] { "Turban", "Glaucus", "Cone" };
-                case "pen": return new[] { "Giant", "Swing", "Violet" };
-                default: return new[] { "Glaucus", "Firefly", "Swing" };
+                case "plain": return new[] { "Apple", "Slug", "Ground", "Grass" };
+                case "lake": return new[] { "Water", "Turban", "Apple" };
+                case "fire": return new[] { "Volcano", "Fire" };
+                case "desert": return new[] { "Fossil", "Fire" };
+                case "wind": return new[] { "Wind", "SeaButterfly", "Cheating" };
+                case "swamp": return new[] { "Mushroom", "Slug" };
+                case "earth": return new[] { "Ground", "Mushroom", "Slug" };
+                case "coral": return new[] { "Turban", "Cheating", "Water" };
+                case "pen": return new[] { "Mushroom", "Ground", "Wind" };
+                default: return new[] { "Cheating", "Fire", "Ground" };
             }
         }
 
@@ -421,7 +421,7 @@ namespace TinyWorld
             }
             foreach (int s in new[] { -1, 1 }) Place(M.EmptyShells(WorldLayout.ElementOf(region)), t, Seat(t, V(8.4f * s, 0, 3f), 0.6f), Next(1f, 1.6f));
             var element = WorldLayout.ElementOf(region);
-            var species = element == Element.None ? Snail("Swing") : database.SpeciesOf(element);
+            var species = element == Element.None ? Snail("Ground") : database.SpeciesOf(element);
             Guard(t, region, name + "의 " + species.displayName, species, 3);
         }
 
@@ -437,7 +437,7 @@ namespace TinyWorld
             Lamppost(t, V(3.4f, 0, 3.4f));
             Ambient(t, V(0, 2f, 0), V(12, 3, 12), Palette.Gold, 10f, 0.2f, V(0.1f, 0.2f, 0), Glow("GlowDot", 0), 6f);
             var zone = t.gameObject.AddComponent<WildZone>();
-            zone.species = new[] { Snail("Firefly"), Snail("SeaButterfly") };
+            zone.species = new[] { Snail("Fire"), Snail("SeaButterfly") };
             zone.creatureCount = 3;
             zone.radius = 8f;
             zone.propRadius = 9f;
@@ -478,7 +478,7 @@ namespace TinyWorld
 
         static void Lone(Transform t, string region, string name)
         {
-            var species = database.species.First(s => name.EndsWith(s.displayName) || s.displayName.EndsWith("왕달팽이") && name.EndsWith("왕달팽이") || name == "문지기 달팽이" && s.name == "Snail_Apple");
+            var species = database.species.First(s => name.EndsWith(s.displayName) || name == "문지기 달팽이" && s.name == "Snail_Apple");
             for (int i = 0; i < 6; i++) FloraBuilder.Boulder("Boulder_" + (i % 3 + 1), LookOf(region), t, Seat(t, Quaternion.Euler(0, i * 60 + 12, 0) * V(0, 0.2f, 4.6f)), V(Next(1.3f, 2.1f), Next(1f, 1.8f), Next(1.3f, 1.9f)), V(0, i * 77, 0));
             Guard(t, region, name, species, 2);
         }

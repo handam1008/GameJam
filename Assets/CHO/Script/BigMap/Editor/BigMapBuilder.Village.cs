@@ -390,7 +390,7 @@ namespace TinyWorld
 
             // 달팽이 목장
             Fence("Ranch Fence", t, new[] { new Vector2(722, 847), new Vector2(758, 847), new Vector2(758, 869), new Vector2(722, 869) }, 3, 4.6f);
-            var snails = new[] { (M.AppleSnail(), 731f, 853f, 60f), (M.ConeSnail(), 744f, 852f, 190f), (M.VioletSnail(), 751f, 862f, 250f), (M.SwingSnail(), 735f, 864f, 20f) };
+            var snails = new[] { (M.AppleSnail(), 731f, 853f, 60f), (M.Friend("Water"), 744f, 852f, 190f), (M.Friend("Wind"), 751f, 862f, 250f), (M.Friend("Ground"), 735f, 864f, 20f) };
             foreach (var (prefab, x, z, yaw) in snails) Set(prefab, t, Spot(t, x, z, 0.8f), 1.5f, yaw);
             var trough = Kit.Model("Trough", kit =>
             {

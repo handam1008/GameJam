@@ -313,7 +313,7 @@ namespace TinyWorld
             var beds = new[] { CoralPlant("Coral Bed Pink", "F0607E", "FFC2CC", 3), CoralPlant("Coral Bed Violet", "8E6BE0", "DCC9FF", 5), CoralPlant("Coral Bed Orange", "F28A3A", "FFE0A8", 9) };
             foreach (var (x, z, k, s) in new[] { (-19f, 9f, 0, 1f), (19f, 9f, 1, 1f), (-8.5f, 15.5f, 2, 0.8f), (9.4f, 15.5f, 0, 0.8f), (-26.5f, -11f, 1, 1.15f), (27f, -11f, 2, 1.1f), (-5.6f, -19f, 0, 0.7f), (6.8f, -19f, 1, 0.7f), (-31f, 6f, 2, 1f), (31.5f, 6f, 0, 1.05f), (0f, 31.5f, 1, 1.2f), (-19f, -26f, 0, 1f), (20.5f, -26f, 2, 1f) }) Set(beds[k], t, V(x, 0, z), s, x * 31f);
             ShellFill(t, beds);
-            Set(M.GlaucusSnail(), t, V(-22.5f, 0, -19f), 1.5f, 40f); Set(M.ConeSnail(), t, V(23.4f, 0, -19f), 1.5f, -50f);
+            Set(M.Friend("Nomal"), t, V(-22.5f, 0, -19f), 1.5f, 40f); Set(M.Friend("Water"), t, V(23.4f, 0, -19f), 1.5f, -50f);
             var lamp = Kit.Model("Shell Lamp", kit =>
             {
                 kit.Use("stone").Tint("CFDCE8").Drum(V(0, -0.35f, 0), 0.42f, 0.6f, 14, 0.06f, 0.32f);
