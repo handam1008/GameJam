@@ -12,10 +12,10 @@ namespace TinyWorld
     static partial class BigMapBuilder
     {
         static void Smoke(Transform t, Vector3 at, float size, Color color, float rate, float rise, Vector3 area, float life = 6f) =>
-            Ambient(t, at, area, color, rate, size, V(0.25f, rise, 0.1f), Big.Glow("Smoke", 0, 1f, Color.white, 0.5f), life);
+            Ambient(t, at, area, color, rate, size, V(0.25f, rise, 0.1f), Big.Glow("Smoke", 4, 1f, Color.white, 0.5f), life);
 
         static void Sparks(Transform t, Vector3 at, Vector3 area, Color color, float rate, float size, float rise, float life = 6f) =>
-            Ambient(t, at, area, color, rate, size, V(0.1f, rise, 0.05f), Big.Glow("Dot", 0, 1.3f, Color.white), life);
+            Ambient(t, at, area, color, rate, size, V(0.1f, rise, 0.05f), Big.Glow("Dot", 5, 1.3f, Color.white), life);
 
         // ---------- 화덕마을 ----------
 
@@ -34,20 +34,13 @@ namespace TinyWorld
 
         static void Brazier(Kit kit, Vector3 at, float size = 1f)
         {
-            kit.Use("stone").Tint("5A4C62").Drum(at + V(0, -0.3f, 0), 0.4f * size, 0.5f, 10, 0.05f, 0.3f * size);
-            kit.Use("paint").Tint("3A2E40").Rod(at + V(0, 0.1f, 0), at + V(0, 0.95f * size, 0), 0.12f * size, 0.1f * size, 8);
-            kit.Lathe(at + V(0, 0.9f * size, 0), 14, new[] { Kit.P(0, 0), Kit.P(0.26f * size, 0.02f), Kit.P(0.5f * size, 0.38f * size), Kit.P(0.44f * size, 0.4f * size), Kit.P(0, 0.26f * size) });
+            kit.Use("paint").Tint("5A4C62").Drum(at + V(0, -0.3f, 0), 0.4f * size, 0.5f, 28, 0.06f, 0.3f * size);
+            kit.Use("paint").Tint("3A2E40").Rod(at + V(0, 0.1f, 0), at + V(0, 0.95f * size, 0), 0.12f * size, 0.1f * size, 18);
+            kit.Lathe(at + V(0, 0.9f * size, 0), 32, new[] { Kit.P(0, 0), Kit.P(0.26f * size, 0.02f), Kit.P(0.5f * size, 0.38f * size), Kit.P(0.44f * size, 0.4f * size), Kit.P(0, 0.26f * size) });
             Flame(kit, at + V(0, 1.18f * size, 0), 0.62f * size);
         }
 
-        static void Flame(Kit kit, Vector3 at, float size)
-        {
-            for (int i = 0; i < 5; i++)
-            {
-                float a = i * 72f * Mathf.Deg2Rad, r = i == 0 ? 0f : 0.42f * size, h = i == 0 ? 1.7f * size : (1f + 0.25f * (i % 2)) * size;
-                kit.Use(i == 0 ? "bright#FFC24A" : "bright#FF7A2A").Lathe(at + V(Mathf.Cos(a) * r, -0.1f * size, Mathf.Sin(a) * r), 9, new[] { Kit.P(0, 0), Kit.P(0.34f * size, h * 0.16f), Kit.P(0.38f * size, h * 0.34f), Kit.P(0.2f * size, h * 0.68f), Kit.P(0, h) });
-            }
-        }
+        static void Flame(Kit kit, Vector3 at, float size) => kit.Fire(at - V(0, 0.22f * size, 0), size, Mathf.RoundToInt(at.x * 3f + at.z * 5f));
 
         static void Steps(Transform root, string name, (float x, float low, float high)[] list)
         {
@@ -74,7 +67,8 @@ namespace TinyWorld
 
         // ---------- 등불마을 ----------
 
-        static GameObject StiltHouse(string name, string roof, int seed, Action<Kit> extra = null) => Kit.Model(name, kit =>
+        // top을 주면 기와지붕 대신 그것을 올린다
+        static GameObject StiltHouse(string name, string roof, int seed, Action<Kit> extra = null, Action<Kit> top = null, Action<Transform> more = null) => Kit.Model(name, kit =>
         {
             var random = new System.Random(seed);
             float R(float a, float b) => Mathf.Lerp(a, b, (float)random.NextDouble());
@@ -99,8 +93,12 @@ namespace TinyWorld
                 kit.Tint("F2C14E").Ball(V(-0.82f, 1.12f, 2.63f), 0.08f, 9, 6);
                 RoundWindow(kit, V(1.35f, 1.75f, 2.44f), 0.68f, 0f, "6B4A32", "FFC94A", true, seed);
                 RoundWindow(kit, V(2.94f, 1.8f, 0), 0.56f, 90f, "6B4A32", "FFC94A"); RoundWindow(kit, V(-2.94f, 1.8f, 0), 0.56f, -90f, "6B4A32", "FFC94A"); RoundWindow(kit, V(0, 1.8f, -2.44f), 0.56f, 180f, "6B4A32", "FFC94A");
-                HipRoof(kit, 3.34f, new Vector2(8.4f, 7.4f), new Vector2(0.5f, 0.4f), 3.9f, roof, 7, 0.78f, "wood", "6B4A32");
-                kit.Use("paint").Tint("F2C14E").Ball(V(0, 7.62f, 0), 0.2f, 10, 7);
+                if (top != null) top(kit);
+                else
+                {
+                    HipRoof(kit, 3.34f, new Vector2(8.4f, 7.4f), new Vector2(0.5f, 0.4f), 3.9f, roof, 7, 0.78f, "wood", "6B4A32");
+                    kit.Use("paint").Tint("F2C14E").Ball(V(0, 7.62f, 0), 0.2f, 10, 7);
+                }
                 // 처마에 매단 등불
                 kit.Tint("5E3C26").Rod(V(3.7f, 3.36f, 2.9f), V(3.7f, 2.72f, 2.9f), 0.03f, 0.03f, 5);
                 LampHead(kit, V(3.7f, 2.3f, 2.9f), "FFC03A", "5E3C26", 0.4f);
@@ -114,7 +112,7 @@ namespace TinyWorld
                 kit.Beam(a + V(0, 0.9f, 0), b + V(0, 0.9f, 0), 0.1f, 0.1f).Beam(a + V(0, 0.5f, 0), b + V(0, 0.5f, 0), 0.07f, 0.07f);
             }
             extra?.Invoke(kit);
-        }, true, t => Lamp(t, V(3.7f, 2.3f, 2.3f), Big.Hex("FFB43A"), 10f, 5f));
+        }, true, t => { Lamp(t, V(3.7f, 2.3f, 2.3f), Big.Hex("FFB43A"), 10f, 5f); more?.Invoke(t); });
 
         // 큰 등불버섯. 갓 밑이 밝게 빛난다
         static GameObject LampMushroom(string name, float R, float stem, float height, int dots, string cap = "FFC33E", string dot = "FF8A36", bool lit = true) => Kit.Model(name, kit =>
@@ -148,30 +146,12 @@ namespace TinyWorld
                 way.Add(home - dir * 3.9f);
                 Walkway($"Way Lantern {hx:0},{hy:0}", t, way, 2.6f, boards, 0f, true, 0f, false);
             }
-            Home(StiltHouse("Stilt Lantern Shop", "7F9F48", 3, kit =>
-            {
-                for (int i = 0; i < 4; i++) { kit.Use("paint").Tint("5E3C26").Rod(V(-3.6f + i * 0.7f, 2.3f, 3.3f), V(-3.6f + i * 0.7f, 1.95f - (i % 2) * 0.2f, 3.3f), 0.02f, 0.02f, 5); }
-                kit.Use("wood").Tint("7A5238").Rod(V(-3.95f, 0, 3.3f), V(-3.95f, 2.4f, 3.3f), 0.07f, 0.06f, 7).Rod(V(-4f, 2.32f, 3.3f), V(-1.2f, 2.32f, 3.3f), 0.055f, 0.055f, 7);
-                string[] glow = { "FFC03A", "FF9A4A", "9FE07A", "C99BFF" }; for (int i = 0; i < 4; i++) LampHead(kit, V(-3.6f + i * 0.7f, 1.7f - (i % 2) * 0.2f, 3.3f), glow[i], "5E3C26", 0.2f);
-            }), 593.5f, 1057.6f, (609.5f, 1077f), (600.6f, 1066.8f));
-            Home(StiltHouse("Stilt Herb House", "B5783F", 5, kit =>
-            {
-                kit.Use("wood").Tint("7A5238").Rod(V(2.2f, 2.3f, 3.35f), V(4.2f, 2.3f, 3.35f), 0.05f, 0.05f, 7).Rod(V(4.1f, 0, 3.35f), V(4.1f, 2.4f, 3.35f), 0.07f, 0.06f, 7);
-                for (int i = 0; i < 4; i++) for (int k = 0; k < 5; k++) kit.Use("paint").Tint(i % 2 == 0 ? "7FA24A" : "A98BC9").Ball(V(2.4f + i * 0.5f + (k % 2 - 0.5f) * 0.12f, 2.15f - k * 0.13f, 3.35f), V(0.12f - k * 0.012f, 0.11f, 0.1f), default, 7, 5);
-                foreach (int i in new[] { 0, 1, 2 }) { kit.Use("stone").Tint("A8694A").Lathe(V(-3.4f + i * 0.62f, 0, 3.2f), 12, new[] { Kit.P(0, 0), Kit.P(0.2f, 0), Kit.P(0.27f, 0.36f), Kit.P(0.2f, 0.36f), Kit.P(0, 0.3f) }); kit.Use("paint").Tint("6FA04A").Ball(V(-3.4f + i * 0.62f, 0.52f, 3.2f), V(0.28f, 0.24f, 0.28f), default, 9, 6); }
-            }), 643.4f, 1057.2f, (625.4f, 1067.4f), (636.4f, 1064.4f));
-            Home(StiltHouse("Stilt Chief House", "7355A8", 7, kit =>
-            {
-                kit.Use("wood").Tint("8D6244").Rod(V(-3.4f, 0, -3.2f), V(-3.4f, 8.6f, -3.2f), 0.1f, 0.07f, 8);
-                kit.Use("paint").Tint("FFC03A").Surface(10, 6, (u, v) => V(-3.36f + u * 1.7f, 7.2f + v * 1.1f, -3.2f + Mathf.Sin(u * 7f) * 0.13f * u), (u, v) => Kit.Hex(v > 0.35f && v < 0.65f ? "7355A8" : "FFC24A"), false, false, 1);
-            }), 586.6f, 1080.2f, (590.2f, 1073f));
-            Home(StiltHouse("Stilt Inn", "7F9F48", 9), 648.6f, 1076.2f, (646.4f, 1084.4f));
+            Home(StiltLantern(), 593.5f, 1057.6f, (609.5f, 1077f), (600.6f, 1066.8f));
+            Home(StiltHerb(), 643.4f, 1057.2f, (625.4f, 1067.4f), (636.4f, 1064.4f));
+            Home(StiltChief(), 586.6f, 1080.2f, (590.2f, 1073f));
+            Home(StiltInn(), 648.6f, 1076.2f, (646.4f, 1084.4f));
             Home(StiltHouse("Stilt Herbalist", "B5783F", 11), 602.6f, 1091.6f, (613f, 1080f), (608.6f, 1087f));
-            Home(StiltHouse("Stilt Boatman", "3F8A84", 13, kit =>
-            {
-                kit.Within(V(-3.7f, 0.9f, 3.75f), 0f, () => { kit.Use("paint").Tint("E8603C").Ring(V(0, 0, 0), 0.42f, 0.12f, V(90, 0, 0), 18, 7).Tint("FFF4DC"); foreach (float a in new[] { 0f, 90f, 180f, 270f }) kit.Box(Quaternion.Euler(0, 0, a) * V(0.42f, 0, 0), V(0.27f, 0.2f, 0.27f), V(0, 0, a), 0.04f); });
-                foreach (float x in new[] { 2.9f, 3.3f }) kit.Use("wood").Tint("B98A5E").Rod(V(x, 0, 3.4f), V(x + 0.2f, 2.9f, 2f), 0.05f, 0.05f, 6).Box(V(x + 0.23f, 3f, 1.94f), V(0.26f, 0.7f, 0.06f), V(-26, 0, 0));
-            }), 634.6f, 1092.6f, (632.6f, 1084.2f));
+            Home(StiltBoatman(), 634.6f, 1092.6f, (632.6f, 1084.2f));
 
             // 가운데 마루와 거점 유리병
             var plaza = Kit.Model("Lantern Plaza", kit =>
@@ -281,14 +261,11 @@ namespace TinyWorld
             Vector3 At(float lx, float ly) => V((lx - 200f) * 0.197f, 0f, (164f - ly) * 0.266f);
             void House(GameObject prefab, float lx, float ly) { var at = At(lx, ly); Set(prefab, t, at, 1f, Toward(at, V(at.x * 0.25f, 0, at.z > 0 ? 0f : at.z * 0.55f))); }
 
-            House(ShellHouse("Shell Chief", "B48CF0", "EFE4FF", 5.7f, 12.6f, 1, kit =>
-            {
-                foreach (int s in new[] { -1, 1 }) { kit.Use("wood").Tint("C9B27A").Rod(V(3.6f * s, 0, 6.4f), V(3.6f * s, 4.6f, 6.4f), 0.1f, 0.08f, 8); kit.Use("paint").Tint("FFE08A").Ball(V(3.6f * s, 4.75f, 6.4f), 0.18f, 10, 7); kit.Surface(8, 9, (u, v) => V(3.6f * s + 0.1f * s + u * 1.15f * s, 4.4f - v * 2f + (v > 0.95f ? Mathf.Abs(u - 0.5f) * 0.8f : 0f), 6.4f + 0.14f * Mathf.Sin(v * 5f + u * 3f)), (u, v) => Kit.Hex(Mathf.Abs(u - 0.5f) < 0.16f ? "FFF6D8" : "B48CF0"), false, false, 1); }
-            }, p => Lamp(p, V(0, 3f, 7.4f), Big.Hex("FFD27A"), 12f, 6f)), 200, 90);
-            House(ShellHouse("Shell Breath", "FFA676", "FFE6D2", 4.3f, 9.6f, 2, kit => Sign(kit, V(3f, 0, 5.4f), -14f, "FFF4E8", k => { foreach (var (x, y, r) in new[] { (-0.14f, -0.1f, 0.26f), (0.2f, 0.16f, 0.17f), (-0.05f, 0.34f, 0.11f) }) k.Use("glow#9FE6FF").Ball(V(x, y, 0.08f), V(r, r, 0.08f), default, 14, 8); })), 128, 104);
-            House(ShellHouse("Shell Pearl", "FFC95E", "FFF5D8", 4.3f, 9.6f, 3, kit => Sign(kit, V(-3f, 0, 5.4f), 14f, "F4E8F4", k => k.Use("glow#FFF1F4").Ball(V(0, 0.04f, 0.1f), V(0.3f, 0.3f, 0.14f), default, 16, 9).Use("shell").Tint("FF9DB6").Extrude(V(0, -0.36f, 0.02f), Kit.Disc(0.42f, 14, 0.5f), 0.1f, default, 0.03f))), 274, 103);
+            House(ShellChief(), 200, 90);
+            House(ShellBreath(), 128, 104);
+            House(ShellPearl(), 274, 103);
             House(ShellHouse("Shell Inn", "6FD6B6", "DDFCF0", 4.1f, 9f, 4), 76, 166);
-            House(ShellHouse("Shell Rest", "FF8CA8", "FFE2E9", 4.1f, 9f, 5, kit => Sign(kit, V(3f, 0, 5.2f), -14f, "FFF4F6", k => SpiralIcon(k, "4F8FD9"))), 326, 163);
+            House(ShellRest(), 326, 163);
             House(ShellHouse("Shell Fisher A", "FFC95E", "FFF5D8", 3.7f, 8.2f, 6), 140, 252);
             House(ShellHouse("Shell Fisher B", "6FD6B6", "DDFCF0", 3.7f, 8.2f, 7), 264, 252);
 

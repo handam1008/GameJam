@@ -34,7 +34,9 @@ namespace BasePlus
         TypeTags types;
         Crowns crowns;
         TankLens lens;
-        CatchCircle circle;
+        TitleSpot title;
+        Rules rules;
+        RideGather rideGather;
         bool ready;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -48,7 +50,10 @@ namespace BasePlus
         {
             if (FindAnyObjectByType<Plus>() == null || FindAnyObjectByType<Host>() != null) return;
             var go = new GameObject("BasePlus");
-            go.AddComponent<Host>();
+            go.AddComponent<Host>().title = new TitleSpot(GameManager.Instance);
+            go.AddComponent<Spacing>();
+            go.AddComponent<Mating>();
+            NetModels.Put(GameManager.Instance.database);
         }
 
         /// 다른 컴포넌트의 Start가 모두 끝난 다음 프레임에 준비한다.
@@ -72,7 +77,10 @@ namespace BasePlus
             types = new TypeTags(this);
             crowns = new Crowns(this);
             lens = new TankLens(this);
-            circle = new CatchCircle(this);
+            rules = new Rules(this);
+            gameObject.AddComponent<RulesBefore>().rules = rules;
+            gameObject.AddComponent<RulesAfter>().rules = rules;
+            rideGather = new RideGather(this);
             Names = new SlotNames(this);
             Pick = new SnailPick(this);
             gameObject.AddComponent<HostLate>().host = this;
@@ -81,6 +89,7 @@ namespace BasePlus
 
         void Update()
         {
+            title.Update();
             if (!ready)
             {
                 if (GameManager.Instance == null || GameManager.Instance.tank.Sim == null || Plus.Book == null) return;
@@ -90,6 +99,7 @@ namespace BasePlus
             Desk.Update();
             Pick.Update();
             Harvest.Update();
+            rideGather.Update();
             Jars.Tick(Time.deltaTime);
         }
 
@@ -104,7 +114,9 @@ namespace BasePlus
             Pick.Late();
             types.Late();
             crowns.Late();
-            circle.Late();
+            rules.Late();
+            rideGather.Late();
+            NetModels.Match(Game);
             Pins.Late();
             Tutorial.Late();
             Glow.Tick(Game.player.transform.position);
@@ -134,6 +146,7 @@ namespace BasePlus
         {
             if (!ready) return;
             Pick.Dispose();
+            rideGather.Dispose();
             // '처음부터'를 누르면 원래 저장이 지워진 채로 씬이 다시 열린다.
             if (System.IO.File.Exists(SaveData.FilePath)) Write();
             else BaseSave.Delete();

@@ -17,6 +17,7 @@ namespace TinyWorld
 
         const float WakeDistance = 75f;
         const float SleepDistance = 95f;
+        const float GuardianReturnSeconds = 600f;
 
         public SpeciesData[] species;
         public PropData[] props;
@@ -32,7 +33,9 @@ namespace TinyWorld
         [System.NonSerialized] public string guardianName;
         public Transform guardianPoint;
 
-        public bool GuardianDefeated { get; private set; }
+        public bool GuardianDefeated => guardian != null && Game.Notes.Has(BeatenKey) && Game.PlayTime < Game.Notes.Read(BeatenKey) + GuardianReturnSeconds;
+        string BeatenKey => "beaten." + guardian.element;
+        static GameManager Game => GameManager.Instance;
 
         readonly List<Spot> spots = new List<Spot>();
         bool awake;
@@ -45,8 +48,7 @@ namespace TinyWorld
             foreach (var prop in props)
                 for (int i = 0; i < prop.population; i++) spots.Add(new Spot { prop = prop });
             if (guardian != null) guardianName = $"{Quests.GuardianName(guardian.element)} {guardian.displayName}";
-            GuardianDefeated = guardian != null && GameManager.Instance.Vivarium.Blessings.Contains(guardian.element);
-            if (guardian != null && !GuardianDefeated) spots.Add(new Spot { rank = Rank.Guardian });
+            if (guardian != null) spots.Add(new Spot { rank = Rank.Guardian });
         }
 
         void OnEnable() => All.Add(this);
@@ -63,7 +65,7 @@ namespace TinyWorld
             else if (!awake && distance < WakeDistance) awake = true;
             if (!awake) return;
             foreach (var spot in spots)
-                if (spot.live == null && Time.time >= spot.readyAt) Spawn(spot);
+                if (spot.live == null && Time.time >= spot.readyAt && (spot.rank != Rank.Guardian || !GuardianDefeated)) Spawn(spot);
         }
 
         void Sleep()
@@ -92,15 +94,17 @@ namespace TinyWorld
             {
                 spot.live = Creature.SpawnWild(guardian, Quests.GuardianLevel(guardian.element), Rank.Guardian, guardianName, guardianPoint.position, captured =>
                 {
-                    GuardianDefeated = true;
-                    Clear(spot, float.PositiveInfinity);
+                    Game.Notes.Write(BeatenKey, Game.PlayTime);
+                    Clear(spot, 0f);
                     GameManager.Instance.OnGuardianDefeated(this);
                 });
                 return;
             }
             bool alpha = spot.rank == Rank.Alpha;
             var game = GameManager.Instance;
-            var kind = game.PickSpecies(species);
+            var wild = System.Array.FindAll(species, s => s != null && !s.notWild);
+            if (wild.Length == 0) return;
+            var kind = game.PickSpecies(wild);
             int level = alpha ? Random.Range(minLevel, maxLevel + 1) : game.PickLevel(kind, this);
             spot.live = Creature.SpawnWild(kind, level, spot.rank, alpha ? alphaName : kind.displayName,
                 RandomPoint(radius), captured => Clear(spot, alpha ? respawnSeconds * 9f : respawnSeconds));

@@ -15,23 +15,23 @@ MonoBehaviour:
   rarities:
   - name: "\uB178\uBA40"
     color: {r: 1, g: 0.95686275, b: 0.8784314, a: 1}
-    minLevel: 1
-    maxLevel: 10
+    low: 0
+    high: 0.7
     weight: 60
   - name: "\uB808\uC5B4"
     color: {r: 0.36078432, g: 0.72156864, b: 1, a: 1}
-    minLevel: 3
-    maxLevel: 14
+    low: 0.2
+    high: 0.8
     weight: 25
   - name: "\uC5D0\uD53D"
     color: {r: 0.7882353, g: 0.54509807, b: 1, a: 1}
-    minLevel: 8
-    maxLevel: 17
+    low: 0.4
+    high: 1
     weight: 12
   - name: "\uB808\uC804\uB354\uB9AC"
     color: {r: 1, g: 0.77254903, b: 0.23921569, a: 1}
-    minLevel: 14
-    maxLevel: 20
+    low: 0.7
+    high: 1
     weight: 3
   species:
   - species: Snail_SeaButterfly
@@ -155,6 +155,21 @@ MonoBehaviour:
     element: 0
     story: 
   - species: Snail_Sun
+    rarity: 3
+    displayName: 
+    element: 0
+    story: 
+  - species: Snail_Leaf
+    rarity: 0
+    displayName: 
+    element: 0
+    story: 
+  - species: Snail_StrongWind
+    rarity: 2
+    displayName: 
+    element: 0
+    story: 
+  - species: Snail_WindBoss
     rarity: 3
     displayName: 
     element: 0

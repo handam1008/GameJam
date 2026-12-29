@@ -9,6 +9,7 @@ Shader "TinyWorld/Leaf"
         _Sway("Sway", Float) = 0.12
         _Glow("Light Through Leaves", Range(0,2)) = 0.7
         _Cutoff("Cutoff", Range(0,1)) = 0.42
+        [Toggle] _NearCut("Clear Camera Path To Player", Float) = 1
     }
     SubShader
     {
@@ -21,7 +22,7 @@ Shader "TinyWorld/Leaf"
             half4 _RootColor, _TipColor;
             float4 _Range;
             float _Sway;
-            half _Glow, _Cutoff;
+            half _Glow, _Cutoff, _NearCut;
         CBUFFER_END
         struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; half4 color : COLOR; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
         struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; half3 normalWS : TEXCOORD1; float2 uv : TEXCOORD2; half3 leaf : TEXCOORD3; };
@@ -51,7 +52,7 @@ Shader "TinyWorld/Leaf"
         }
         half4 Leaf(Varyings i)
         {
-            TinyCutNear(i.positionWS, i.positionCS.xy);
+            if (_NearCut > 0.5) TinyCutNear(i.positionWS, i.positionCS.xy);
             half4 leaf = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv);
             clip(leaf.a - _Cutoff);
             return leaf;

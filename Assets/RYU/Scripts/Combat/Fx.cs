@@ -1,26 +1,79 @@
 using System.Collections;
+using System.Collections.Generic;
+using DG.Tweening;
 using UnityEngine;
 
 namespace TinyWorld
 {
     public class Fx : MonoBehaviour
     {
+        enum Row { PuffRound, PuffWide, Impact, Flame, Swoosh, Splash, Streak, Bit }
+
+        const int SheetSize = 8;
+        const float BiggestFlash = 7f;
+
         static Fx instance;
-        ParticleSystem dots, sparks, rings, circles, flashes, crystals, drops, rocks, blobs;
+        ParticleSystem puffs, clouds, impacts, flames, swooshes, splashes, streaks, chips, leaves, rings, circles, crystals, drops, rocks, blobs;
 
         void Awake()
         {
             instance = this;
             var db = GameManager.Instance.database;
-            dots = Make("Dots", db.glowDot, ParticleSystemRenderMode.Billboard, Shrink(), 0.6f, 2.5f);
-            sparks = Make("Sparks", db.glowSpark, ParticleSystemRenderMode.Billboard, Shrink(), 0f, 3f);
-            rings = Make("Rings", db.glowRing, ParticleSystemRenderMode.HorizontalBillboard, Grow(), 0f, 0f);
-            circles = Make("Circles", db.magicCircle, ParticleSystemRenderMode.HorizontalBillboard, Pop(), 0f, 0f);
-            flashes = Make("Flashes", db.glowDot, ParticleSystemRenderMode.Billboard, Shrink(), 0f, 0f);
+            puffs = Sheet("Puffs", Row.PuffRound, ParticleSystemRenderMode.Billboard, -0.04f, 3f);
+            clouds = Sheet("Clouds", Row.PuffWide, ParticleSystemRenderMode.Billboard, -0.04f, 3f);
+            impacts = Sheet("Impacts", Row.Impact, ParticleSystemRenderMode.Billboard, 0f, 0f);
+            flames = Sheet("Flames", Row.Flame, ParticleSystemRenderMode.Billboard, -0.12f, 1.2f);
+            swooshes = Sheet("Swooshes", Row.Swoosh, ParticleSystemRenderMode.HorizontalBillboard, 0f, 0f);
+            splashes = Sheet("Splashes", Row.Splash, ParticleSystemRenderMode.VerticalBillboard, 0f, 0f);
+            splashes.GetComponent<ParticleSystemRenderer>().pivot = new Vector3(0f, 0.42f, 0f);
+            streaks = Sheet("Streaks", Row.Streak, ParticleSystemRenderMode.Stretch, 0.5f, 3.5f);
+            var stretch = streaks.GetComponent<ParticleSystemRenderer>();
+            stretch.velocityScale = 0.05f;
+            stretch.lengthScale = 2f;
+            chips = Pieces("Chips", 0f);
+            leaves = Pieces("Leaves", 0.5f);
+            rings = Aged("Rings", db.fxShock, Grow());
+            circles = Aged("Circles", db.fxSnail, null);
             crystals = Make("Crystals", db.solidPiece, ParticleSystemRenderMode.Mesh, Pop(), 0f, 0f, db.crystalMesh);
             drops = Make("Drops", db.solidPiece, ParticleSystemRenderMode.Mesh, Shrink(), 2.2f, 0f, db.dropMesh);
             rocks = Make("Rocks", db.solidPiece, ParticleSystemRenderMode.Mesh, Shrink(), 2.6f, 0f, db.rockMesh);
             blobs = Make("Blobs", db.solidPiece, ParticleSystemRenderMode.Mesh, Pop(), 0f, 0f, db.blobMesh);
+        }
+
+        ParticleSystem Sheet(string name, Row row, ParticleSystemRenderMode mode, float gravity, float drag, AnimationCurve size = null)
+        {
+            var ps = Make(name, GameManager.Instance.database.fxSheet, mode, size, gravity, drag);
+            var sheet = ps.textureSheetAnimation;
+            sheet.enabled = true;
+            sheet.numTilesX = sheet.numTilesY = SheetSize;
+            sheet.animation = ParticleSystemAnimationType.SingleRow;
+            sheet.rowMode = ParticleSystemAnimationRowMode.Custom;
+            sheet.rowIndex = (int)row;
+            sheet.frameOverTime = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0f, 1f, 0.999f));
+            return ps;
+        }
+
+        ParticleSystem Pieces(string name, float from)
+        {
+            var ps = Sheet(name, Row.Bit, ParticleSystemRenderMode.Billboard, 1.5f, 1.4f, Shrink());
+            var sheet = ps.textureSheetAnimation;
+            sheet.frameOverTime = 0f;
+            sheet.startFrame = new ParticleSystem.MinMaxCurve(from, from + 0.499f);
+            var spin = ps.rotationOverLifetime;
+            spin.enabled = true;
+            spin.z = new ParticleSystem.MinMaxCurve(-7f, 7f);
+            return ps;
+        }
+
+        ParticleSystem Aged(string name, Material material, AnimationCurve size)
+        {
+            var ps = Make(name, material, ParticleSystemRenderMode.HorizontalBillboard, size, 0f, 0f);
+            ps.GetComponent<ParticleSystemRenderer>().SetActiveVertexStreams(new List<ParticleSystemVertexStream>
+            {
+                ParticleSystemVertexStream.Position, ParticleSystemVertexStream.Color, ParticleSystemVertexStream.UV,
+                ParticleSystemVertexStream.AgePercent, ParticleSystemVertexStream.StableRandomX
+            });
+            return ps;
         }
 
         static AnimationCurve Shrink() => new AnimationCurve(new Keyframe(0f, 1f, 0f, -0.3f), new Keyframe(1f, 0f, -2f, 0f));
@@ -44,24 +97,18 @@ namespace TinyWorld
             emission.enabled = false;
             var shape = ps.shape;
             shape.enabled = false;
-            var sizeOver = ps.sizeOverLifetime;
-            sizeOver.enabled = true;
-            sizeOver.size = new ParticleSystem.MinMaxCurve(1f, size);
+            if (size != null)
+            {
+                var sizeOver = ps.sizeOverLifetime;
+                sizeOver.enabled = true;
+                sizeOver.size = new ParticleSystem.MinMaxCurve(1f, size);
+            }
             if (drag > 0f)
             {
                 var limit = ps.limitVelocityOverLifetime;
                 limit.enabled = true;
                 limit.drag = drag;
                 limit.limit = 100f;
-            }
-            if (mesh == null)
-            {
-                var colorOver = ps.colorOverLifetime;
-                colorOver.enabled = true;
-                var gradient = new Gradient();
-                gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f) },
-                    new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.8f, 0.5f), new GradientAlphaKey(0f, 1f) });
-                colorOver.color = gradient;
             }
             var renderer = go.GetComponent<ParticleSystemRenderer>();
             renderer.sharedMaterial = material;
@@ -76,14 +123,38 @@ namespace TinyWorld
             return ps;
         }
 
-        static void Emit(ParticleSystem ps, Vector3 position, Vector3 velocity, Color color, float size, float life) =>
-            ps.Emit(new ParticleSystem.EmitParams { position = position, velocity = velocity, startColor = color, startSize = size, startLifetime = life }, 1);
+        static void Emit(ParticleSystem ps, Vector3 position, Vector3 velocity, Color color, float size, float life, float turn = 0f) =>
+            ps.Emit(new ParticleSystem.EmitParams { position = position, velocity = velocity, startColor = color, startSize = size, startLifetime = life, rotation = turn }, 1);
+
+        static bool IsHot(Color c) => c.r > 0.8f && c.g < 0.6f && c.b < 0.3f;
+        static bool IsWet(Color c) => c.b > 0.8f && c.b > c.g + 0.05f && c.r < 0.7f && c.g > 0.6f;
+        static bool IsLeafy(Color c) => c.g > c.r + 0.05f && c.g > c.b + 0.05f;
+
+        static void Puff(Vector3 position, Vector3 velocity, Color color, float size, float life) =>
+            Emit(Random.value < 0.5f ? instance.puffs : instance.clouds, position, velocity, color, size, life, Random.Range(-20f, 20f));
+
+        static void Bit(Vector3 position, Vector3 velocity, Color color, float size, float life)
+        {
+            if (IsWet(color)) Piece(instance.drops, position, velocity, color, size, life, Vector3.zero);
+            else Emit(IsLeafy(color) ? instance.leaves : instance.chips, position, velocity, color, size, life, Random.value * 360f);
+        }
 
         public static void Burst(Vector3 position, Color color, int count, float speed = 6f)
         {
             for (int i = 0; i < count; i++)
-                Emit(i % 3 == 0 ? instance.sparks : instance.dots, position, Random.onUnitSphere * Random.Range(speed * 0.25f, speed),
-                    Color.Lerp(color, Palette.Cream, Random.value * 0.25f), Random.Range(0.18f, 0.5f), Random.Range(0.3f, 0.75f));
+            {
+                var way = Random.onUnitSphere;
+                way.y = Mathf.Abs(way.y) * 0.8f + 0.1f;
+                var shade = Color.Lerp(color, Palette.Cream, Random.value * 0.3f);
+                if (i % 3 == 2 && speed > 3f) Emit(instance.streaks, position + way * 0.2f, way * Random.Range(speed * 0.9f, speed * 1.9f), shade, Random.Range(0.13f, 0.26f), Random.Range(0.18f, 0.34f));
+                else Bit(position, way * Random.Range(speed * 0.35f, speed), shade, Random.Range(0.14f, 0.36f), Random.Range(0.4f, 0.8f));
+            }
+            var smoke = IsHot(color) ? Palette.Path : Color.Lerp(color, Palette.Cream, 0.55f);
+            for (int i = 0; i < Mathf.Min(count / 8, 8); i++)
+            {
+                var way = Random.onUnitSphere;
+                Puff(position + way * 0.3f, way * speed * 0.35f, smoke, Random.Range(0.4f, 0.75f) + speed * 0.04f, Random.Range(0.4f, 0.65f));
+            }
         }
 
         public static void Ring(Vector3 position, Color color, float radius, float life = 0.5f) =>
@@ -93,21 +164,34 @@ namespace TinyWorld
             Emit(instance.circles, position + Vector3.up * 0.1f, Vector3.zero, color, radius * 2f, life);
 
         public static void Flash(Vector3 position, Color color, float size, float life = 0.22f) =>
-            Emit(instance.flashes, position, Vector3.zero, color, size, life);
+            Emit(instance.impacts, position, Vector3.zero, color, Mathf.Min(size, BiggestFlash), Mathf.Max(life, 0.18f) * 1.25f, Random.value * 360f);
 
         public static void Impact(Vector3 position, Color color, bool strong)
         {
-            Burst(position, color, strong ? 22 : 9, strong ? 9f : 5f);
-            Flash(position, color, strong ? 3.2f : 1.5f, 0.16f);
-            if (strong) Emit(instance.sparks, position, Vector3.zero, Palette.Gold, 3.4f, 0.28f);
+            var toCamera = (Camera.main.transform.position - position).normalized;
+            Flash(position + toCamera * 0.8f, color, strong ? 3.4f : 2f, 0.2f);
+            Burst(position, color, strong ? 18 : 8, strong ? 9f : 6f);
+            if (strong) Ring(position + Vector3.down * 0.5f, Palette.Cream, 2.2f, 0.35f);
+        }
+
+        public static void Slash(Vector3 center, Vector3 forward, float reach) =>
+            Emit(instance.swooshes, center + forward * 0.4f, Vector3.zero, Palette.Cream, reach * 2f, 0.26f, Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg);
+
+        static bool IsGrassy(Vector3 at)
+        {
+            if (WorldLayout.SurfaceAt(at.x, at.z) != Surface.Ground || Mathf.Abs(at.y - WorldLayout.Height(at.x, at.z)) > 2f) return false;
+            string region = WorldLayout.RegionAt(at.x, at.z).key;
+            return region == "plain" || region == "wind" || region == "earth" || region == "lake";
         }
 
         public static void Dust(Vector3 position, int count)
         {
+            bool grassy = IsGrassy(position);
             for (int i = 0; i < count; i++)
             {
                 Vector2 side = Random.insideUnitCircle.normalized * Random.Range(1f, 3f);
-                Emit(instance.dots, position + Vector3.up * 0.15f, new Vector3(side.x, Random.Range(0.6f, 1.6f), side.y), Palette.Cream.Alpha(0.35f), Random.Range(0.4f, 0.8f), Random.Range(0.3f, 0.55f));
+                Puff(position + Vector3.up * 0.2f, new Vector3(side.x, Random.Range(0.4f, 1.2f), side.y), Color.Lerp(Palette.Path, Palette.Cream, Random.value * 0.7f), Random.Range(0.35f, 0.75f), Random.Range(0.35f, 0.6f));
+                if (grassy && i % 4 == 3) Bit(position + Vector3.up * 0.2f, new Vector3(side.x, Random.Range(2f, 4f), side.y), Color.Lerp(Palette.Grass, Palette.GrassTip, Random.value), Random.Range(0.12f, 0.22f), 0.6f);
             }
         }
 
@@ -115,14 +199,20 @@ namespace TinyWorld
         {
             Color[] colors = { Palette.Gold, Palette.Magic, Palette.Heal, Palette.Water, Palette.Fire };
             for (int i = 0; i < count; i++)
-            {
-                var velocity = new Vector3(Random.Range(-3f, 3f), Random.Range(6f, 12f), Random.Range(-3f, 3f));
-                Emit(instance.rocks, position, velocity, colors[i % colors.Length], Random.Range(0.12f, 0.24f), Random.Range(0.9f, 1.4f));
-            }
+                instance.rocks.Emit(new ParticleSystem.EmitParams
+                {
+                    position = position, velocity = new Vector3(Random.Range(-3.5f, 3.5f), Random.Range(6f, 13f), Random.Range(-3.5f, 3.5f)), startColor = colors[i % colors.Length],
+                    startSize3D = new Vector3(Random.Range(0.14f, 0.24f), 0.025f, Random.Range(0.1f, 0.16f)), startLifetime = Random.Range(1f, 1.6f),
+                    rotation3D = Random.insideUnitSphere * 360f, angularVelocity3D = Random.insideUnitSphere * 720f
+                }, 1);
         }
 
-        public static void Trail(Vector3 position, Color color, float size = 0.35f) =>
-            Emit(instance.dots, position + Random.insideUnitSphere * 0.15f, Random.insideUnitSphere * 0.5f, color, size, 0.45f);
+        public static void Trail(Vector3 position, Color color, float size = 0.35f)
+        {
+            var at = position + Random.insideUnitSphere * 0.15f;
+            if (IsHot(color)) Emit(instance.flames, at, Random.insideUnitSphere * 0.4f, color, size * 1.7f, 0.4f, Random.Range(-15f, 15f));
+            else Puff(at, Random.insideUnitSphere * 0.5f, color, size * 1.3f, 0.45f);
+        }
 
         public static void Skill(Element element, Vector3 center, float radius)
         {
@@ -130,29 +220,44 @@ namespace TinyWorld
             Color shade = element == Element.Ice ? Palette.Cream : Palette.StoneDark;
             Circle(center, color, radius, 1f);
             Ring(center, color, radius * 1.5f, 0.55f);
-            Flash(center + Vector3.up, color, radius * 2.4f, 0.3f);
-            Feel.Shake(0.55f);
+            Flash(center + Vector3.up, color, radius * 1.6f, 0.3f);
+            Feel.Shake(0.75f, center);
             Feel.Kick(5f);
             Sfx.Play(Sfx.Of(element));
             switch (element)
             {
                 case Element.Fire:
-                    for (int i = 0; i < 26; i++)
+                    for (int i = 0; i < 20; i++)
                     {
-                        Vector2 p = Random.insideUnitCircle * radius * 0.8f;
-                        Piece(instance.crystals, center + new Vector3(p.x, 0.2f, p.y), new Vector3(p.x * 0.3f, Random.Range(3f, 9f), p.y * 0.3f),
-                            Color.Lerp(Palette.Fire, Palette.Gold, Random.value), Random.Range(0.5f, 1.3f), Random.Range(0.4f, 0.8f), new Vector3(Random.Range(-15f, 15f), Random.value * 360f, Random.Range(-15f, 15f)));
+                        Vector2 p = Random.insideUnitCircle * radius * 0.85f;
+                        float height = Mathf.Lerp(3.2f, 1.3f, p.magnitude / radius);
+                        Emit(instance.flames, center + new Vector3(p.x, height * 0.4f, p.y), new Vector3(p.x * 0.4f, Random.Range(1f, 3f), p.y * 0.4f),
+                            Color.Lerp(Palette.Fire, Palette.Gold, Random.value * 0.6f), height * Random.Range(0.8f, 1.2f), Random.Range(0.45f, 0.85f), Random.Range(-8f, 8f));
                     }
-                    Burst(center + Vector3.up, Palette.Gold, 50, 13f);
+                    for (int i = 0; i < 9; i++)
+                    {
+                        Vector2 p = Random.insideUnitCircle * radius * 0.6f;
+                        Puff(center + new Vector3(p.x, Random.Range(1.8f, 3f), p.y), new Vector3(p.x * 0.3f, Random.Range(3f, 5f), p.y * 0.3f), Palette.StoneDark, Random.Range(1.4f, 2.3f), Random.Range(0.8f, 1.2f));
+                    }
+                    Burst(center + Vector3.up, Palette.Fire, 26, 11f);
                     break;
                 case Element.Water:
-                    for (int i = 0; i < 40; i++)
+                    Emit(instance.splashes, center, Vector3.zero, Palette.Water, radius * 1.5f, 0.6f);
+                    for (int i = 0; i < 7; i++)
                     {
-                        Vector2 p = Random.insideUnitCircle * 3.2f;
-                        Piece(instance.drops, center + Vector3.up * 0.3f, new Vector3(p.x, Random.Range(9f, 17f), p.y), Color.Lerp(Palette.Water, Palette.Cream, Random.value * 0.5f), Random.Range(0.35f, 0.85f), Random.Range(0.8f, 1.2f), Vector3.zero);
+                        float angle = i * Mathf.PI * 2f / 7f;
+                        Emit(instance.splashes, center + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius * 0.75f, Vector3.zero, Color.Lerp(Palette.Water, Palette.Ice, Random.value), radius * Random.Range(0.45f, 0.7f), Random.Range(0.45f, 0.7f));
                     }
-                    Ring(center + Vector3.up * 0.6f, Palette.Water, radius, 0.7f);
-                    Burst(center + Vector3.up * 2f, Palette.Water, 40, 8f);
+                    for (int i = 0; i < 28; i++)
+                    {
+                        Vector2 p = Random.insideUnitCircle * 4f;
+                        Piece(instance.drops, center + Vector3.up * 0.3f, new Vector3(p.x, Random.Range(7f, 15f), p.y), Color.Lerp(Palette.Water, Palette.Cream, Random.value * 0.5f), Random.Range(0.25f, 0.65f), Random.Range(0.8f, 1.2f), Vector3.zero);
+                    }
+                    for (int i = 0; i < 8; i++)
+                    {
+                        Vector2 p = Random.insideUnitCircle.normalized * radius * 0.6f;
+                        Puff(center + new Vector3(p.x, 0.4f, p.y), new Vector3(p.x, 1.2f, p.y), Color.Lerp(Palette.Ice, Palette.Cream, 0.7f), Random.Range(0.9f, 1.6f), Random.Range(0.5f, 0.8f));
+                    }
                     break;
                 case Element.Wind:
                     instance.StartCoroutine(Tornado(center, radius));
@@ -184,16 +289,18 @@ namespace TinyWorld
             const float duration = 0.8f;
             for (float t = 0f; t < duration; t += Time.deltaTime)
             {
-                for (int i = 0; i < 5; i++)
+                if (Random.value < 26f * Time.deltaTime)
                 {
                     float h = Random.value;
-                    float angle = t * 22f + h * 9f + i * 1.257f;
-                    float r = Mathf.Lerp(0.5f, radius * 0.75f, h);
-                    Vector3 p = center + new Vector3(Mathf.Cos(angle) * r, h * 6f + 0.2f, Mathf.Sin(angle) * r);
-                    Vector3 v = new Vector3(-Mathf.Sin(angle), 0.35f, Mathf.Cos(angle)) * 7f;
-                    Emit(i == 0 ? instance.sparks : instance.dots, p, v, Color.Lerp(Palette.Wind, Palette.Cream, Random.value * 0.6f).Alpha(0.55f), Random.Range(0.3f, 0.7f), 0.35f);
+                    Emit(instance.swooshes, center + Vector3.up * (h * 6f + 0.2f), Vector3.up * 1.5f, Color.Lerp(Palette.Wind, Palette.Cream, Random.value * 0.7f), Mathf.Lerp(1.6f, radius * 1.8f, h), 0.32f, Random.value * 360f);
                 }
-                if (Random.value < 0.35f) Ring(center + Vector3.up * Random.Range(0.3f, 4f), Palette.Wind, Random.Range(1.5f, radius), 0.3f);
+                if (Random.value < 34f * Time.deltaTime)
+                {
+                    float angle = Random.value * Mathf.PI * 2f, r = Random.Range(0.4f, 0.8f) * radius;
+                    var side = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+                    Emit(instance.leaves, center + side * r + Vector3.up * Random.Range(0.3f, 3f), new Vector3(-side.z, 0.8f, side.x) * 7f, Color.Lerp(Palette.Leaf, Palette.GrassTip, Random.value), Random.Range(0.2f, 0.4f), 0.8f, Random.value * 360f);
+                }
+                if (Random.value < 14f * Time.deltaTime) Dust(center + Random.insideUnitSphere.normalized * radius * 0.5f, 1);
                 yield return null;
             }
         }
@@ -219,14 +326,14 @@ namespace TinyWorld
 
         public static void Swirl(Vector3 center, float radius, float height, float turn, Color color, bool inward)
         {
-            for (int i = 0; i < 6; i++)
+            float height01 = Random.value;
+            if (Random.value < 11f * Time.deltaTime)
+                Emit(instance.swooshes, center + Vector3.up * (height01 * height + 0.2f), Vector3.up * 0.6f, Color.Lerp(color, Palette.Cream, Random.value * 0.4f), radius * Random.Range(1.2f, 2f), 0.45f, turn * Mathf.Rad2Deg);
+            if (Random.value < 20f * Time.deltaTime)
             {
-                float h = Random.value;
-                float angle = turn + h * 9f + i * 1.05f;
+                float angle = Random.value * Mathf.PI * 2f;
                 var side = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
-                Vector3 along = new Vector3(-side.z, 0.1f, side.x) * 6f - (inward ? side * 9f : Vector3.zero);
-                Emit(instance.dots, center + side * (radius * Random.Range(0.55f, 1f)) + Vector3.up * (h * height + 0.2f), along,
-                    Color.Lerp(color, Palette.Cream, Random.value * 0.25f).Alpha(0.75f), Random.Range(0.6f, 1.2f), 0.5f);
+                Bit(center + side * (radius * Random.Range(0.55f, 1f)) + Vector3.up * (height01 * height + 0.2f), new Vector3(-side.z, 0.5f, side.x) * 6f - (inward ? side * 7f : Vector3.zero), color, Random.Range(0.16f, 0.34f), 0.6f);
             }
         }
 
@@ -245,7 +352,7 @@ namespace TinyWorld
             text.characterSize = size;
             text.color = color;
             text.text = content;
-            instance.StartCoroutine(FloatUp(text.transform, text, color));
+            Float(text, color);
         }
 
         static readonly Pool<int, TextMesh> texts = new Pool<int, TextMesh>(BuildText);
@@ -262,15 +369,17 @@ namespace TinyWorld
 
         public static void LevelUp(Vector3 ground, float radius)
         {
-            Ring(ground, Palette.Gold, radius * 1.6f, 0.7f);
+            Ring(ground, Palette.Gold, radius * 1.8f, 0.6f);
             Circle(ground, Palette.Gold, radius, 1.1f);
-            Flash(ground + Vector3.up, Palette.Gold, radius * 3f, 0.35f);
-            for (int i = 0; i < 46; i++)
+            for (int i = 0; i < 26; i++)
             {
                 float a = i * 0.7f;
                 var side = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                Emit(i % 4 == 0 ? instance.sparks : instance.dots, ground + side * (radius * 0.7f) + Vector3.up * 0.1f, Vector3.up * Random.Range(3f, 9f) + side * 0.4f,
-                    Color.Lerp(Palette.Gold, Palette.Cream, Random.value * 0.6f), Random.Range(0.2f, 0.5f), Random.Range(0.5f, 1.1f));
+                var from = ground + side * (radius * Random.Range(0.6f, 0.9f)) + Vector3.up * 0.1f;
+                var shade = Color.Lerp(Palette.Gold, Palette.Cream, Random.value * 0.6f);
+                if (i % 2 == 0) Emit(instance.streaks, from, Vector3.up * Random.Range(6f, 15f), shade, Random.Range(0.14f, 0.26f), Random.Range(0.4f, 0.8f));
+                else Bit(from, Vector3.up * Random.Range(4f, 9f) + side, shade, Random.Range(0.16f, 0.32f), Random.Range(0.7f, 1.1f));
+                if (i % 3 == 0) Puff(from, side * 3f, Color.Lerp(Palette.Gold, Palette.Cream, 0.7f), Random.Range(0.6f, 1f), 0.5f);
             }
         }
 
@@ -282,13 +391,16 @@ namespace TinyWorld
             var burst = new Vector3[count];
             for (int i = 0; i < count; i++) burst[i] = Vector3.Scale(Random.onUnitSphere, new Vector3(2f, 1f, 2f)) + Vector3.up * 1.4f;
             const float duration = 0.75f;
+            var last = new Vector3[count];
+            for (int i = 0; i < count; i++) last[i] = from;
             for (float t = 0f; t < duration; t += Time.deltaTime)
             {
                 float k = t / duration;
                 for (int i = 0; i < count; i++)
                 {
                     var p = Vector3.Lerp(from + burst[i] * Ease.OutCubic(Mathf.Min(1f, k * 2f)), player.Center, k * k * k);
-                    Emit(instance.dots, p, Vector3.zero, Palette.Gold, 0.3f, 0.12f);
+                    if (Time.deltaTime > 0f) Emit(instance.streaks, p, (p - last[i]) / Time.deltaTime * 0.6f, Palette.Gold, 0.24f, 0.1f);
+                    last[i] = p;
                 }
                 yield return null;
             }
@@ -297,19 +409,18 @@ namespace TinyWorld
             onArrive();
         }
 
-        static IEnumerator FloatUp(Transform t, TextMesh text, Color color)
+        static void Float(TextMesh text, Color color)
         {
-            const float duration = 0.8f;
-            for (float time = 0f; time < duration; time += Time.deltaTime)
-            {
-                float k = time / duration;
-                t.position += Vector3.up * (2.6f * (1f - k) * Time.deltaTime);
-                t.rotation = Camera.main.transform.rotation;
-                t.localScale = Vector3.one * Ease.OutBack(Mathf.Clamp01(k * 5f));
-                text.color = color.Alpha(1f - Mathf.Clamp01((k - 0.6f) / 0.4f));
-                yield return null;
-            }
-            texts.Give(0, text);
+            var t = text.transform;
+            var side = Camera.main.transform.right * Random.Range(-0.7f, 0.7f);
+            DOTween.Sequence().SetLink(text.gameObject)
+                .Append(t.DOScale(1f, 0.24f).SetEase(DG.Tweening.Ease.OutBack, 3.2f))
+                .Join(t.DOBlendableMoveBy(Vector3.up * 1.3f, 0.45f).SetEase(DG.Tweening.Ease.OutCubic))
+                .Join(t.DOBlendableMoveBy(side, 0.8f).SetEase(DG.Tweening.Ease.OutQuad))
+                .Insert(0.52f, t.DOScale(0.4f, 0.28f).SetEase(DG.Tweening.Ease.InBack))
+                .Insert(0.52f, DOVirtual.Float(1f, 0f, 0.28f, a => text.color = color.Alpha(a)))
+                .OnUpdate(() => t.rotation = Camera.main.transform.rotation)
+                .OnComplete(() => texts.Give(0, text));
         }
 
         public static void ShrinkInto(Transform target, Vector3 center, float radius, System.Action onDone) =>

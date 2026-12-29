@@ -20,10 +20,11 @@ namespace TinyWorld
 
         [Header("효과")]
         public Material glowDot;
-        public Material glowSpark;
         public Material glowRing;
         public Material glowTrail;
-        public Material magicCircle;
+        public Material fxSheet;
+        public Material fxShock;
+        public Material fxSnail;
         public Material solidPiece;
         public Mesh crystalMesh;
         public Mesh dropMesh;
@@ -33,6 +34,8 @@ namespace TinyWorld
         public SpeciesData SpeciesNamed(string name) => Array.Find(species, s => s.name == name);
         public PropData PropNamed(string name) => Array.Find(props, p => p.name == name);
         public SpeciesData SpeciesOf(Element e) => Array.Find(species, s => s.element == e);
+        public SpeciesData MixOf(SpeciesData a, SpeciesData b) => Array.Find(species, s => s.parents.Length == 2
+            && (s.parents[0].name == a.name && s.parents[1].name == b.name || s.parents[0].name == b.name && s.parents[1].name == a.name));
         public SpeciesData[] AllSpeciesOf(Element e) => Array.FindAll(species, s => s.element == e);
     }
 }

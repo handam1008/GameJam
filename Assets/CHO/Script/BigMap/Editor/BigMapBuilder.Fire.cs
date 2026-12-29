@@ -217,8 +217,8 @@ namespace TinyWorld
             var c = V(plan.crater.x, plan.crater.y, plan.crater.z);
             var pit = Group("잿불 화구", places, c);
             // 멀리서도 보이는 큰 연기 기둥: 아래는 불빛에 붉고 위로 갈수록 잿빛
-            Ambient(pit, V(0f, 14f, 0f), V(26f, 6f, 26f), Kit.Hex("B2553A").Alpha(0.34f), 2.4f, 34f, V(0.9f, 6.5f, 0.4f), Big.Glow("Smoke", 0, 1f, Color.white, 0.5f), 9f);
-            Ambient(pit, V(6f, 46f, 3f), V(24f, 14f, 24f), Kit.Hex("5B4F5C").Alpha(0.5f), 3.2f, 62f, V(2.4f, 7.5f, 1f), Big.Glow("Smoke", 0, 1f, Color.white, 0.5f), 17f);
+            Ambient(pit, V(0f, 14f, 0f), V(26f, 6f, 26f), Kit.Hex("B2553A").Alpha(0.34f), 2.4f, 34f, V(0.9f, 6.5f, 0.4f), Big.Glow("Smoke", 4, 1f, Color.white, 0.5f), 9f);
+            Ambient(pit, V(6f, 46f, 3f), V(24f, 14f, 24f), Kit.Hex("5B4F5C").Alpha(0.5f), 3.2f, 62f, V(2.4f, 7.5f, 1f), Big.Glow("Smoke", 4, 1f, Color.white, 0.5f), 17f);
             Sparks(pit, V(0f, 4f, 0f), V(66f, 6f, 66f), Palette.Fire, 46f, 0.42f, 4.4f, 8f);
             for (int i = 0; i < 5; i++) { var o = Quaternion.Euler(0f, i * 72f + 54f, 0f) * V(0f, 0f, 29f); Lamp(pit, o + V(0f, 3f, 0f), Big.Hex("FF6A20"), 34f, 20f); }
             BossRing("화산 수호자 섬", 328, 398, 17f, 18f, "2E2430", "7E5A62", "FF6A20", "rock", 10, 1.35f);
@@ -229,12 +229,7 @@ namespace TinyWorld
             var gate = P(328f + 47f * Mathf.Cos(-72f * Mathf.Deg2Rad), 398f + 47f * Mathf.Sin(-72f * Mathf.Deg2Rad));
             var posts = Group("분화구 문", places, V(gate.x, WorldLayout.Height(gate.x, gate.y), gate.y), V(0f, 18f, 0f));
             var kit = new Kit();
-            foreach (int s in new[] { -1, 1 })
-            {
-                for (int i = 0; i < 7; i++) kit.Use("stone").Tint(i % 2 == 0 ? "4B3E49" : "5C4C57").Box(V(s * (4.4f - i * 0.12f), 0.3f + i * 1.15f, 0f), V(2.1f - i * 0.12f, 1.2f, 2.1f - i * 0.12f), V(0f, i * 3f * s, 0f), 0.12f);
-                kit.Use("rock").Tint("2E262F").Tube(new[] { V(s * 3.7f, 8.2f, 0f), V(s * 4.1f, 10.4f, 0f), V(s * 3f, 12.6f, 0f), V(s * 1.2f, 13.8f, 0f) }, q => Mathf.Lerp(0.85f, 0.06f, q), 9);
-                Brazier(kit, V(s * 6.3f, 0f, 2.6f), 1.5f);
-            }
+            CraterPosts(kit);
             kit.Put("Crater Gate", posts, true);
             foreach (int s in new[] { -1, 1 }) Lamp(posts, V(s * 6.3f, 3.4f, 2.8f), Big.Hex("FF8A2E"), 13f, 9f);
         }

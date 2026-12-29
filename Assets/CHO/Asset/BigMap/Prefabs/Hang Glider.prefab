@@ -29,10 +29,10 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 5385110573717820971}
+  - {fileID: 7734746382018090074}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &8531554650401131410
+--- !u!1 &6593721890972760724
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -40,9 +40,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 5385110573717820971}
-  - component: {fileID: 4708941209316911094}
-  - component: {fileID: 2678322122053288583}
+  - component: {fileID: 7734746382018090074}
+  - component: {fileID: 5252109601600343817}
+  - component: {fileID: 5007698000576145917}
   m_Layer: 0
   m_Name: Body
   m_TagString: Untagged
@@ -50,13 +50,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &5385110573717820971
+--- !u!4 &7734746382018090074
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8531554650401131410}
+  m_GameObject: {fileID: 6593721890972760724}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -65,21 +65,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 4002701504315838314}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &4708941209316911094
+--- !u!33 &5252109601600343817
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8531554650401131410}
+  m_GameObject: {fileID: 6593721890972760724}
   m_Mesh: {fileID: 4300000, guid: 9fc0defcc5a0e3345b009394dbecd648, type: 2}
---- !u!23 &2678322122053288583
+--- !u!23 &5007698000576145917
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8531554650401131410}
+  m_GameObject: {fileID: 6593721890972760724}
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1

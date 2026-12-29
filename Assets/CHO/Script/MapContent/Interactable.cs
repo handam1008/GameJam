@@ -9,6 +9,7 @@ namespace TinyWorld
 
         public float reach = 3.2f;
 
+        public virtual bool Ready => true;
         public abstract string Prompt { get; }
         public abstract void Use();
 
@@ -22,7 +23,7 @@ namespace TinyWorld
             foreach (var one in all)
             {
                 float distance = Vector3.Distance(position, one.transform.position);
-                if (distance > one.reach || distance >= nearest) continue;
+                if (!one.Ready || distance > one.reach || distance >= nearest) continue;
                 best = one;
                 nearest = distance;
             }

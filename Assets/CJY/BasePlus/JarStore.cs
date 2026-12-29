@@ -42,6 +42,8 @@ namespace BasePlus
         VivariumTank Tank => Game.tank;
 
         public IEnumerable<Jar> Placed => All.Where(j => j.Placed).OrderBy(j => j.seat);
+        /// Placed.Any()와 같지만 정렬하지 않는다. 매 프레임 묻는 곳에서 쓴다.
+        public bool AnyPlaced => All.Exists(j => j.Placed);
         /// 처음부터 메고 있던 것은 치지 않는다.
         public int Made => All.Count - 1;
         public int Allowed => Mathf.Min(MaxMade, 1 + Game.player.Growth.Level / LevelsPerJar);
