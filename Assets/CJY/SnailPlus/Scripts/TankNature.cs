@@ -29,6 +29,9 @@ namespace SnailPlus
             }).ToArray();
         }
 
+        /// 바깥에 자라는 모습
+        public static GameObject Wild(PropData prop) => outside.TryGetValue(prop, out var wild) ? wild : prop.model;
+
         /// 바깥에 심는 순간에만 원래 모습을 쓴다. 데이터가 하나라서 담은 것을 그대로 비바리움에 놓을 수 있다.
         public static ShrinkableProp Plant(PropData prop, Vector3 at, Action onTaken)
         {

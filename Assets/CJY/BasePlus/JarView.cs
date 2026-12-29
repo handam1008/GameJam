@@ -55,6 +55,7 @@ namespace BasePlus
             model.localPosition = new Vector3(p.x, y + p.lift, p.z);
             model.localRotation = Quaternion.Euler(0f, p.yaw, 0f);
             model.localScale = Vector3.one * p.Size;
+            foreach (var foot in Obstacle.InTank(p.data)) taken.Add(new Oval(foot, model.localPosition, model.localRotation, p.Size));
         }
 
         void AddSnail(CreatureInstance c)
