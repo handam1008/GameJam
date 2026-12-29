@@ -36,7 +36,6 @@ namespace TinyWorld
         static GameObject DewDrop(string name, float r, int leaves) => Kit.Model(name, kit =>
         {
             kit.Use("drop").Lathe(V(0, 0.12f, 0), 40, Enumerable.Range(0, 23).Select(i => { float b = i * Mathf.PI / 22f, tip = Mathf.Exp(-Mathf.Pow((Mathf.PI - b) / 0.34f, 2f)); return Kit.P(Mathf.Sin(b) * r * (1f - 0.1f * tip), (1f - Mathf.Cos(b)) * r * 0.93f + tip * r * 0.24f); }).ToArray());
-            kit.Use("glow#F2FFFF").Ball(V(-r * 0.42f, r * 1.42f, r * 0.62f), V(r * 0.17f, r * 0.11f, r * 0.03f), V(-24, -34, 24), 12, 7).Ball(V(-r * 0.6f, r * 1.12f, r * 0.56f), r * 0.045f, 9, 6);
             for (int i = 0; i < leaves; i++)
             {
                 float yaw = i * 360f / leaves + 14f * (i % 2);
@@ -46,11 +45,33 @@ namespace TinyWorld
                     return V(x * w, 0.06f + r * 0.5f * Mathf.Sin(v * 2.1f) * (0.3f + 0.2f * (i % 3)) + x * x * r * 0.09f, r * 0.28f + v * r * 1.55f);
                 }, (u, v) => Color.Lerp(Kit.Hex("3F8F3F"), Kit.Hex("9BD45A"), v * 0.8f + (i % 2) * 0.16f) * (Mathf.Abs(u - 0.5f) < 0.07f ? 1.16f : 1f), false, false, 1));
             }
-        }, false, t => { var c = t.gameObject.AddComponent<SphereCollider>(); c.center = V(0, r * 0.95f, 0); c.radius = r * 0.94f; Sparks(t, V(0, r * 1.2f, 0), V(r * 2.4f, r * 1.6f, r * 2.4f), Kit.Hex("DDFBFF"), 4f, 0.2f, 0.2f, 5f); });
+        }, false, t => { var c = t.gameObject.AddComponent<SphereCollider>(); c.center = V(0, r * 0.95f, 0); c.radius = r * 0.94f; Sparks(t, V(0, r * 1.2f, 0), V(r * 2.4f, r * 1.6f, r * 2.4f), Kit.Hex("DDFBFF"), 4f, 0.2f, 0.2f, 5f); Poppable(t, name, r, c); });
+
+        // 닿으면 터지는 물은 잎과 따로 둔다
+        static void Poppable(Transform t, string name, float r, SphereCollider body)
+        {
+            var water = Group("Water", t, V(0, 0.12f, 0));
+            t.Find("Clear").SetParent(water, true);
+            var shine = Group("Shine", water, V(0, -0.12f, 0));
+            var kit = new Kit();
+            kit.Use("glow#F2FFFF").Ball(V(-r * 0.42f, r * 1.42f, r * 0.62f), V(r * 0.17f, r * 0.11f, r * 0.03f), V(-24, -34, 24), 12, 7).Ball(V(-r * 0.6f, r * 1.12f, r * 0.56f), r * 0.045f, 9, 6);
+            kit.Put(name + " Shine", shine, false, false);
+            var bead = Group("Bead", t);
+            Kit small = new Kit();
+            small.Use("drop").Ball(Vector3.zero, 1f, 14, 9);
+            small.Put("Dew Bead", bead);
+            var one = bead.Find("Bead") ?? bead.GetChild(0);
+            one.name = "Bead";
+            one.gameObject.SetActive(false);
+            var drop = t.gameObject.AddComponent<DewDrop>();
+            drop.water = water; drop.body = body; drop.bead = one.GetComponent<MeshRenderer>();
+        }
+
+        static (GameObject big, GameObject middle, GameObject small) DewDrops() => (DewDrop("Dew Drop Big", 4.3f, 7), DewDrop("Dew Drop", 2.9f, 6), DewDrop("Dew Drop Small", 1.5f, 5));
 
         static void Dew()
         {
-            GameObject big = DewDrop("Dew Drop Big", 4.3f, 7), middle = DewDrop("Dew Drop", 2.9f, 6), small = DewDrop("Dew Drop Small", 1.5f, 5);
+            var (big, middle, small) = DewDrops();
             Stand(big, 806, 710, 150f, 2f);
             Stand(middle, 790, 706, 40f, 1.5f); Stand(middle, 822, 716, 210f, 1.5f); Stand(middle, 796, 733, 300f, 1.5f); Stand(middle, 812, 692, 90f, 1.5f, 0.9f);
             Stand(small, 773, 718, 0f, 1f); Stand(small, 796, 720, 120f, 1f); Stand(small, 814, 702, 200f, 1f); Stand(small, 830, 704, 80f, 1f, 1.2f); Stand(small, 786, 693, 80f, 1f, 1.2f);
