@@ -119,6 +119,8 @@ namespace BasePlus
                 asked = true;
                 if (!Game.HasSave) { Game.TogglePage(Host.IntroPage); return; }
             }
+            // 처음 물에 들어가면 수영 편이 끝나거나 물에서 나올 때까지 기다린다.
+            if (host.Swim.Active || host.Swim.Holding) { skipHeld = 0f; return; }
             if (controls.Tick(Time.deltaTime)) BeginCollecting();
             if (Game.CreaturesCaught > 0)
             {
@@ -226,9 +228,9 @@ namespace BasePlus
 
         void Show()
         {
-            panel.gameObject.SetActive(Running);
+            panel.gameObject.SetActive(Running && !host.Swim.Active);
             // 원래의 할 일 상자는 같은 자리에 있어서 튜토리얼 동안 감춘다.
-            quest.gameObject.SetActive(!Running);
+            quest.gameObject.SetActive(!Running && !host.Swim.Active);
             bool point = Running && goal != null && Game.CanControl;
             marker.gameObject.SetActive(point);
             if (!Running) return;
