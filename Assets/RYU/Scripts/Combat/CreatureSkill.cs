@@ -50,7 +50,8 @@ namespace TinyWorld
 
         bool BeginCast(Combatant enemy, float gap)
         {
-            if (skillWait > 0f || gap > (Trick == Skill.Swing ? SwingReach * 0.6f : SkillReach)) return false;
+            // 자기 패턴이 있는 보스는 패턴만 쓴다
+            if (Brain != null || skillWait > 0f || gap > (Trick == Skill.Swing ? SwingReach * 0.6f : SkillReach)) return false;
             skillWait = Species.skillCooldown * WildPower.SkillWait(Rank);
             castAt = Trick == Skill.Swing ? transform.position : enemy.transform.position;
             if (Instant) { Perform(Trick); return true; }
