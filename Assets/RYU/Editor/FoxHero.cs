@@ -126,10 +126,6 @@ namespace TinyWorld
         {
             m.SetTexture("_BaseMap", map);
             m.SetColor("_BaseColor", Color.white * 1.03f);
-            m.SetColor("_ShadowTint", Color.Lerp(Palette.Shadow, Tone(255, 226, 222), 0.55f));
-            m.SetColor("_OutlineColor", Tone(74, 44, 60));
-            m.SetFloat("_OutlineWidth", 1.6f);
-            m.SetFloat("_Rim", 0.35f);
         });
 
         static Mesh HeadMesh()

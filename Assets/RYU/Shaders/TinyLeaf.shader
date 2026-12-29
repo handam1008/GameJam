@@ -5,7 +5,6 @@ Shader "TinyWorld/Leaf"
         [NoScaleOffset] _BaseMap("Leaf (A = shape)", 2D) = "white" {}
         _RootColor("Shaded Leaves", Color) = (0.2,0.4,0.2,1)
         _TipColor("Sunny Leaves", Color) = (0.6,0.8,0.3,1)
-        _ShadowTint("Shadow Tint", Color) = (0.35,0.3,0.6,1)
         _Range("Height Shade (from, to, amount)", Vector) = (0,1,0,0)
         _Sway("Sway", Float) = 0.12
         _Glow("Light Through Leaves", Range(0,2)) = 0.7
@@ -19,7 +18,7 @@ Shader "TinyWorld/Leaf"
         #include "TinyCommon.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         CBUFFER_START(UnityPerMaterial)
-            half4 _RootColor, _TipColor, _ShadowTint;
+            half4 _RootColor, _TipColor;
             float4 _Range;
             float _Sway;
             half _Glow, _Cutoff;
@@ -79,21 +78,15 @@ Shader "TinyWorld/Leaf"
                 half x = dot(normal, light.direction);
                 half shade = i.leaf.x + (i.leaf.y - 0.5) * 0.16;
 
-                half sunny = smoothstep(0.38, 0.78, shade * 0.62 + saturate(x) * 0.45);
-                half3 color = lerp(_RootColor.rgb, _TipColor.rgb, sunny);
-                color = lerp(color, color.gbr * half3(0.9, 1, 0.6) + half3(0.06, 0.02, 0), (i.leaf.z - 0.5) * 0.12);
-                color *= paint * paint * lerp(0.9, 1.12, i.leaf.y);
-
-                half core = smoothstep(-0.12, 0.2, x) * lerp(0.25, 1, shadow);
-                half band = (core * 0.72 + smoothstep(0.35, 0.6, x) * shadow * 0.28) * cloud;
-                half3 lit = color * lerp(_TWShadowTint.rgb, light.color, band);
-                lit += color * lerp(_TWAmbientEquator.rgb, normal.y > 0 ? _TWAmbientSky.rgb : _TWAmbientGround.rgb, abs(normal.y)) * lerp(0.6, 1.1, shade);
-
+                half3 color = lerp(_RootColor.rgb, _TipColor.rgb, saturate(shade * 0.8)) * paint * paint * lerp(0.75, 1.15, i.leaf.y);
+                color = lerp(color, color.gbr * half3(0.95, 1, 0.6), (i.leaf.z - 0.5) * 0.12);
+                half open = lerp(0.35, 1, saturate(i.leaf.x * 1.15));
+                half3 lit = color * (light.color * 1.45 * saturate(x * 0.8 + 0.2) * shadow * cloud * lerp(0.6, 1, open) + TinyAir(normal) * open);
                 half3 view = GetWorldSpaceNormalizeViewDir(i.positionWS);
-                half through = pow(saturate(dot(-view, light.direction) * 0.55 + 0.45), 4) * (0.35 + 0.65 * shade) * lerp(0.2, 1, shadow) * cloud;
-                lit += _TipColor.rgb * paint * light.color * half3(1.1, 1, 0.55) * through * _Glow;
-                half edge = smoothstep(0.55, 0.85, 1 - saturate(dot(normal, view))) * shade * saturate(x + 0.35) * shadow;
-                lit += light.color * _TipColor.rgb * edge * 0.28 * cloud;
+                half through = pow(saturate(dot(-view, light.direction) * 0.5 + 0.5), 3) * shadow * cloud * open;
+                lit += color * light.color * half3(1.1, 1.15, 0.4) * through * _Glow;
+                half shine = pow(saturate(dot(normal, normalize(view + light.direction))), 24);
+                lit += light.color * shine * 0.06 * shadow * cloud;
                 return half4(TinyFog(lit, i.positionWS), 1);
             }
             ENDHLSL

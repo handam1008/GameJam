@@ -87,9 +87,9 @@ namespace TinyWorld
 
         void Update()
         {
-            foreach (var tickable in tickables) tickable.Tick();
+            foreach (ITickable tickable in tickables) tickable.Tick();
             if (!game.CanControl) { Move(Vector3.zero); return; }
-            foreach (var controllable in controllables) controllable.Control();
+            foreach (IControllable controllable in controllables) controllable.Control();
         }
 
         void OnControllerColliderHit(ControllerColliderHit hit) => movement.Touch(hit.normal);

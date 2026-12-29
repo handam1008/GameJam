@@ -48,12 +48,12 @@ namespace TinyWorld
         {
             var weapon = supplies.Weapon;
             var aimed = aim.Enemy();
-            if (aimed != null) Target = aimed;
+            if (aimed) Target = aimed;
             Vector3 here = motor.transform.position;
             float range = weapon.reach + (weapon.shoots ? 0f : LungeRange);
-            var enemy = aimed != null && Vector3.Distance(aimed.transform.position, here) < range + aimed.Radius ? aimed
+            var enemy = aimed && Vector3.Distance(aimed.transform.position, here) < range + aimed.Radius ? aimed
                 : Combatant.Nearest(here, range, c => c.Team == Team.Wild);
-            motor.Face(enemy != null ? enemy.transform.position - here : aim.Forward, 100f);
+            motor.Face(enemy ? enemy.transform.position - here : aim.Forward, 100f);
             net.Swing(weapon.interval, weapon.shoots ? (System.Action)null : Hit);
             if (weapon.shoots) Shoot(enemy, weapon.reach);
             Sfx.Play(Sound.Dodge, 0.6f, 0.15f);

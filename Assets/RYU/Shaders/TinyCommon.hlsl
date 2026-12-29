@@ -8,7 +8,7 @@ float4 _TWFogColor;
 float4 _TWFogParams;
 float4 _TWPlayerPos;
 float _TWCloud;
-half4 _TWAmbientSky, _TWAmbientEquator, _TWAmbientGround, _TWShadowTint;
+half4 _TWAmbientSky, _TWAmbientEquator, _TWAmbientGround;
 
 // Integer hash: float rounding must not change a cell's value, or the noise tears at cell borders.
 float TinyHash(float2 p)
@@ -114,28 +114,35 @@ half3 TinyBump(half3 normalWS, float3 positionWS, float2 uv, half2 bump)
     return normalize(normalWS + (t * bump.x + u * bump.y) * size);
 }
 
-half3 TinyToon(half3 albedo, half3 shadowTint, float3 positionWS, half3 normalWS, float4 positionCS, half rimStrength)
+half3 TinyAir(half3 n)
+{
+    half3 up = _TWAmbientSky.rgb, side = _TWAmbientEquator.rgb, down = _TWAmbientGround.rgb;
+    half3 a = lerp(side, n.y > 0 ? up : down, abs(n.y));
+    return a * 1.3;
+}
+
+half3 TinyLit(half3 albedo, float3 positionWS, half3 n, float4 positionCS, half smooth)
 {
     Light light = GetMainLight();
-    half shadow = TinyShadow(positionWS);
-    float cloud = TinyCloud(positionWS.xz);
-    half x = dot(normalWS, light.direction);
-    half core = smoothstep(-0.02, 0.09, x) * shadow;
-    half band = (core * 0.8 + smoothstep(0.42, 0.56, x) * shadow * 0.2) * cloud;
-
-    half3 color = albedo * lerp(lerp(shadowTint, _TWShadowTint.rgb, _TWShadowTint.a), light.color, band);
-    color += albedo * light.color * half3(0.5, 0.16, 0.05) * core * (1 - core) * 1.6 * cloud;
-    half3 ambient = lerp(_TWAmbientEquator.rgb, normalWS.y > 0 ? _TWAmbientSky.rgb : _TWAmbientGround.rgb, abs(normalWS.y));
-    color += albedo * ambient;
+    half shadow = TinyShadow(positionWS) * TinyCloud(positionWS.xz);
+    half3 v = GetWorldSpaceNormalizeViewDir(positionWS);
+    half nl = saturate(dot(n, light.direction)), nv = saturate(dot(n, v)) + 0.02;
+    half3 h = normalize(light.direction + v);
+    half nh = saturate(dot(n, h)), vh = saturate(dot(v, h));
+    half r = 1 - smooth, a = max(r * r, 0.02), a2 = a * a;
+    half d = a2 / max((nh * nh * (a2 - 1) + 1) * (nh * nh * (a2 - 1) + 1), 1e-4);
+    half f = 0.04 + 0.96 * pow(1 - vh, 5);
+    half g = 0.25 / lerp(nl * nv + 0.05, 1, a);
+    half3 sun = light.color * 1.45 * nl * shadow;
+    half open = 1;
 #if defined(_SCREEN_SPACE_OCCLUSION)
-    half open = SampleAmbientOcclusion(GetNormalizedScreenSpaceUV(positionCS));
-    color *= lerp(half3(0.62, 0.55, 0.7), 1, smoothstep(0.35, 0.95, open));
+    open = SampleAmbientOcclusion(GetNormalizedScreenSpaceUV(positionCS));
 #endif
-
-    half3 view = GetWorldSpaceNormalizeViewDir(positionWS);
-    half rim = smoothstep(0.6, 0.78, 1 - saturate(dot(normalWS, view)));
-    color += rim * rimStrength * (0.25 + band) * light.color * (albedo * 0.6 + 0.12);
-
+    half3 color = albedo * (sun + TinyAir(n) * open);
+    color += sun * min(d * g * f, 6);
+    half3 way = reflect(-v, n);
+    half edge = (0.04 + 0.6 * smooth * pow(1 - nv, 5)) * smooth;
+    color += TinyAir(way) * 2 * edge * open;
 #if defined(_ADDITIONAL_LIGHTS)
     InputData inputData = (InputData)0;
     inputData.positionWS = positionWS;
@@ -143,8 +150,7 @@ half3 TinyToon(half3 albedo, half3 shadowTint, float3 positionWS, half3 normalWS
     uint lightCount = GetAdditionalLightsCount();
     LIGHT_LOOP_BEGIN(lightCount)
         Light extra = GetAdditionalLight(lightIndex, positionWS);
-        half e = saturate(dot(normalWS, extra.direction) * 0.6 + 0.4) * extra.distanceAttenuation;
-        color += albedo * extra.color * smoothstep(0.02, 0.3, e) * min(e * 1.4, 1.2);
+        color += albedo * extra.color * saturate(dot(n, extra.direction)) * extra.distanceAttenuation;
     LIGHT_LOOP_END
 #endif
     return color;

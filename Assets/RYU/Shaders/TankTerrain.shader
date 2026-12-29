@@ -3,7 +3,6 @@ Shader "TinyWorld/TankTerrain"
     Properties
     {
         [Enum(Off,0,Back,2)] _Cull("Cull", Float) = 2
-        _ShadowTint("Shadow Tint", Color) = (0.35,0.3,0.6,1)
         _Sway("Sway", Float) = 0
         _Grain("Grain", Range(0,1)) = 0.22
     }
@@ -15,7 +14,6 @@ Shader "TinyWorld/TankTerrain"
         HLSLINCLUDE
         #include "TinyCommon.hlsl"
         CBUFFER_START(UnityPerMaterial)
-            half4 _ShadowTint;
             float _Cull, _Sway, _Grain;
         CBUFFER_END
 
@@ -68,7 +66,7 @@ Shader "TinyWorld/TankTerrain"
                 float2 g = i.positionOS.xz + i.positionOS.y * float2(0.7, 1.3);
                 float grain = TinyNoise(g * 9) * 0.6 + TinyNoise(g * 23) * 0.4;
                 half3 albedo = i.color.rgb * lerp(1, 0.6 + grain * 0.8, _Grain * 2);
-                half3 color = TinyToon(albedo, _ShadowTint.rgb, i.positionWS, normalize(i.normalWS), i.positionCS, 0);
+                half3 color = TinyLit(albedo, i.positionWS, normalize(i.normalWS), i.positionCS, 0.18);
                 float depth = i.color.a;
                 if (depth > 0.003)
                 {

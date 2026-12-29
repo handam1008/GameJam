@@ -6,17 +6,15 @@ Shader "TinyWorld/Toon"
         _BaseColor("Color", Color) = (1,1,1,1)
         _TopColor("Top Color (A = amount)", Color) = (1,1,1,0)
         _TopRange("Top Range (object Y)", Vector) = (0,1,0,0)
-        _ShadowTint("Shadow Tint", Color) = (0.35,0.3,0.6,1)
         [HDR] _EmissionColor("Emission", Color) = (0,0,0,0)
-        _Rim("Rim", Range(0,1)) = 0.5
-        _OutlineColor("Outline", Color) = (0.17,0.14,0.31,1)
-        _OutlineWidth("Outline Width (px)", Range(0,8)) = 2.2
         _Sway("Sway", Float) = 0
         _Flash("Flash", Range(0,1)) = 0
         [NoScaleOffset] _DetailMap("Detail", 2DArray) = "gray" {}
         [NoScaleOffset] _DetailNormal("Detail Normal", 2DArray) = "gray" {}
         _DetailLayer("Detail Layer", Float) = 0
         _DetailScale("Detail Scale", Float) = 0.4
+        _Grain("Detail Strength", Range(0,1)) = 1
+        _Smooth("Smoothness", Range(0,1)) = 0.4
     }
     SubShader
     {
@@ -27,9 +25,9 @@ Shader "TinyWorld/Toon"
         TEXTURE2D(_BaseMap);
         SAMPLER(sampler_BaseMap);
         CBUFFER_START(UnityPerMaterial)
-            half4 _BaseColor, _TopColor, _ShadowTint, _EmissionColor, _OutlineColor;
+            half4 _BaseColor, _TopColor, _EmissionColor;
             float4 _TopRange;
-            half _Rim, _OutlineWidth, _Flash;
+            half _Flash, _Grain, _Smooth;
             float _Sway, _DetailLayer, _DetailScale;
         CBUFFER_END
 
@@ -39,7 +37,6 @@ Shader "TinyWorld/Toon"
             float3 normalOS : NORMAL;
             half4 color : COLOR;
             float2 uv : TEXCOORD0;
-            float3 smoothNormalOS : TEXCOORD3;
             float2 mergedHeight : TEXCOORD4;
             UNITY_VERTEX_INPUT_INSTANCE_ID
         };
@@ -52,7 +49,15 @@ Shader "TinyWorld/Toon"
             half4 color : TEXCOORD2;
             float heightOS : TEXCOORD3;
             float2 uv : TEXCOORD4;
+            float3 detail : TEXCOORD5;
+            UNITY_VERTEX_INPUT_INSTANCE_ID
         };
+
+        float3x3 Turn()
+        {
+            float4x4 m = GetObjectToWorldMatrix();
+            return float3x3(normalize(m._m00_m10_m20), normalize(m._m01_m11_m21), normalize(m._m02_m12_m22));
+        }
 
         float RootHeight(Attributes v)
         {
@@ -78,6 +83,7 @@ Shader "TinyWorld/Toon"
         {
             Varyings o;
             UNITY_SETUP_INSTANCE_ID(v);
+            UNITY_TRANSFER_INSTANCE_ID(v, o);
             o.positionWS = WorldPosition(v);
             o.positionCS = TransformWorldToHClip(o.positionWS);
             o.normalWS = TransformObjectToWorldNormal(v.normalOS);
@@ -88,6 +94,8 @@ Shader "TinyWorld/Toon"
         #endif
             o.heightOS = RootHeight(v);
             o.uv = v.uv;
+            float4x4 m = GetObjectToWorldMatrix();
+            o.detail = v.positionOS.xyz * float3(length(m._m00_m10_m20), length(m._m01_m11_m21), length(m._m02_m12_m22)) * _DetailScale;
             return o;
         }
 
@@ -123,6 +131,7 @@ Shader "TinyWorld/Toon"
 
             half4 Frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
             {
+                UNITY_SETUP_INSTANCE_ID(i);
                 CutNear(i);
                 half3 normal = normalize(i.normalWS);
             #if !defined(_CUTOUT)
@@ -133,45 +142,16 @@ Shader "TinyWorld/Toon"
                 half top = smoothstep(_TopRange.x, _TopRange.y, i.heightOS) * _TopColor.a;
                 albedo = lerp(albedo, _TopColor.rgb, top);
             #if defined(_TRIPLANAR)
-                albedo *= TinyDetailSides(i.positionWS * _DetailScale, normal, _DetailLayer);
-                normal = TinyDetailBump(i.positionWS * _DetailScale, normal, _DetailLayer);
+                float3x3 turn = Turn();
+                half3 side = mul(turn, normal);
+                albedo *= lerp(1, TinyDetailSides(i.detail, side, _DetailLayer), _Grain) * lerp(0.8, 1.08, TinyFbm(i.positionWS.xz * 0.9 + i.positionWS.y * 1.3));
+                normal = normalize(mul(lerp(side, TinyDetailBump(i.detail, side, _DetailLayer), _Grain), turn));
+            #else
+                albedo = max(0, lerp(Luminance(albedo).xxx, albedo, 1.25));
             #endif
-                half3 color = TinyToon(albedo, _ShadowTint.rgb, i.positionWS, normal, i.positionCS, _Rim) + _EmissionColor.rgb * paint;
+                half3 color = TinyLit(albedo, i.positionWS, normal, i.positionCS, _Smooth) + _EmissionColor.rgb * paint;
                 color = lerp(color, half3(1.6, 1.5, 1.3), _Flash);
                 return half4(TinyFog(color, i.positionWS), 1);
-            }
-            ENDHLSL
-        }
-
-        Pass
-        {
-            Name "Outline"
-            Tags { "LightMode" = "SRPDefaultUnlit" }
-            Cull Front
-            HLSLPROGRAM
-            #pragma target 4.5
-            #pragma vertex OutlineVert
-            #pragma fragment OutlineFrag
-            #pragma shader_feature_local_fragment _NEARCUT
-            #pragma shader_feature_local _CUTOUT
-            #pragma multi_compile_instancing
-
-            Varyings OutlineVert(Attributes v)
-            {
-                Varyings o = Vert(v);
-                float3 n = dot(v.smoothNormalOS, v.smoothNormalOS) > 0.01 ? v.smoothNormalOS : v.normalOS;
-                float3 normalCS = mul((float3x3)UNITY_MATRIX_VP, TransformObjectToWorldNormal(n));
-                float2 dir = normalize(normalCS.xy + 1e-5);
-                dir.x *= _ScreenParams.y / _ScreenParams.x;
-                float fade = saturate(1.15 - o.positionCS.w / 80);
-                o.positionCS.xy += dir * (_OutlineWidth * fade * 2 / 1080) * o.positionCS.w;
-                return o;
-            }
-
-            half4 OutlineFrag(Varyings i) : SV_Target
-            {
-                CutNear(i);
-                return half4(TinyFog(lerp(_OutlineColor.rgb, half3(1.6, 1.5, 1.3), _Flash), i.positionWS), 1);
             }
             ENDHLSL
         }

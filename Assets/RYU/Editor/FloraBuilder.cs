@@ -12,11 +12,11 @@ namespace TinyWorld
     {
         static readonly Dictionary<string, (string root, string tip)> Leaves = new Dictionary<string, (string, string)>
         {
-            { "Lime", ("3c7434", "aecf56") }, { "Green", ("2a6238", "7eb24a") }, { "Teal", ("245c52", "6cb486") }, { "Mint", ("37805f", "a4da98") },
+            { "Lime", ("386027", "92b243") }, { "Green", ("305829", "7da53e") }, { "Teal", ("2d5534", "75a659") }, { "Mint", ("36663a", "8eb761") },
             { "Pink", ("b4567e", "ffc4d4") }, { "White", ("b7a0b4", "fff6ee") }, { "Sky", ("5a86b8", "d4ecfa") }, { "Orange", ("96401c", "f4a044") },
-            { "Gold", ("8a661c", "efc850") }, { "Red", ("7c2026", "e8623c") }, { "Swamp", ("2c4a3a", "80995a") }, { "Purple", ("574490", "b8a2e6") },
-            { "Pine", ("1c463a", "62a066") }, { "Frost", ("35625f", "e8f4f8") }, { "Ember", ("5e2220", "f2883e") }, { "Palm", ("356f36", "b0ce58") },
-            { "Stem", ("2f6a35", "8abf52") }, { "Fern", ("6f8f78", "f2ffe0") }, { "Herb", ("7c9478", "fff8e0") }, { "Dry", ("a08058", "ffe2a8") },
+            { "Gold", ("8a661c", "efc850") }, { "Red", ("7c2026", "e8623c") }, { "Swamp", ("314d2a", "7e9a45") }, { "Purple", ("574490", "b8a2e6") },
+            { "Pine", ("23432b", "5e8851") }, { "Frost", ("35625f", "e8f4f8") }, { "Ember", ("5e2220", "f2883e") }, { "Palm", ("3d672a", "9eb94b") },
+            { "Stem", ("325c27", "82ab42") }, { "Fern", ("6f8f78", "f2ffe0") }, { "Herb", ("7c9478", "fff8e0") }, { "Dry", ("a08058", "ffe2a8") },
             { "Rose", ("c85a86", "ffb0c8") }, { "Blue", ("5470c8", "b0ccff") }
         };
 
@@ -70,7 +70,6 @@ namespace TinyWorld
             m.SetColor("_BaseColor", color);
             m.SetColor("_CapColor", cap);
             m.SetFloat("_CapEdge", edge);
-            m.SetColor("_ShadowTint", Color.Lerp(Palette.Shadow, Color.white, 0.2f));
             m.enableInstancing = true;
         });
 

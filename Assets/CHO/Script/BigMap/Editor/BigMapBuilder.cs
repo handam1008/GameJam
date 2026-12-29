@@ -94,7 +94,6 @@ namespace TinyWorld
                 m.SetTexture("_DetailMap", Big.Picture("GroundColor"));
                 m.SetTexture("_DetailNormal", Big.Picture("GroundNormal"));
                 m.SetVector("_MapRect", Rect);
-                m.SetColor("_ShadowTint", Color.Lerp(Palette.Shadow, Color.white, 0.12f));
                 m.SetColor("_RockColor", new Color(1.1f, 1.05f, 1f, 0.18f));
                 m.SetColor("_LavaColor", Palette.Gold.Bright(1.1f));
                 m.SetVector("_City", new Vector4(city.x, city.y, 38f));
@@ -139,7 +138,7 @@ namespace TinyWorld
                 mesh.RecalculateNormals();
                 if (mesh.normals[0].y < 0f) { triangles.Reverse(); mesh.triangles = triangles.ToArray(); mesh.RecalculateNormals(); }
                 return mesh;
-            }), places, Vector3.zero, Vector3.one, Big.Toon("BigSeaFloor", "7F9A92", null, 0f, 0f, false));
+            }), places, Vector3.zero, Vector3.one, Big.Toon("BigSeaFloor", "7F9A92", null, 0f, 0f, 2f, 0.1f));
             basin.name = "Sea Basin";
             basin.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
         }

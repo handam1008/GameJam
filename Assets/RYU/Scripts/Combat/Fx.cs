@@ -162,13 +162,13 @@ namespace TinyWorld
                         for (int i = 0; i < ring * 5; i++)
                         {
                             float angle = (i + ring * 0.3f) * Mathf.PI * 2f / (ring * 5);
-                            var side = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
-                            var tilt = Quaternion.FromToRotation(Vector3.up, (Vector3.up * 2f + side * (ring - 1)).normalized).eulerAngles;
+                            Vector3 side = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+                            Vector3 tilt = Quaternion.FromToRotation(Vector3.up, (Vector3.up * 2f + side * (ring - 1)).normalized).eulerAngles;
                             Piece(instance.crystals, center + side * (ring * radius / 3.4f) + Vector3.up * 0.4f, Vector3.zero, Color.Lerp(color, shade, Random.value * 0.6f), Random.Range(1.7f, 2.6f), 0.85f + ring * 0.08f, tilt);
                         }
                     for (int i = 0; i < 22; i++)
                     {
-                        var v = Random.onUnitSphere * 6f;
+                        Vector3 v = Random.onUnitSphere * 6f;
                         Piece(instance.rocks, center + Vector3.up * 0.5f, new Vector3(v.x, Random.Range(5f, 11f), v.z), shade, Random.Range(0.2f, 0.5f), 1f, Random.insideUnitSphere * 360f);
                     }
                     Dust(center, 30);
@@ -189,8 +189,8 @@ namespace TinyWorld
                     float h = Random.value;
                     float angle = t * 22f + h * 9f + i * 1.257f;
                     float r = Mathf.Lerp(0.5f, radius * 0.75f, h);
-                    var p = center + new Vector3(Mathf.Cos(angle) * r, h * 6f + 0.2f, Mathf.Sin(angle) * r);
-                    var v = new Vector3(-Mathf.Sin(angle), 0.35f, Mathf.Cos(angle)) * 7f;
+                    Vector3 p = center + new Vector3(Mathf.Cos(angle) * r, h * 6f + 0.2f, Mathf.Sin(angle) * r);
+                    Vector3 v = new Vector3(-Mathf.Sin(angle), 0.35f, Mathf.Cos(angle)) * 7f;
                     Emit(i == 0 ? instance.sparks : instance.dots, p, v, Color.Lerp(Palette.Wind, Palette.Cream, Random.value * 0.6f).Alpha(0.55f), Random.Range(0.3f, 0.7f), 0.35f);
                 }
                 if (Random.value < 0.35f) Ring(center + Vector3.up * Random.Range(0.3f, 4f), Palette.Wind, Random.Range(1.5f, radius), 0.3f);
@@ -205,7 +205,7 @@ namespace TinyWorld
             {
                 float r = radius * 0.85f * Mathf.Sqrt((i + 0.5f) / count);
                 float angle = i * 2.4f;
-                var p = center + new Vector3(Mathf.Cos(angle) * r, 0f, Mathf.Sin(angle) * r);
+                Vector3 p = center + new Vector3(Mathf.Cos(angle) * r, 0f, Mathf.Sin(angle) * r);
                 float ground = WorldLayout.Height(p.x, p.z);
                 if (Mathf.Abs(ground - center.y) < 2f) p.y = ground;
                 float size = Random.Range(1.1f, 1.7f);
@@ -224,7 +224,7 @@ namespace TinyWorld
                 float h = Random.value;
                 float angle = turn + h * 9f + i * 1.05f;
                 var side = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
-                var along = new Vector3(-side.z, 0.1f, side.x) * 6f - (inward ? side * 9f : Vector3.zero);
+                Vector3 along = new Vector3(-side.z, 0.1f, side.x) * 6f - (inward ? side * 9f : Vector3.zero);
                 Emit(instance.dots, center + side * (radius * Random.Range(0.55f, 1f)) + Vector3.up * (h * height + 0.2f), along,
                     Color.Lerp(color, Palette.Cream, Random.value * 0.25f).Alpha(0.75f), Random.Range(0.6f, 1.2f), 0.5f);
             }
@@ -269,7 +269,7 @@ namespace TinyWorld
             {
                 float a = i * 0.7f;
                 var side = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                Emit(i % 4 == 0 ? instance.sparks : instance.dots, ground + side * radius * 0.7f + Vector3.up * 0.1f, Vector3.up * Random.Range(3f, 9f) + side * 0.4f,
+                Emit(i % 4 == 0 ? instance.sparks : instance.dots, ground + side * (radius * 0.7f) + Vector3.up * 0.1f, Vector3.up * Random.Range(3f, 9f) + side * 0.4f,
                     Color.Lerp(Palette.Gold, Palette.Cream, Random.value * 0.6f), Random.Range(0.2f, 0.5f), Random.Range(0.5f, 1.1f));
             }
         }

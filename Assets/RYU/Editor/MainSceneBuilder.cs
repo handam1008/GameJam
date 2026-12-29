@@ -18,17 +18,17 @@ namespace TinyWorld
 
         static readonly Dictionary<string, (string[] snails, string[] props)> Lands = new Dictionary<string, (string[], string[])>
         {
-            ["plain"] = (new[] { "Apple", "Slug", "Swing" }, new[] { "덤불", "데이지", "튤립", "참나무" }),
-            ["lake"] = (new[] { "Cone", "Turban", "Apple" }, new[] { "버드나무", "부들", "연잎", "조개" }),
+            ["plain"] = (new[] { "Apple", "Swing", "Ground", "Flower" }, new[] { "덤불", "데이지", "튤립", "참나무" }),
+            ["lake"] = (new[] { "Cone", "Turban", "Apple", "Water", "PingPing" }, new[] { "버드나무", "부들", "연잎", "조개" }),
             ["sea"] = (new[] { "Cone", "DeepSea" }, new string[0]),
-            ["coral"] = (new[] { "Turban", "Glaucus", "Cone", "Beach" }, new[] { "산호", "조개" }),
-            ["fire"] = (new[] { "Volcano", "Firefly" }, new[] { "바위", "수정" }),
-            ["desert"] = (new[] { "Desert", "Firefly" }, new[] { "선인장", "바위", "바위 아치" }),
-            ["wind"] = (new[] { "Violet", "SeaButterfly", "Glaucus" }, new[] { "데이지", "튤립", "덤불" }),
-            ["swamp"] = (new[] { "Giant", "Slug", "Mushroom" }, new[] { "고사리", "버섯", "통나무" }),
-            ["earth"] = (new[] { "Swing", "Giant", "Slug", "Mushroom", "GreatTree" }, new[] { "참나무", "버섯", "통나무" }),
-            ["pen"] = (new[] { "Giant", "Swing", "Violet" }, new[] { "소나무", "버섯", "고사리" }),
-            ["mount"] = (new[] { "Snow", "Glacier", "Iceberg", "Glaucus", "Firefly", "Swing" }, new[] { "소나무", "수정", "바위" })
+            ["coral"] = (new[] { "Turban", "Glaucus", "Cone", "Beach", "Water", "PingPing" }, new[] { "산호", "조개" }),
+            ["fire"] = (new[] { "Volcano", "Firefly", "Fire", "Obsidian" }, new[] { "바위", "수정" }),
+            ["desert"] = (new[] { "Desert", "Firefly", "Fire", "Fossil", "Jam", "Sun" }, new[] { "선인장", "바위", "바위 아치" }),
+            ["wind"] = (new[] { "Violet", "SeaButterfly", "Glaucus", "Wind", "Cheating", "Turbo" }, new[] { "데이지", "튤립", "덤불" }),
+            ["swamp"] = (new[] { "Giant", "Slug", "Mushroom", "Ground", "Lians" }, new[] { "고사리", "버섯", "통나무" }),
+            ["earth"] = (new[] { "Swing", "Giant", "Slug", "Mushroom", "GreatTree", "Ground", "Flower" }, new[] { "참나무", "버섯", "통나무" }),
+            ["pen"] = (new[] { "Giant", "Swing", "Violet", "Fossil", "Cheating", "Killer" }, new[] { "소나무", "버섯", "고사리" }),
+            ["mount"] = (new[] { "Snow", "Glacier", "Iceberg", "Glaucus", "Firefly", "Swing", "Ice", "Moon" }, new[] { "소나무", "수정", "바위" })
         };
 
         static GameDatabase database;
