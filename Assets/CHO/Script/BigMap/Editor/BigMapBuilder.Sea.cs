@@ -12,7 +12,7 @@ namespace TinyWorld
     {
         // 바닥에서 수면까지 올라가는 공기 방울
         static void Bubbles(Transform t, Vector3 at, float depth, float wide, float rate, float size, float speed = 2.4f) =>
-            Ambient(t, at, V(wide, 0.4f, wide), Kit.Hex("E9FDFF"), rate, size, V(0, speed, 0), Big.Glow("Bubble", 1, 1.25f, Color.white, 0.95f), Mathf.Max(1.5f, depth / speed));
+            Ambient(t, at, V(wide, 0.4f, wide), Kit.Hex("E9FDFF"), rate, size, V(0, speed, 0), Big.Glow("BubbleDot", 1, 1.25f, Color.white, 0.95f), Mathf.Max(1.5f, depth / speed));
 
         static float Depth(Vector3 at) => WorldLayout.WaterLevel - at.y;
 
@@ -76,9 +76,11 @@ namespace TinyWorld
         }
 
         // 돌아오는 해류: 바깥을 돌아 얕은 여울로 데려다준다
+        static List<Vector3> CurrentLine(float step) => Smooth(new[] { (1104f, 74f), (1092f, 66f), (1045f, 46f), (965f, 38f), (888f, 48f), (842f, 86f), (828f, 140f) }.Select(q => V(P(q.Item1, q.Item2).x, WorldLayout.WaterLevel - 2.6f, P(q.Item1, q.Item2).y)).ToArray(), step);
+
         static void Current()
         {
-            var path = Smooth(new[] { (1104f, 74f), (1092f, 66f), (1045f, 46f), (965f, 38f), (888f, 48f), (842f, 86f), (828f, 140f) }.Select(q => V(P(q.Item1, q.Item2).x, WorldLayout.WaterLevel - 2.6f, P(q.Item1, q.Item2).y)).ToArray(), 2f);
+            var path = CurrentLine(2f);
             var t = Group("돌아오는 해류", places);
             Vector3 Along(int i) => Flat(path[Mathf.Min(i + 1, path.Count - 1)] - path[Mathf.Max(i - 1, 0)]).normalized;
             Vector3 Across(int i) { var a = Along(i); return V(a.z, 0, -a.x); }
@@ -88,7 +90,7 @@ namespace TinyWorld
             for (int i = 5; i < path.Count - 3; i += 7)
                 foreach (int s in new[] { -1, 1 }) kit.Use("glow#F2FFFF").Beam(path[i] + Along(i) * 1.5f + V(0, 1.1f, 0), path[i] - Along(i) * 1f + Across(i) * 2.5f * s + V(0, 0.95f, 0), 0.55f, 0.14f, 0.04f);
             kit.Put("Current", t);
-            for (int i = 8; i < path.Count; i += 17) Ambient(t, path[i] + V(0, 0.4f, 0), V(9, 1.6f, 9), Kit.Hex("E9FDFF"), 5f, 0.5f, Along(i) * 4.5f, Big.Glow("Bubble", 1, 1.25f, Color.white, 0.95f), 7f);
+            for (int i = 8; i < path.Count; i += 17) Ambient(t, path[i] + V(0, 0.4f, 0), V(9, 1.6f, 9), Kit.Hex("E9FDFF"), 5f, 0.5f, Along(i) * 4.5f, Big.Glow("BubbleDot", 1, 1.25f, Color.white, 0.95f), 7f);
             var buoy = Kit.Model("Buoy", kit_ =>
             {
                 kit_.Use("paint").Ball(V(0, 0.2f, 0), V(1.55f, 1.4f, 1.55f), default, 24, 16, d => Kit.Hex(Mathf.Abs(d.y) < 0.27f ? "FFF8F0" : "E8483C"));
@@ -223,24 +225,27 @@ namespace TinyWorld
 
         static void ConeField()
         {
-            var shells = new[] { "D9772E", "B5542E", "8A5CB0" }.Select((tone, k) => Kit.Model("Cone Shell " + k, kit =>
-            {
-                Color white = Kit.Hex("FFF9F0"), mark = Kit.Hex(tone);
-                Vector2 Line(float v) => v < 0.74f ? new Vector2(0.14f + 1.72f * Mathf.Pow(v / 0.74f, 0.9f), -4.8f + 4.8f * v / 0.74f) : new Vector2(1.86f * Mathf.Pow(1f - (v - 0.74f) / 0.26f, 0.85f), 1.9f * Mathf.Pow((v - 0.74f) / 0.26f, 1.2f) + 0.16f * Mathf.Sin((v - 0.74f) / 0.26f * Mathf.PI * 5f));
-                kit.Use("shell").Surface(60, 72, (u, v) => { var p = Line(v); float a = u * Mathf.PI * 2f; return V(Mathf.Cos(a) * p.x, p.y, Mathf.Sin(a) * p.x); }, (u, v) =>
-                {
-                    if (v > 0.74f) return Color.Lerp(mark, white, 0.5f + 0.5f * Mathf.Sin((v - 0.74f) / 0.26f * Mathf.PI * 10f + u * 6.28f));
-                    float row = v / 0.74f * 9f, across = u * 10f + Mathf.Floor(row) * 0.5f, f = Mathf.Abs(across - Mathf.Floor(across) - 0.5f) * 2f, g = row - Mathf.Floor(row);
-                    return Color.Lerp(white, mark, Mathf.Clamp01((g * 0.86f - f) * 8f)) * Mathf.Lerp(0.86f, 1f, v);
-                });
-                kit.Use("paint").Tint("4A2F3A").Box(V(1.02f, -2.6f, 0), V(0.5f, 3.6f, 0.28f), V(0, 0, -19), 0.1f);
-            }, true)).ToArray();
+            var shells = new[] { "D9772E", "B5542E", "8A5CB0" }.Select((tone, k) => Kit.Model("Cone Shell " + k, kit => ConeShape(kit, tone), true)).ToArray();
             int n = 0;
             foreach (var (x, y, s, yaw, tilt) in new[] { (866f, 204f, 1.25f, 20f, 66f), (879f, 214f, 1f, 140f, 74f), (892f, 206f, 1.4f, 250f, 60f), (872f, 219f, 0.85f, 310f, 80f), (898f, 217f, 1.05f, 80f, 70f), (884f, 199f, 0.8f, 190f, 76f), (860f, 214f, 0.9f, 110f, 64f) })
             {
                 var t = Stand(shells[n++ % 3], x, y, 0f, 1f, s, 1.15f * s, "청자고둥 껍데기");
                 t.localRotation = Quaternion.Euler(0, yaw, 0) * Quaternion.Euler(tilt, 0, 0);
             }
+        }
+
+        // 세모 무늬가 있는 원뿔 껍데기. 뾰족한 쪽이 아래다
+        static void ConeShape(Kit kit, string tone)
+        {
+            Color white = Kit.Hex("FFF9F0"), mark = Kit.Hex(tone);
+            Vector2 Line(float v) => v < 0.74f ? new Vector2(0.14f + 1.72f * Mathf.Pow(v / 0.74f, 0.9f), -4.8f + 4.8f * v / 0.74f) : new Vector2(1.86f * Mathf.Pow(1f - (v - 0.74f) / 0.26f, 0.85f), 1.9f * Mathf.Pow((v - 0.74f) / 0.26f, 1.2f) + 0.16f * Mathf.Sin((v - 0.74f) / 0.26f * Mathf.PI * 5f));
+            kit.Use("shell").Surface(60, 72, (u, v) => { var p = Line(v); float a = u * Mathf.PI * 2f; return V(Mathf.Cos(a) * p.x, p.y, Mathf.Sin(a) * p.x); }, (u, v) =>
+            {
+                if (v > 0.74f) return Color.Lerp(mark, white, 0.5f + 0.5f * Mathf.Sin((v - 0.74f) / 0.26f * Mathf.PI * 10f + u * 6.28f));
+                float row = v / 0.74f * 9f, across = u * 10f + Mathf.Floor(row) * 0.5f, f = Mathf.Abs(across - Mathf.Floor(across) - 0.5f) * 2f, g = row - Mathf.Floor(row);
+                return Color.Lerp(white, mark, Mathf.Clamp01((g * 0.86f - f) * 8f)) * Mathf.Lerp(0.86f, 1f, v);
+            });
+            kit.Use("paint").Tint("4A2F3A").Box(V(1.02f, -2.6f, 0), V(0.5f, 3.6f, 0.28f), V(0, 0, -19), 0.1f);
         }
 
         static void ReefCave()

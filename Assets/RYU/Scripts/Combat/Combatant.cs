@@ -120,6 +120,7 @@ namespace TinyWorld
             velocity += push;
             push = Vector3.Lerp(push, Vector3.zero, 9f * Time.deltaTime);
             velocity.y = fallSpeed;
+            velocity += SeaStream.At(at);
             Body.Move(velocity * Time.deltaTime);
         }
 

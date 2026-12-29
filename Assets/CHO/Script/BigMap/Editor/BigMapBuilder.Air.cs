@@ -39,22 +39,7 @@ namespace TinyWorld
                 var grow = ps.sizeOverLifetime; grow.enabled = true; grow.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0f), new Keyframe(0.08f, 1f), new Keyframe(0.92f, 1f), new Keyframe(1f, 0f)));
                 var renderer = ps.GetComponent<ParticleSystemRenderer>(); renderer.renderMode = ParticleSystemRenderMode.Mesh; renderer.mesh = leaf; renderer.enableGPUInstancing = false; renderer.alignment = ParticleSystemRenderSpace.World;
             }
-            Mesh Blade(string name, float wide, float fold) => Big.Mesh(name, () =>
-            {
-                var line = new[] { V(0, 0, -0.5f), V(-wide, fold, -0.12f), V(-wide * 0.8f, fold, 0.2f), V(0, 0.03f, 0.5f), V(wide * 0.8f, fold, 0.2f), V(wide, fold, -0.12f) };
-                var hub = V(0, 0, 0.02f);
-                var points = new List<Vector3>(); var faces = new List<int>();
-                foreach (bool back in new[] { false, true })
-                    for (int i = 0; i < line.Length; i++)
-                    {
-                        int k = points.Count; points.AddRange(new[] { hub, line[i], line[(i + 1) % line.Length] });
-                        faces.AddRange(back ? new[] { k, k + 2, k + 1 } : new[] { k, k + 1, k + 2 });
-                    }
-                var mesh = new Mesh { vertices = points.ToArray(), triangles = faces.ToArray(), colors = Enumerable.Repeat(Color.white, points.Count).ToArray() };
-                mesh.RecalculateNormals();
-                return mesh;
-            });
-            var leafy = Blade("Falling Leaf", 0.3f, 0.09f); var petal = Blade("Falling Petal", 0.36f, 0.13f);
+            Mesh leafy = FallingLeaf(), petal = FallingPetal();
 
             Leaves("plain", "꽃잎", 5f, 0.17f, V(0.9f, -0.75f, 0.35f), petal, "FFC2D6", "FFE1EA", "FFF4F0");
             Leaves("earth", "낙엽", 13f, 0.36f, V(0.8f, -1.1f, 0.4f), leafy, "E08A2C", "C9502A", "F0B43C", "9C5A2A");
@@ -97,5 +82,25 @@ namespace TinyWorld
                 if (whole) { view.map.rectTransform.sizeDelta = new Vector2(960f * WorldLayout.Size.x / WorldLayout.Size.y, 960f); PrefabUtility.RecordPrefabInstancePropertyModifications(view.map.rectTransform); }
             }
         }
+
+        static Mesh FallingLeaf() => Blade("Falling Leaf", 0.3f, 0.09f);
+        static Mesh FallingPetal() => Blade("Falling Petal", 0.36f, 0.13f);
+
+        // 날리는 잎 한 장. 정점 색을 넣으면 입자 색과 섞이며 검게 나와서 넣지 않는다
+        static Mesh Blade(string name, float wide, float fold) => Big.Mesh(name, () =>
+        {
+            var line = new[] { V(0, 0, -0.5f), V(-wide, fold, -0.12f), V(-wide * 0.8f, fold, 0.2f), V(0, 0.03f, 0.5f), V(wide * 0.8f, fold, 0.2f), V(wide, fold, -0.12f) };
+            var hub = V(0, 0, 0.02f);
+            var points = new List<Vector3>(); var faces = new List<int>();
+            foreach (bool back in new[] { false, true })
+                for (int i = 0; i < line.Length; i++)
+                {
+                    int k = points.Count; points.AddRange(new[] { hub, line[i], line[(i + 1) % line.Length] });
+                    faces.AddRange(back ? new[] { k, k + 2, k + 1 } : new[] { k, k + 1, k + 2 });
+                }
+            var mesh = new Mesh { vertices = points.ToArray(), triangles = faces.ToArray(), uv = new Vector2[points.Count] };
+            mesh.RecalculateNormals();
+            return mesh;
+        });
     }
 }

@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 
 namespace TinyWorld
 {
-    public enum Page { None, Map, Dex, Craft, Pause, Talk, Race, Achievements }
+    public enum Page { None, Map, Dex, Craft, Pause, Talk, Race, Place, Achievements }
 
     [DefaultExecutionOrder(-100)]
     public class GameManager : MonoBehaviour, IField, IGatherSite, ICompanions, IPantry
@@ -34,6 +34,7 @@ namespace TinyWorld
         public readonly Vivarium Vivarium = new Vivarium();
         public readonly Workshop Workshop = new Workshop();
         public readonly Dex Dex = new Dex();
+        public readonly MapProgress Places = new MapProgress();
         public readonly Notes Notes = new Notes();
         public readonly Achievements Achievements = new Achievements();
         public int Gold { get; set; } = SaveData.StartGold;
@@ -87,6 +88,7 @@ namespace TinyWorld
             Vivarium.Load(saved, database);
             Workshop.Load(saved);
             Dex.Load(saved, database);
+            Places.Load(saved);
             Explored.Load(saved);
             Notes.Load(saved.notes);
             Gold = saved.gold;
@@ -122,6 +124,7 @@ namespace TinyWorld
             Vivarium.Save(data);
             Workshop.Save(data);
             Dex.Save(data);
+            Places.Save(data);
             Explored.Save(data);
             tank.Save(data);
             data.Write();

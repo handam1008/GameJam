@@ -50,7 +50,6 @@ Shader "TinyWorld/Rock"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             half4 Frag(Varyings i) : SV_Target
             {
-                TinyCutNear(i.positionWS, i.positionCS.xy);
                 half3 paint = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb * 2;
                 half2 bump = SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, i.uv).rg * 2 - 1;
                 half3 flat = normalize(i.normalWS);
@@ -84,7 +83,7 @@ Shader "TinyWorld/Rock"
             #pragma vertex Vert
             #pragma fragment DepthFrag
             #pragma multi_compile_instancing
-            half4 DepthFrag(Varyings i) : SV_Target { TinyCutNear(i.positionWS, i.positionCS.xy); return i.positionCS.z; }
+            half4 DepthFrag(Varyings i) : SV_Target { return i.positionCS.z; }
             ENDHLSL
         }
         Pass
@@ -95,7 +94,7 @@ Shader "TinyWorld/Rock"
             #pragma vertex Vert
             #pragma fragment NormalFrag
             #pragma multi_compile_instancing
-            half4 NormalFrag(Varyings i) : SV_Target { TinyCutNear(i.positionWS, i.positionCS.xy); return half4(NormalizeNormalPerPixel(i.normalWS), 0); }
+            half4 NormalFrag(Varyings i) : SV_Target { return half4(NormalizeNormalPerPixel(i.normalWS), 0); }
             ENDHLSL
         }
     }

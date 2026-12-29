@@ -16,6 +16,7 @@ namespace TinyWorld
         [Tooltip("쓰기 전에만 보이는 것")] public GameObject before;
         [Tooltip("쓴 뒤에만 보이는 것")] public GameObject after;
         public float reach = 3.2f;
+        [Tooltip("지도에 표시한다")] public bool onMap = true;
 
         public bool Done { get; private set; }
         public string Key => Notes.PlaceKey(transform);

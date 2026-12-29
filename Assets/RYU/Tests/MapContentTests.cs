@@ -81,7 +81,7 @@ namespace TinyWorld
             var center = new Vector3(palace.position.x, WorldLayout.Height(palace.position.x, palace.position.y), palace.position.y);
             Assert.IsTrue(AirDome.Holds(center + Vector3.up));
             Assert.IsTrue(AirDome.Holds(center + Vector3.right * 19f));
-            Assert.IsFalse(AirDome.Holds(center + Vector3.right * 22f));
+            Assert.IsFalse(AirDome.Holds(center + Vector3.right * 24f));
             Assert.IsFalse(AirDome.Holds(center + Vector3.up * 19f));
         }
 

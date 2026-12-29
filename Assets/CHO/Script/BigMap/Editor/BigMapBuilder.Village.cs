@@ -295,73 +295,15 @@ namespace TinyWorld
                 Set(prefab, t, at, 1f, Toward(at, middle) + turn);
             }
 
-            House(MushroomHouse("House Chief", "D9423A", 1.45f, 3, kit =>
-            {
-                // 갓 위에 얹힌 둘째 층과 깃발
-                float y = 9.6f;
-                kit.Use("paint").Lathe(V(0, y, 0), 28, new[] { Kit.P(2.5f, 0), Kit.P(2.55f, 0.1f), Kit.P(2.2f, 1.6f), Kit.P(2f, 3.4f), Kit.P(0, 3.6f) }, (u, v) => Color.Lerp(Kit.Hex("D9C196"), Kit.Hex("FFF1D6"), v * 2.4f));
-                kit.Cap(V(0, y + 3.1f, 0), 4.5f, 3.4f, "D9423A", "EFD9A9", "FFF8E6", 9, 0.16f, 8, 0.13f);
-                foreach (float a in new[] { 0f, 90f, 180f, 270f }) RoundWindow(kit, Quaternion.Euler(0, a, 0) * V(0, 0, 2.2f) + V(0, y + 1.9f, 0), 0.62f, a);
-                kit.Use("wood").Tint("B98A5E").Ring(V(0, y + 0.35f, 0), 3.35f, 0.16f, default, 36, 7, 0.6f);
-                for (int i = 0; i < 18; i++) { var o = Quaternion.Euler(0, i * 20f, 0) * V(0, 0, 3.35f); kit.Rod(V(0, y + 0.2f, 0) + o, V(0, y + 1.2f, 0) + o, 0.07f, 0.06f, 6); }
-                kit.Tint("8D6244").Ring(V(0, y + 1.22f, 0), 3.35f, 0.08f, default, 36, 6);
-                kit.Tint("8D6244").Rod(V(0, y + 6.2f, 0), V(0, y + 10f, 0), 0.09f, 0.06f, 8);
-                kit.Use("paint").Surface(12, 6, (u, v) => V(0.06f + u * 2.3f, y + 8.4f + v * 1.4f - u * 0.14f, Mathf.Sin(u * 7f) * 0.16f * u), (u, v) => Kit.Hex(v > 0.35f && v < 0.65f ? "FFF4DC" : "F6B73C"), false, false, 1);
-                kit.Surface(12, 6, (u, v) => V(0.06f + u * 2.3f, y + 8.4f + v * 1.4f - u * 0.14f, Mathf.Sin(u * 7f) * 0.16f * u - 0.01f), (u, v) => Kit.Hex(v > 0.35f && v < 0.65f ? "FFF4DC" : "F6B73C"), false, false, -1);
-                kit.Tint("F2C14E").Ball(V(0, y + 10.1f, 0), 0.16f, 10, 7);
-                Sign(kit, V(3.9f, 0, 6.6f), -10f, "F1DDB4", k => k.Use("paint").Tint("D9423A").Extrude(V(0, -0.02f, 0.02f), Enumerable.Range(0, 11).Select(i => { float a = i * Mathf.PI / 10f; return new Vector2(Mathf.Cos(a) * 0.42f, Mathf.Sin(a) * 0.36f); }).ToArray(), 0.08f, default, 0.02f).Tint("FFF1D6").Box(V(0, -0.2f, 0.06f), V(0.26f, 0.36f, 0.07f)));
-            }), 688f, 800f);
+            House(ChiefHouse(), 688f, 800f);
 
-            House(MushroomHouse("House Net", "3F7FCB", 1f, 7, kit =>
-            {
-                // 말리는 그물과 잠자리채
-                kit.Within(V(4.4f, 0, 1.2f), 62f, () =>
-                {
-                    kit.Use("wood").Tint("8D6244").Rod(V(-1.9f, -0.4f, 0), V(-1.9f, 2.7f, 0), 0.1f, 0.085f, 8).Rod(V(1.9f, -0.4f, 0), V(1.9f, 2.7f, 0), 0.1f, 0.085f, 8).Rod(V(-2.15f, 2.6f, 0), V(2.15f, 2.6f, 0), 0.075f, 0.075f, 8);
-                    kit.Use("paint").Tint("F1E3BE");
-                    for (int i = 0; i <= 8; i++) kit.Rope(V(-1.75f + i * 0.4375f, 2.55f, 0), V(-1.75f + i * 0.4375f + 0.05f, 0.5f + 0.25f * Mathf.Sin(i * 0.8f), 0.12f), 0f, 0.022f, 2);
-                    for (int k = 1; k < 7; k++) kit.Rope(V(-1.8f, 2.6f - k * 0.3f, 0.02f * k), V(1.8f, 2.6f - k * 0.3f, 0.02f * k), 0.09f, 0.022f, 8);
-                    kit.Tint("E8603C"); for (int i = 0; i < 5; i++) kit.Ball(V(-1.7f + i * 0.85f, 0.52f + 0.2f * Mathf.Sin(i * 1.7f), 0.14f), 0.11f, 8, 6);
-                });
-                foreach (float yaw in new[] { -30f, -39f })
-                    kit.Within(Quaternion.Euler(0, yaw, 0) * V(0, 0, 3f), yaw, () =>
-                    {
-                        kit.Use("wood").Tint("B98A5E").Rod(V(0, 0f, 0.42f), V(0, 2.4f, -0.2f), 0.045f, 0.04f, 6);
-                        kit.Use("paint").Tint("6E472D").Ring(V(0, 2.8f, -0.28f), 0.42f, 0.04f, V(74, 0, 0), 18, 6);
-                        kit.Tint("EAF3E4").Surface(14, 6, (u, v) => { float a = u * Mathf.PI * 2f, k = Mathf.Pow(1f - v * 0.96f, 0.6f) * 0.4f; return V(Mathf.Cos(a) * k, 2.8f + Mathf.Sin(a) * k - v * 0.24f, -0.3f + v * 0.72f); }, (u, v) => Kit.Hex("EAF3E4") * (Mathf.RoundToInt(u * 14f) % 2 == 0 ? 1f : 0.86f));
-                    });
-                Sign(kit, V(2.7f, 0, 4.4f), 12f, "F1DDB4", k => { k.Use("paint").Tint("3F7FCB").Ring(V(0, 0.08f, 0.02f), 0.3f, 0.045f, V(90, 0, 0), 18, 6).Rod(V(0.02f, -0.2f, 0.02f), V(0.12f, -0.52f, 0.02f), 0.045f, 0.045f, 6); for (int i = -1; i <= 1; i++) k.Box(V(i * 0.14f, 0.08f, 0.02f), V(0.025f, 0.5f, 0.02f), default, 0f).Box(V(0, 0.08f + i * 0.14f, 0.02f), V(0.5f, 0.025f, 0.02f), default, 0f); });
-            }), 727, 810);
+            House(NetHouse(), 727, 810);
 
-            House(MushroomHouse("House Shop", "E8923A", 1f, 12, kit =>
-            {
-                Crate(kit, V(-2.9f, 0, 3.1f), 0.95f, 14f); Crate(kit, V(-3.7f, 0, 2.2f), 0.8f, 38f, "A87A50"); Crate(kit, V(-3.2f, 0.95f, 2.8f), 0.66f, -12f, "C79A68");
-                Barrel(kit, V(3.1f, 0, 2.6f), 0.5f, 1.2f); Barrel(kit, V(3.9f, 0, 1.7f), 0.46f, 1.1f, "9A6A42");
-                kit.Use("paint").Tint("E8483C"); for (int i = 0; i < 7; i++) kit.Ball(V(3.1f + Mathf.Cos(i * 1.05f) * (i == 6 ? 0f : 0.25f), 1.26f + (i == 6 ? 0.12f : 0f), 2.6f + Mathf.Sin(i * 1.05f) * (i == 6 ? 0f : 0.25f)), 0.15f, 9, 6);
-                kit.Tint("7DBB4B"); for (int i = 0; i < 6; i++) kit.Ball(V(3.9f + Mathf.Cos(i * 1.05f) * 0.22f, 1.16f, 1.7f + Mathf.Sin(i * 1.05f) * 0.22f), 0.14f, 9, 6);
-                Sign(kit, V(-2.4f, 0, 4.7f), -8f, "F1DDB4", k => k.Use("paint").Tint("E8923A").Lathe(V(0, -0.38f, 0.02f), 16, new[] { Kit.P(0, 0), Kit.P(0.3f, 0), Kit.P(0.36f, 0.22f), Kit.P(0.24f, 0.48f), Kit.P(0.1f, 0.56f), Kit.P(0.2f, 0.72f), Kit.P(0, 0.7f) }).Tint("6E472D").Ring(V(0, 0.17f, 0.02f), 0.12f, 0.035f, default, 12, 5));
-            }), 752, 811);
+            House(ShopHouse(), 752, 811);
 
-            House(MushroomHouse("House Rest", "8A5CC4", 1.08f, 17, kit =>
-            {
-                // 달팽이가 눕는 짚자리와 물그릇
-                kit.Within(V(-4.7f, 0, 0.6f), -78f, () =>
-                {
-                    kit.Use("wood").Tint("A87A50");
-                    foreach (int s in new[] { -1, 1 }) foreach (float z in new[] { -1.1f, 1.5f }) kit.Rod(V(1.9f * s, -0.4f, z), V(1.9f * s, z < 0 ? 2.9f : 2.25f, z), 0.1f, 0.09f, 8);
-                    kit.Tint("8A5CC4").Slab(V(-2.35f, 2.15f, 2f), V(2.35f, 2.15f, 2f), V(2.35f, 3.1f, -1.6f), V(-2.35f, 3.1f, -1.6f), 0.14f);
-                    kit.Use("paint").Tint("E6C56E").Ball(V(-0.75f, 0.1f, 0.1f), V(0.95f, 0.34f, 0.95f), default, 16, 8).Tint("D9B45C").Ball(V(0.95f, 0.08f, -0.1f), V(0.8f, 0.28f, 0.85f), default, 16, 8);
-                });
-                kit.Use("stone").Tint("A79FA8").Lathe(V(3.6f, -0.2f, 3f), 18, new[] { Kit.P(0, 0), Kit.P(0.78f, 0), Kit.P(0.86f, 0.5f), Kit.P(0.7f, 0.52f), Kit.P(0.62f, 0.34f), Kit.P(0, 0.34f) });
-                kit.Use("water#4FB7E0").Drum(V(3.6f, 0.12f, 3f), 0.66f, 0.12f, 16, 0.01f);
-                Sign(kit, V(2.5f, 0, 5f), 10f, "F1DDB4", k => SpiralIcon(k, "8A5CC4"));
-            }), 682, 860);
+            House(RestHouse(), 682, 860);
 
-            House(MushroomHouse("House Hatchery", "4FA35A", 1.04f, 23, kit =>
-            {
-                Egg(kit, V(-4.4f, 0, 2.2f), 1.5f, "FFF4DF", "FF9DB6", true, 1); Egg(kit, V(-5.4f, 0, 0.2f), 1.25f, "E9F6FF", "6FB7EE", true, 2); Egg(kit, V(4.6f, 0, 1.6f), 1.4f, "FFF7D6", "F2A93C", true, 3);
-                Sign(kit, V(2.6f, 0, 4.8f), 10f, "F1DDB4", k => { k.Use("paint").Tint("FFFDF2").Lathe(V(0, -0.4f, 0.03f), 16, Enumerable.Range(0, 11).Select(i => { float b = i * Mathf.PI / 10f; return Kit.P(Mathf.Sin(b) * 0.3f * (1f + 0.16f * Mathf.Cos(b)), (1f - Mathf.Cos(b)) * 0.4f); }).ToArray()); k.Tint("4FA35A").Ball(V(-0.08f, 0.02f, 0.3f), 0.07f, 8, 5).Ball(V(0.12f, -0.14f, 0.3f), 0.06f, 8, 5); });
-            }), 667.5f, 846.5f);
+            House(HatcheryHouse(), 667.5f, 846.5f);
 
             var small = new[] { ("House Small Red", "D9423A", 715.3f, 790f), ("House Small Pink", "D9709C", 680f, 813.5f), ("House Small Pink", "D9709C", 743f, 792f), ("House Small Red", "D9423A", 719.1f, 817.2f), ("House Small Pink", "D9709C", 671f, 873f) };
             for (int i = 0; i < small.Length; i++) House(MushroomHouse(small[i].Item1, small[i].Item2, 0.76f, 31 + i, null, false), small[i].Item3, small[i].Item4, i * 7f - 14f);
@@ -402,7 +344,7 @@ namespace TinyWorld
 
             // 등불
             var post = LampPost();
-            foreach (var (lx, ly) in new[] { (164, 122), (236, 122), (166, 178), (238, 178), (54, 128), (372, 128), (178, 268), (228, 268), (178, 22), (226, 22), (300, 160) }) Set(post, t, Spot(t, 700 + (lx - 200) * 0.34f, 825 + (ly - 150) * 0.34f, 0.3f), 1f, 0f);
+            foreach (var (lx, ly) in new[] { (164, 122), (236, 122), (166, 178), (238, 178), (69.3f, 139.8f), (372, 128), (178, 268), (228, 268), (178, 22), (226, 22), (300, 160) }) Set(post, t, Spot(t, 700 + (lx - 200) * 0.34f, 825 + (ly - 150) * 0.34f, 0.3f), 1f, 0f);
 
             MeadowFill(t);
             DressHomes();
