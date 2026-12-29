@@ -5,7 +5,7 @@ Shader "TinyWorld/Fx"
         _MainTex("Sheet", 2D) = "white" {}
         [HDR] _Color("Color", Color) = (1,1,1,1)
         _Shade("Shade", Color) = (0.62,0.52,0.78,1)
-        [Enum(Sheet,0,Shock,1,Snail,2,Trail,3)] _Shape("Shape", Float) = 0
+        [Enum(Sheet,0,Shock,1,Mark,2,Trail,3,Area,4)] _Shape("Shape", Float) = 0
     }
     SubShader
     {
@@ -58,20 +58,23 @@ Shader "TinyWorld/Fx"
                 return half2(lerp(0.5, 1, Cut(r - (outer - width * 0.42))), shape);
             }
 
-            half2 Snail(float2 p, float age, float seed)
+            half2 Zone(float rim, float inside)
             {
-                float r = length(p);
-                float angle = atan2(p.y, p.x) / 6.28318;
-                float coil = r * 2.6 - angle - age * 0.5;
-                float lane = abs(frac(coil) - 0.5) * 2;
-                float along = floor(coil) + angle;
-                float rough = TinyNoise(float2(along * 14, seed * 50 + 9));
-                float drawn = saturate(age * 5);
-                float inner = min((0.4 + rough * 0.16 - lane) * 0.16, min(r - 0.09, 0.8 * drawn - r));
-                float rim = 0.045 * (0.6 + rough * 0.8) - abs(r - 0.92 * drawn);
-                float gone = TinyFbm(p * 4 + seed * 30 + 30) - smoothstep(0.72, 1, age) * 1.05;
-                half shape = Cut(min(max(inner, rim), (gone + 0.02) * 0.25));
-                return half2(lerp(0.4, 0.75, Cut(rim)), shape);
+                return half2(0.5, lerp(0.42, 1, Cut(rim)) * Cut(inside));
+            }
+
+            half2 Mark(float2 p, float age)
+            {
+                float inside = 0.98 * saturate(0.6 + age * 5) - length(p);
+                half2 zone = Zone(0.09 - inside, inside);
+                return half2(zone.x, zone.y * (1 - smoothstep(0.75, 1, age)));
+            }
+
+            half2 Area(float4 uv)
+            {
+                float2 edge = min(uv.xy, 1 - uv.xy) * uv.zw;
+                float inside = min(edge.x, edge.y);
+                return Zone(0.22 - inside, inside);
             }
 
             half2 Trail(float2 uv)
@@ -86,8 +89,9 @@ Shader "TinyWorld/Fx"
                 half2 shape;
                 if (_Shape < 0.5) shape = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv.xy).ra;
                 else if (_Shape < 1.5) shape = Shock(i.uv.xy * 2 - 1, i.uv.z, i.uv.w);
+                else if (_Shape > 3.5) shape = Area(i.uv);
                 else if (_Shape > 2.5) shape = Trail(i.uv.xy);
-                else shape = Snail(i.uv.xy * 2 - 1, i.uv.z, i.uv.w);
+                else shape = Mark(i.uv.xy * 2 - 1, i.uv.z);
                 half3 base = i.color.rgb * _Color.rgb;
                 half3 dark = base * _Shade.rgb;
                 half cool = saturate(i.color.b * 2.5);

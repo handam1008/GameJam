@@ -28,6 +28,20 @@ namespace VivariumPlus
         }
 
         [Test]
+        public void RegisteredMix_OverridesElementAndParentRolls()
+        {
+            var a = Snail(Species(Element.Grass));
+            var b = Snail(Species(Element.Wind));
+            var mix = Species(Element.Grass);
+            var ga = new Genes();
+            var gb = new Genes();
+            Assert.IsNull(Breeding.Blocked(a, ga, b, gb, null, mix));
+            var forecast = Breeding.Predict(a, ga, b, gb, 0.5f, mix);
+            Assert.AreSame(mix, forecast.species.Single());
+            Assert.AreSame(mix, Breeding.Child(a, ga, b, gb, forecast, new System.Random(1), out _).species);
+        }
+
+        [Test]
         public void TiredHurtOrOutsideParentsAreRefused()
         {
             var s = Species(Element.Fire);

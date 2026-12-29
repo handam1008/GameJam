@@ -18,7 +18,8 @@ namespace VivariumPlus
         {
             public Button button;
             public Text label;
-            public void Mark(bool on) => button.image.color = on ? Palette.Gold : Palette.Wood;
+            public Image line;
+            public void Mark(bool on) => line.color = on ? Palette.Gold : Palette.Cream.Alpha(0.25f);
         }
 
         static readonly string[] TabNames = { "땅과 물", "식물", "구조물", "분위기" };
@@ -156,10 +157,11 @@ namespace VivariumPlus
         {
             var button = Object.Instantiate(panel.storeButton, parent);
             button.name = label;
-            var made = new TextButton { button = button, label = button.GetComponentInChildren<Text>(true) };
+            var made = new TextButton { button = button, label = button.GetComponentInChildren<Text>(true), line = button.transform.Find("Line").GetComponent<Image>() };
             made.label.text = label;
             made.label.fontSize = fontSize;
             Place((RectTransform)button.transform, anchor, position, size);
+            made.line.rectTransform.sizeDelta = new Vector2(size.x - 16f, 2f);
             button.onClick.AddListener(() => click());
             return made;
         }
@@ -279,7 +281,7 @@ namespace VivariumPlus
             if (c == null) return;
             var g = host.GenesOf(c);
             string traits = g.traits == Trait.None ? "특성 없음" : string.Join("\n", Traits.In(g.traits).Select(t => $"{Traits.Name(t)}   <size=17>{Traits.Help(t)}</size>"));
-            genesText.text = $"만족 {Home.Comfort(c.species) * 100f:0}%   잠재력 x{c.potential:0.00}\n{traits}" + (g.rest > 0f ? $"\n쉬는 중 {Mathf.CeilToInt(g.rest)}초" : "");
+            genesText.text = $"만족 {Home.Comfort(c.species) * 100f:0}%   잠재력 {Vivarium.PotentialText(c.potential)}\n{traits}" + (g.rest > 0f ? $"\n쉬는 중 {Mathf.CeilToInt(g.rest)}초" : "");
         }
 
         void ShowBreeding()
@@ -291,7 +293,7 @@ namespace VivariumPlus
                 var c = Home.Slots[i];
                 picks[i].Refresh(c, c != null && parents.Contains(c));
                 Tint(picks[i].portrait, c);
-                bool fits = c == null || parents[0] == null || c == parents[0] || c.species.element == parents[0].species.element;
+                bool fits = c == null || parents[0] == null || c == parents[0] || c.species.element == parents[0].species.element || Home.Mix(c.species, parents[0].species) != null;
                 if (!fits) picks[i].portrait.color = picks[i].portrait.color.Alpha(0.35f);
             }
             CreatureInstance a = parents[0], b = parents[1];
@@ -299,8 +301,8 @@ namespace VivariumPlus
             string blocked = host.Blocked(a, b);
             breedStart.button.interactable = blocked == null;
             blockedText.text = blocked ?? "";
-            bool pair = a != null && b != null && a.species.element == b.species.element;
-            forecastText.text = pair ? Describe(host.Predict(a, b)) : "같은 속성끼리 교배할 수 있습니다.\n종이 다르면 새끼는 둘 중 하나의 종으로 태어납니다.";
+            bool pair = a != null && b != null && (a.species.element == b.species.element || Home.Mix(a.species, b.species) != null);
+            forecastText.text = pair ? Describe(host.Predict(a, b)) : "같은 속성끼리 또는 도감에 등록된 조합으로 교배할 수 있습니다.";
         }
 
         static string Describe(Forecast f)
@@ -308,7 +310,7 @@ namespace VivariumPlus
             string kind = f.species.Length == 1 ? $"{f.species[0].displayName}" : $"{f.species[0].displayName} 50%, {f.species[1].displayName} 50%";
             string traits = f.possible == Trait.None ? "없음" : string.Join(", ", Traits.In(f.possible).Select(t =>
                 $"{Traits.Name(t)} {((f.shared & t) != 0 ? VivariumPlus.Breeding.InheritBoth : VivariumPlus.Breeding.InheritOne) * 100f:0}%"));
-            return $"태어날 종   {kind}\n잠재력   x{f.potentialMin:0.00} ~ x{f.potentialMax:0.00}\n물려받을 특성   {traits}\n돌연변이 {f.mutation * 100f:0}%     저절로 빛남 {f.shiny * 100f:0}%\n부화   {f.seconds:0}초\n환경   {f.quality * 100f:0}%   <size=18>높을수록 강하고 빨리 태어납니다</size>";
+            return $"태어날 종   {kind}\n잠재력   {Vivarium.PotentialText(f.potentialMin)} ~ {Vivarium.PotentialText(f.potentialMax)}\n물려받을 특성   {traits}\n돌연변이 {f.mutation * 100f:0}%     저절로 빛남 {f.shiny * 100f:0}%\n부화   {f.seconds:0}초\n환경   {f.quality * 100f:0}%   <size=18>높을수록 강하고 빨리 태어납니다</size>";
         }
     }
 }

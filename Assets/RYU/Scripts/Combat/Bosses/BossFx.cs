@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace TinyWorld
@@ -8,6 +9,17 @@ namespace TinyWorld
 
     public partial class Fx
     {
+        const float WarnAlpha = 0.9f, WarnStay = 1.35f, FloorReach = 4f, AreaCell = 0.8f;
+
+        static Vector3 Floor(Vector3 at)
+        {
+            float top = float.NegativeInfinity;
+            foreach (var hit in Physics.RaycastAll(at + Vector3.up * FloorReach, Vector3.down, FloorReach * 2f, WorldLayout.Solid, QueryTriggerInteraction.Ignore))
+                if (hit.normal.y > 0.5f && hit.collider.GetComponent<Combatant>() == null) top = Mathf.Max(top, hit.point.y);
+            if (!float.IsNegativeInfinity(top)) at.y = top;
+            return at;
+        }
+
         ParticleSystem SystemOf(FxKind kind)
         {
             switch (kind)
@@ -41,7 +53,8 @@ namespace TinyWorld
         public static void Warn(Vector3 center, float radius, float seconds, Color color)
         {
             if (instance == null) return;
-            Circle(center, color.Alpha(0.75f), radius, seconds);
+            center = Floor(center);
+            Circle(center, color.Alpha(WarnAlpha), radius, seconds * WarnStay);
             instance.StartCoroutine(WarnRoutine(center, radius, seconds, color));
         }
 
@@ -67,14 +80,63 @@ namespace TinyWorld
             Flash(center + Vector3.up * 0.3f, color, radius * 1.2f, 0.2f);
         }
 
-        /// 일직선 예고. 길을 따라 원이 깔리고 그 위로 화살처럼 빛줄기가 달린다.
+        static void Area(System.Func<float, float, Vector3> at, System.Func<float, Vector2> size, float length, float width, float seconds, Color color)
+        {
+            int rows = Mathf.CeilToInt(length / AreaCell), columns = Mathf.CeilToInt(width / AreaCell);
+            var points = new List<Vector3>();
+            var uvs = new List<Vector4>();
+            var colors = new List<Color>();
+            var triangles = new List<int>();
+            for (int r = 0; r <= rows; r++)
+                for (int c = 0; c <= columns; c++)
+                {
+                    float u = r / (float)rows, v = c / (float)columns;
+                    var edge = size(u);
+                    var point = Floor(at(u, v)) + Vector3.up * 0.15f;
+                    if (r > 0 && point.y > points[points.Count - columns - 1].y + AreaCell) point.y = points[points.Count - columns - 1].y;
+                    points.Add(point);
+                    uvs.Add(new Vector4(u, v, edge.x, edge.y));
+                    colors.Add(color.linear);
+                    if (r == rows || c == columns) continue;
+                    int i = r * (columns + 1) + c, next = i + columns + 1;
+                    triangles.AddRange(new[] { i, next, i + 1, i + 1, next, next + 1 });
+                }
+            var mesh = new Mesh();
+            mesh.SetVertices(points);
+            mesh.SetUVs(0, uvs);
+            mesh.SetColors(colors);
+            mesh.SetTriangles(triangles, 0);
+            var go = new GameObject("Area", typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(instance.transform, false);
+            go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            go.GetComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = go.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = instance.area;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            instance.StartCoroutine(AreaRoutine(go, mesh, colors, seconds));
+        }
+
+        static IEnumerator AreaRoutine(GameObject go, Mesh mesh, List<Color> colors, float seconds)
+        {
+            float full = colors[0].a, life = seconds * WarnStay;
+            for (float t = 0f; t < life; t += Time.deltaTime)
+            {
+                float alpha = full * Mathf.Min(1f, t / 0.1f, (life - t) / (life - seconds));
+                for (int i = 0; i < colors.Count; i++) colors[i] = colors[i].Alpha(alpha);
+                mesh.SetColors(colors);
+                yield return null;
+            }
+            Destroy(go);
+            Destroy(mesh);
+        }
+
         public static void WarnLine(Vector3 from, Vector3 direction, float length, float width, float seconds, Color color)
         {
             if (instance == null) return;
             direction.y = 0f;
             direction.Normalize();
-            for (float d = width * 0.5f; d <= length; d += width * 0.8f)
-                Circle(from + direction * d, color.Alpha(0.6f), width * 0.55f, seconds);
+            var side = Vector3.Cross(Vector3.up, direction) * width * 1.1f;
+            Area((u, v) => from + direction * length * u + side * (v - 0.5f), u => new Vector2(length, width * 1.1f), length, width, seconds, color.Alpha(WarnAlpha));
             instance.StartCoroutine(LineRoutine(from, direction, length, seconds, color));
         }
 
@@ -89,21 +151,13 @@ namespace TinyWorld
             }
         }
 
-        /// 부채꼴 예고. 보스 앞쪽으로 원을 여러 겹 부채 모양으로 깐다.
         public static void WarnCone(Vector3 center, Vector3 forward, float reach, float degrees, float seconds, Color color)
         {
             if (instance == null) return;
             forward.y = 0f;
             forward.Normalize();
-            for (float r = reach * 0.25f; r <= reach; r += reach * 0.25f)
-            {
-                int steps = Mathf.Max(2, Mathf.RoundToInt(degrees / 20f * r / reach * 2f));
-                for (int i = 0; i <= steps; i++)
-                {
-                    var way = Quaternion.Euler(0f, Mathf.Lerp(-degrees * 0.5f, degrees * 0.5f, i / (float)steps), 0f) * forward;
-                    Circle(center + way * r, color.Alpha(0.55f), reach * 0.16f, seconds);
-                }
-            }
+            float arc = reach * degrees * Mathf.Deg2Rad;
+            Area((u, v) => center + Quaternion.Euler(0f, degrees * (v - 0.5f), 0f) * forward * reach * u, u => new Vector2(reach, arc * u), reach, arc, seconds, color.Alpha(WarnAlpha));
             instance.StartCoroutine(WarnRoutine(center, reach * 0.3f, seconds, color));
         }
 

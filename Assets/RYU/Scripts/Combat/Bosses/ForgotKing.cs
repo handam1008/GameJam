@@ -36,7 +36,7 @@ namespace TinyWorld
             var ways = new List<Vector3>();
             int count = Angry ? 5 : 3;
             for (int i = 0; i < count; i++) ways.Add(Quaternion.Euler(0f, (i - (count - 1) * 0.5f) * 22f, 0f) * aim);
-            foreach (var w in ways) Fx.WarnLine(Ground, w, length, width, Tempo(0.9f), Root);
+            foreach (var w in ways) Fx.WarnLine(Ground, w, length, width, Tempo(0.9f), Palette.Danger);
             Sfx.Play(Sound.Warning, 0.6f);
             yield return Charge(0.9f);
             Sfx.Play(Sound.Earth, 0.9f, 0.1f, 0.8f);
@@ -91,7 +91,7 @@ namespace TinyWorld
             forward.y = 0f;
             forward.Normalize();
             Me.TurnTo(FoeAt);
-            Fx.WarnCone(Ground, forward, reach, degrees, Tempo(1f), Moss);
+            Fx.WarnCone(Ground, forward, reach, degrees, Tempo(1f), Palette.Danger);
             Sfx.Play(Sound.Warning, 0.7f);
             yield return Charge(1f);
             Sfx.Play(Sound.Wind, 1f, 0.1f, 0.6f);
@@ -146,7 +146,7 @@ namespace TinyWorld
         IEnumerator Pillar(Vector3 at, float warn, HashSet<Combatant> hit)
         {
             const float radius = 2.2f;
-            Fx.Warn(at, radius, warn, Root);
+            Fx.Warn(at, radius, warn, Palette.Danger);
             yield return new WaitForSeconds(warn);
             for (int i = 0; i < 4; i++) Sprout(at + Random.insideUnitSphere * 0.6f, 1.6f);
             for (int i = 0; i < 10; i++)

@@ -1,5 +1,6 @@
 using System.Linq;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
 namespace TinyWorld
@@ -175,6 +176,30 @@ namespace TinyWorld
             Assert.IsFalse(v.Breed(a, b));
             v.Rest(500f);
             Assert.IsTrue(v.Breed(a, b));
+        }
+
+        [TestCase("Ground", "StrongWind", "Quake")]
+        [TestCase("Turban", "Turban", "Vroom")]
+        [TestCase("Wind", "StrongWind", "Plane")]
+        [TestCase("Flower", "Wind", "SpringBreeze")]
+        [TestCase("Turbo", "Sun", "Jet")]
+        [TestCase("Moon", "Sun", "Shakyamuni")]
+        public void ExclusiveMix_HatchesInEitherOrder(string first, string second, string result)
+        {
+            var db = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/RYU/Data/GameDatabase.asset");
+            var child = db.SpeciesNamed("Snail_" + result);
+            Assert.IsTrue(child.notWild && child.notInNest);
+            foreach (var order in new[] { (first, second), (second, first) })
+            {
+                var a = Grown(db.SpeciesNamed("Snail_" + order.Item1));
+                var b = Grown(db.SpeciesNamed("Snail_" + order.Item2));
+                var home = With(a, b);
+                home.Mix = db.MixOf;
+                Assert.AreSame(child, home.Predict(a, b).mix);
+                Assert.IsNull(home.Blocked(a, b));
+                Assert.IsTrue(home.Breed(a, b));
+                Assert.AreSame(child, home.TickEggs(home.Eggs.Single().total).child.species);
+            }
         }
 
         [Test]

@@ -76,17 +76,17 @@ namespace VivariumPlus
         }
 
         /// <summary>교배할 수 없는 이유. 할 수 있으면 null.</summary>
-        public static string Blocked(CreatureInstance a, Genes ga, CreatureInstance b, Genes gb, CreatureInstance outside)
+        public static string Blocked(CreatureInstance a, Genes ga, CreatureInstance b, Genes gb, CreatureInstance outside, SpeciesData mix = null)
         {
             if (a == null || b == null || a == b) return "부모 두 마리를 고르세요";
-            if (a.species != b.species && a.species.element != b.species.element) return "속성이 같아야 합니다";
+            if (mix == null && a.species != b.species && a.species.element != b.species.element) return "같은 속성 또는 지정된 부모 조합을 고르세요";
             if (a == outside || b == outside) return "밖에 나가 있는 달팽이가 있습니다";
             if (a.HpRatio < NeedHp || b.HpRatio < NeedHp) return "체력이 절반은 넘어야 합니다";
             float rest = Mathf.Max(ga.rest, gb.rest);
             return rest > 0f ? $"쉬는 중입니다 {Mathf.CeilToInt(rest)}초" : null;
         }
 
-        public static Forecast Predict(CreatureInstance a, Genes ga, CreatureInstance b, Genes gb, float quality)
+        public static Forecast Predict(CreatureInstance a, Genes ga, CreatureInstance b, Genes gb, float quality, SpeciesData mix = null)
         {
             quality = Mathf.Clamp01(quality);
             float mean = (a.potential + b.potential) * 0.5f, best = Mathf.Max(a.potential, b.potential);
@@ -100,7 +100,7 @@ namespace VivariumPlus
                 potentialMax = Mathf.Min(Vivarium.MaxPotential, start * Mathf.Lerp(1.06f, 1.15f, quality)),
                 mutation = Mathf.Lerp(0.08f, 0.2f, quality),
                 shiny = Mathf.Lerp(0.02f, 0.08f, quality),
-                species = a.species == b.species ? new[] { a.species } : new[] { a.species, b.species },
+                species = mix != null ? new[] { mix } : a.species == b.species ? new[] { a.species } : new[] { a.species, b.species },
                 shared = ga.traits & gb.traits,
                 possible = both
             };

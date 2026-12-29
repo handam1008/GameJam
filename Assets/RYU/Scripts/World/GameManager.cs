@@ -99,6 +99,7 @@ namespace TinyWorld
             PlayTime = saved.playTime;
             openedVivarium = saved.openedVivarium;
             summoned = saved.summoned;
+            Achievements.Restore(this);
         }
 
         void Save()
@@ -496,6 +497,7 @@ namespace TinyWorld
         public bool Capture(CreatureInstance creature, Creature wild)
         {
             CreaturesCaught++;
+            Achievements.Catch(creature.species);
             Vivarium.Add(creature);
             tank.Sync();
             Reward(wild);

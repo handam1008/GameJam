@@ -28,7 +28,6 @@ namespace TinyWorld
             for (int i = 0; i < cells.Length; i++)
             {
                 int index = i;
-                cells[i].picture.texture = AchievementList.All[i].Picture;
                 cells[i].hovered = () => Choose(index);
             }
         }
@@ -42,7 +41,11 @@ namespace TinyWorld
                 var group = all.Where(a => a.tier == (Tier)i).ToList();
                 tierLabels[i].text = $"{TierNames[i]} {group.Count(Game.Achievements.Earned)}/{group.Count}";
             }
-            for (int i = 0; i < cells.Length; i++) cells[i].picture.color = Tint(all[i]);
+            for (int i = 0; i < cells.Length; i++)
+            {
+                cells[i].picture.texture = all[i].PictureIn(Game);
+                cells[i].picture.color = Tint(all[i]);
+            }
             ShowChosen();
         }
 
@@ -65,7 +68,7 @@ namespace TinyWorld
         {
             var achievement = AchievementList.All[chosen];
             bool earned = Game.Achievements.Earned(achievement);
-            picture.texture = achievement.Picture;
+            picture.texture = achievement.PictureIn(Game);
             picture.color = Tint(achievement);
             title.text = achievement.title;
             title.color = earned ? Palette.Gold : Palette.Cream;

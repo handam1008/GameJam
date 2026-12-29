@@ -401,7 +401,7 @@ namespace SnailPlus
             snail.potential = Mathf.Min(Vivarium.MaxPotential, snail.potential + PotentialGift);
             Fx.Confetti(World(Center + Vector3.up * Height), 40);
             Sfx.Play(Sound.LevelUp, 0.8f, 0f, 1.2f);
-            GameUI.Instance.Toast($"{Korean.With(Plus.Book.NameOf(snail))} 친해졌습니다   잠재력 +{PotentialGift:0.00}");
+            GameUI.Instance.Toast($"{Korean.With(Plus.Book.NameOf(snail))} 친해졌습니다   잠재력 +{Vivarium.PotentialText(PotentialGift)}");
         }
 
         // ---- 몸짓

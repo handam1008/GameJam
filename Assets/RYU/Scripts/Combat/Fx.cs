@@ -13,6 +13,7 @@ namespace TinyWorld
         const float BiggestFlash = 7f;
 
         static Fx instance;
+        Material area;
         ParticleSystem puffs, clouds, impacts, flames, swooshes, splashes, streaks, chips, leaves, rings, circles, crystals, drops, rocks, blobs;
 
         void Awake()
@@ -34,6 +35,8 @@ namespace TinyWorld
             leaves = Pieces("Leaves", 0.5f);
             rings = Aged("Rings", db.fxShock, Grow());
             circles = Aged("Circles", db.fxSnail, null);
+            area = new Material(db.fxSnail);
+            area.SetFloat("_Shape", 4f);
             crystals = Make("Crystals", db.solidPiece, ParticleSystemRenderMode.Mesh, Pop(), 0f, 0f, db.crystalMesh);
             drops = Make("Drops", db.solidPiece, ParticleSystemRenderMode.Mesh, Shrink(), 2.2f, 0f, db.dropMesh);
             rocks = Make("Rocks", db.solidPiece, ParticleSystemRenderMode.Mesh, Shrink(), 2.6f, 0f, db.rockMesh);

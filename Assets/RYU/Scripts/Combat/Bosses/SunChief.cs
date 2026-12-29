@@ -27,13 +27,13 @@ namespace TinyWorld
 
         IEnumerator Dive()
         {
-            Fx.Warn(Ground, Me.Radius + 1.5f, Tempo(0.6f), Sand);
+            Fx.Warn(Ground, Me.Radius + 1.5f, Tempo(0.6f), Palette.Danger);
             Sfx.Play(Sound.Earth, 0.7f, 0.1f, 0.8f);
             yield return Charge(0.6f);
             for (int i = 0; i < 20; i++)
                 Fx.Particle(FxKind.Cloud, Ground + Random.insideUnitSphere * Me.Radius, Vector3.up * Random.Range(1f, 3f), Sand, Random.Range(1f, 1.8f), 0.9f);
             var target = FoeIn(1.3f);
-            Fx.Warn(target, 3.5f, Tempo(1.3f), Palette.Gold);
+            Fx.Warn(target, 3.5f, Tempo(1.3f), Palette.Danger);
             Sfx.Play(Sound.Warning, 0.8f);
             aimless = true;
             for (float t = 0f; t < Tempo(1.3f); t += Time.deltaTime)
@@ -70,7 +70,7 @@ namespace TinyWorld
             float from = Mathf.Atan2(start.x, start.z) * Mathf.Rad2Deg - (count == 1 ? 25f : 0f);
             float spin = Random.value < 0.5f ? 1f : -1f;
             for (int b = 0; b < count; b++)
-                Fx.WarnLine(Ground, Quaternion.Euler(0f, from + b * 180f, 0f) * Vector3.forward, reach, width, Tempo(1f), Palette.Sun);
+                Fx.WarnLine(Ground, Quaternion.Euler(0f, from + b * 180f, 0f) * Vector3.forward, reach, width, Tempo(1f), Palette.Danger);
             Fx.WorldText(Me.Center + Vector3.up * (Me.Radius + 1.2f), spin > 0 ? "햇빛이 오른쪽으로 돈다" : "햇빛이 왼쪽으로 돈다", Palette.Sun, 0.18f);
             Sfx.Play(Sound.Beam, 0.7f, 0f, 0.8f);
             yield return Charge(1f);

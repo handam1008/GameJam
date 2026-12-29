@@ -25,7 +25,7 @@ namespace TinyWorld
         IEnumerator Tornadoes()
         {
             var aim = FoeAt - Ground;
-            Fx.WarnLine(Ground, aim, 16f, 2.6f, Tempo(0.9f), Palette.Wind);
+            Fx.WarnLine(Ground, aim, 16f, 2.6f, Tempo(0.9f), Palette.Danger);
             Sfx.Play(Sound.Wind, 0.7f);
             StartCoroutine(Coil(Tempo(0.9f)));
             yield return Charge(0.9f);
@@ -55,7 +55,7 @@ namespace TinyWorld
             forward.y = 0f;
             forward.Normalize();
             float reach = 15f, width = 75f;
-            Fx.WarnCone(Ground, forward, reach, width, Tempo(1.1f), Palette.Wind);
+            Fx.WarnCone(Ground, forward, reach, width, Tempo(1.1f), Palette.Danger);
             Sfx.Play(Sound.Warning, 0.8f);
             float charge = Tempo(1.1f);
             for (float t = 0f; t < charge; t += Time.deltaTime)
@@ -101,7 +101,7 @@ namespace TinyWorld
         IEnumerator Vortex()
         {
             float wide = 12f;
-            Fx.Warn(Ground, wide, Tempo(1.6f), Palette.Wind);
+            Fx.Warn(Ground, wide, Tempo(1.6f), Palette.Danger);
             Sfx.Play(Sound.Roar, 0.8f);
             var draw = BossHazard.Open(Me, Ground, wide, Tempo(1.6f), 0f, Element.Wind);
             draw.pull = 6f;

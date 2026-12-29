@@ -35,7 +35,7 @@ namespace TinyWorld
             {
                 var at = FoeAt;
                 float radius = 4.5f;
-                Fx.Warn(at, radius, Tempo(1f), Palette.Earth);
+                Fx.Warn(at, radius, Tempo(1f), Palette.Danger);
                 Sfx.Play(Sound.Warning, 0.7f);
                 StartCoroutine(Rumble(at, radius, Tempo(1f)));
                 yield return Charge(1f);
@@ -61,7 +61,7 @@ namespace TinyWorld
             way.y = 0f;
             way.Normalize();
             float length = 18f, width = 2.4f;
-            Fx.WarnLine(from, way, length, width, Tempo(0.9f), Palette.Earth);
+            Fx.WarnLine(from, way, length, width, Tempo(0.9f), Palette.Danger);
             Sfx.Play(Sound.Warning, 0.7f);
             yield return Charge(0.9f);
             var hit = new HashSet<Combatant>();
@@ -91,7 +91,7 @@ namespace TinyWorld
 
         IEnumerator Shell()
         {
-            Fx.Warn(Ground, Me.Radius + 2.5f, Tempo(0.6f), Palette.Earth);
+            Fx.Warn(Ground, Me.Radius + 2.5f, Tempo(0.6f), Palette.Danger);
             yield return Charge(0.6f);
             shellUntil = Time.time + ShellSeconds;
             Sfx.Play(Sound.ShieldBlock, 1f, 0f);

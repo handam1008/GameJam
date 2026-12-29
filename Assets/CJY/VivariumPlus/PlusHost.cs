@@ -72,10 +72,10 @@ namespace VivariumPlus
         {
             if (HasEgg) return "이미 알이 있습니다";
             if (a == null || b == null) return "부모 두 마리를 고르세요";
-            return Breeding.Blocked(a, GenesOf(a), b, GenesOf(b), Home.Out);
+            return Breeding.Blocked(a, GenesOf(a), b, GenesOf(b), Home.Out, Home.Mix(a.species, b.species));
         }
 
-        public Forecast Predict(CreatureInstance a, CreatureInstance b) => Breeding.Predict(a, GenesOf(a), b, GenesOf(b), QualityFor(a, b));
+        public Forecast Predict(CreatureInstance a, CreatureInstance b) => Breeding.Predict(a, GenesOf(a), b, GenesOf(b), QualityFor(a, b), Home.Mix(a.species, b.species));
 
         public bool Breed(CreatureInstance a, CreatureInstance b)
         {
@@ -129,7 +129,7 @@ namespace VivariumPlus
             if (Game.VivariumOpen) Fx.Confetti(at + Vector3.up * 0.5f, 30);
             GameUI.Instance.ShowCapture(born, Game.Dex.Own(born));
             string traits = childGenes.traits == Trait.None ? "" : $"   {Traits.List(childGenes.traits)}";
-            GameUI.Instance.Toast($"{born.Label} 태어남   잠재력 x{born.potential:0.00}{traits}");
+            GameUI.Instance.Toast($"{born.Label} 태어남   잠재력 {Vivarium.PotentialText(born.potential)}{traits}");
         }
 
         void Update()

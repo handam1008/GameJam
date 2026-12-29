@@ -56,13 +56,13 @@ namespace BasePlus
 
             controls = new ControlLesson(Game, !Running || data.controls || Game.CreaturesCaught > 0);
 
-            panel = PlusUi.Rect("Tutorial", host.Hud, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28f, -24f), new Vector2(500f, 184f));
-            PlusUi.Board("Back", panel, new Vector2(0f, 1f), Vector2.zero, panel.sizeDelta);
-            title = PlusUi.Label("Title", panel, new Vector2(0f, 1f), new Vector2(34f, -22f), new Vector2(432f, 44f), 32, TextAnchor.MiddleLeft);
-            help = PlusUi.Label("Help", panel, new Vector2(0f, 1f), new Vector2(34f, -68f), new Vector2(432f, 62f), 22, TextAnchor.UpperLeft);
-            skip = PlusUi.Label("Skip", panel, new Vector2(1f, 0f), new Vector2(-32f, 22f), new Vector2(260f, 30f), 20, TextAnchor.MiddleRight);
+            panel = PlusUi.Rect("Tutorial", host.Hud, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28f, -24f), new Vector2(500f, 172f));
+            PlusUi.Picture("Back", panel, new Vector2(0f, 1f), Vector2.zero, panel.sizeDelta, null, Palette.Ink.Alpha(0.45f));
+            title = PlusUi.Label("Title", panel, new Vector2(0f, 1f), new Vector2(22f, -12f), new Vector2(456f, 44f), 32, TextAnchor.MiddleLeft);
+            help = PlusUi.Label("Help", panel, new Vector2(0f, 1f), new Vector2(22f, -60f), new Vector2(456f, 62f), 22, TextAnchor.UpperLeft);
+            skip = PlusUi.Label("Skip", panel, new Vector2(1f, 0f), new Vector2(-18f, 10f), new Vector2(260f, 30f), 20, TextAnchor.MiddleRight);
             skip.color = Palette.Cream.Alpha(0.75f);
-            skipFill = PlusUi.Picture("SkipFill", panel, new Vector2(1f, 0f), new Vector2(-32f, 19f), new Vector2(0f, 4f), null, Palette.Gold);
+            skipFill = PlusUi.Picture("SkipFill", panel, new Vector2(1f, 0f), new Vector2(-18f, 6f), new Vector2(0f, 4f), null, Palette.Gold);
 
             marker = PlusUi.Rect("TutorialMarker", host.Hud, Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.zero, new Vector2(120f, 60f));
             PlusUi.Picture("Dot", marker, Vector2.one * 0.5f, Vector2.zero, Vector2.one * 14f, null, Glow.Blue).rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
@@ -72,7 +72,7 @@ namespace BasePlus
             intro = Intro();
             home = new FirstHome(host);
             lesson = new HomeLesson(host);
-            pauseSkip = PlusUi.TextButton("SkipTutorial", host.Ui.pausePage.transform, Vector2.one * 0.5f, new Vector2(0f, -300f), new Vector2(424f, 60f), "튜토리얼 건너뛰기", 26, () => { Finish(true); Game.ClosePage(); });
+            pauseSkip = PlusUi.TextButton("SkipTutorial", host.Ui.pausePage.transform, Vector2.one * 0.5f, new Vector2(0f, -400f), new Vector2(300f, 56f), "튜토리얼 건너뛰기", 26, () => { Finish(true); Game.ClosePage(); });
             Show();
         }
 
@@ -84,13 +84,12 @@ namespace BasePlus
             var dim = screen.gameObject.AddComponent<Image>();
             dim.color = Palette.Ink.Alpha(0.6f);
             var middle = Vector2.one * 0.5f;
-            PlusUi.Board("Board", screen, middle, Vector2.zero, new Vector2(1000f, 440f));
             var heading = PlusUi.Label("Heading", screen, middle, new Vector2(0f, 120f), new Vector2(1200f, 80f), 54, TextAnchor.MiddleCenter);
-            heading.text = "숲에 빈 껍데기만 늘고 있습니다";
+            heading.text = "작은 세계에 온 것을 환영합니다";
             heading.color = Palette.Gold;
-            PlusUi.Label("Body", screen, middle, new Vector2(0f, 20f), new Vector2(1200f, 100f), 28, TextAnchor.MiddleCenter).text = "남은 달팽이를 찾아 등에 멘 비바리움에서 돌봐 주세요\n먼저 몸을 풀고, 그물부터 만들어 봅시다";
-            PlusUi.TextButton("Begin", screen, middle, new Vector2(-150f, -110f), new Vector2(260f, 76f), "시작하기", 34, () => Game.ClosePage(), true);
-            PlusUi.TextButton("Skip", screen, middle, new Vector2(150f, -110f), new Vector2(220f, 60f), "건너뛰기", 28, () => { Finish(true); Game.ClosePage(); });
+            PlusUi.Label("Body", screen, middle, new Vector2(0f, 20f), new Vector2(1200f, 100f), 28, TextAnchor.MiddleCenter).text = "<color=#FFCB5C>1부 조작</color>   움직이고 구르고 때리는 법을 익힙니다\n<color=#FFCB5C>2부 수집</color>   재료를 모아 달팽이를 잡고 첫 비바리움을 만듭니다";
+            PlusUi.TextButton("Begin", screen, middle, new Vector2(-150f, -110f), new Vector2(220f, 64f), "시작하기", 32, () => Game.ClosePage());
+            PlusUi.TextButton("Skip", screen, middle, new Vector2(150f, -110f), new Vector2(220f, 64f), "건너뛰기", 32, () => { Finish(true); Game.ClosePage(); });
             screen.gameObject.SetActive(false);
             return screen;
         }
@@ -146,7 +145,7 @@ namespace BasePlus
 
         void BeginCollecting()
         {
-            GameUI.Instance.Banner("그물 만들러 가기", "재료를 모아 그물을 만들고 달팽이를 잡아 봅시다");
+            GameUI.Instance.Banner("2부 수집", "재료를 모아 그물을 만들고 달팽이를 잡아 봅시다");
             Sfx.Play(Sound.Fanfare, 0.5f, 0f, 1.2f);
             host.Write();
         }
@@ -162,7 +161,7 @@ namespace BasePlus
             if (skipped) GameUI.Instance.Toast("튜토리얼을 건너뛰었습니다");
             else
             {
-                GameUI.Instance.Banner("첫 달팽이가 집을 찾았습니다", "Tab으로 언제든 꾸미고 돌볼 수 있습니다");
+                GameUI.Instance.Banner("작은 세계가 시작됐습니다", "Tab으로 언제든 꾸미고 돌볼 수 있습니다");
                 Sfx.Play(Sound.Fanfare, 0.8f, 0f);
             }
             host.Write();

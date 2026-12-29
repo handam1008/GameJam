@@ -50,6 +50,8 @@ namespace TinyWorld
             var arrow = Instantiate(model, row);
             arrow.name = sign;
             arrow.GetComponentInChildren<Text>().text = sign;
+            var line = arrow.transform.Find("Line");
+            if (line != null) line.gameObject.SetActive(false);
             Place((RectTransform)arrow.transform, x, new Vector2(ArrowWidth, 50f));
             arrow.onClick.AddListener(press);
         }

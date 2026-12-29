@@ -56,23 +56,16 @@ namespace SnailPlus
             return image;
         }
 
-        /// 할 일 상자와 같은 나무 판
-        public static Image Board(string name, Transform parent, Vector2 anchor, Vector2 at, Vector2 size)
+        /// 밑줄 친 글자 버튼
+        public static Button TextButton(string name, Transform parent, Vector2 anchor, Vector2 at, Vector2 size, string label, int fontSize, System.Action clicked)
         {
-            var look = GameUI.Instance.objective.transform.parent.GetComponent<Image>();
-            var board = Picture(name, parent, anchor, at, size, look.sprite, look.color);
-            board.type = look.type;
-            return board;
-        }
-
-        /// 널빤지 버튼. 그 화면에서 가장 중요한 하나만 main으로 눈에 띄게 한다.
-        public static Button TextButton(string name, Transform parent, Vector2 anchor, Vector2 at, Vector2 size, string label, int fontSize, System.Action clicked, bool main = false)
-        {
-            var button = Clone(main ? Panel.callButton : Panel.storeButton, name, parent, clicked);
+            var button = Clone(Panel.storeButton, name, parent, clicked);
             Place((RectTransform)button.transform, anchor, anchor, at, size);
             var text = button.GetComponentInChildren<Text>(true);
             text.text = label;
             text.fontSize = fontSize;
+            var line = (RectTransform)button.transform.Find("Line");
+            line.sizeDelta = new Vector2(size.x - 16f, line.sizeDelta.y);
             return button;
         }
 
@@ -83,7 +76,7 @@ namespace SnailPlus
             Place((RectTransform)button.transform, anchor, anchor, at, size);
             var icon = button.transform.Find("Icon").GetComponent<Image>();
             icon.sprite = sprite;
-            icon.rectTransform.sizeDelta = Vector2.one * Mathf.Min(52f, size.x * 0.8f);
+            icon.rectTransform.sizeDelta = Vector2.one * Mathf.Min(34f, size.x * 0.66f);
             var tip = button.GetComponent<HoverTip>();
             if (title == null) { Object.DestroyImmediate(tip); return button; }
             tip.title = title;

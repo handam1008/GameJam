@@ -24,7 +24,7 @@ namespace TinyWorld
         static PlacePage page;
 
         Text heading, words;
-        RectTransform rows, board;
+        RectTransform rows;
         readonly List<(Button button, Text side, PlaceChoice choice)> shown = new List<(Button, Text, PlaceChoice)>();
         Func<string> says;
 
@@ -61,7 +61,7 @@ namespace TinyWorld
             var root = Box("PlacePage", ui.craftPage.transform.parent, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             root.SetSiblingIndex(ui.pausePage.transform.GetSiblingIndex());
             var dim = root.gameObject.AddComponent<Image>();
-            dim.color = Palette.Ink.Alpha(0.45f);
+            dim.color = Palette.Ink.Alpha(0.86f);
             var made = root.gameObject.AddComponent<PlacePage>();
 
             var close = Instantiate(ui.closeButtons[0], root);
@@ -69,13 +69,6 @@ namespace TinyWorld
             close.onClick.AddListener(() => Game.ClosePage());
 
             var middle = new Vector2(0.5f, 0.5f);
-            var look = ui.objective.transform.parent.GetComponent<Image>();
-            made.board = Box("Board", root, middle, middle, new Vector2(0f, 372f), Vector2.zero);
-            made.board.pivot = new Vector2(0.5f, 1f);
-            var wood = made.board.gameObject.AddComponent<Image>();
-            wood.sprite = look.sprite;
-            wood.type = look.type;
-            wood.color = look.color;
             made.heading = Write(root, "Heading", new Vector2(0f, 300f), new Vector2(Wide, 64f), 46, TextAnchor.MiddleLeft);
             Line(root, middle, new Vector2(0f, 262f), Wide, 0.7f);
             made.words = Write(root, "Words", new Vector2(0f, 178f), new Vector2(Wide, 140f), 30, TextAnchor.UpperLeft);
@@ -91,7 +84,6 @@ namespace TinyWorld
             heading.text = title;
             foreach (Transform old in rows) Destroy(old.gameObject);
             shown.Clear();
-            board.sizeDelta = new Vector2(Wide + 130f, 325f + choices.Length * RowHeight);
             for (int i = 0; i < choices.Length; i++) AddRow(choices[i], -i * RowHeight);
             Refresh();
         }

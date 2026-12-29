@@ -35,12 +35,12 @@ namespace TinyWorld
             if (showing || waiting.Count == 0 || GameManager.Instance.Page == Page.Race) return;
             if (waiting.Count > MostOneByOne)
             {
-                Play($"업적 {waiting.Count}개 달성", "J를 눌러 확인하세요", waiting.Peek().Picture);
+                Play($"업적 {waiting.Count}개 달성", "J를 눌러 확인하세요", waiting.Peek().PictureIn(GameManager.Instance));
                 waiting.Clear();
                 return;
             }
             var next = waiting.Dequeue();
-            Play(next.title, next.help, next.Picture);
+            Play(next.title, next.help, next.PictureIn(GameManager.Instance));
         }
 
         void Play(string heading, string text, Texture reward)

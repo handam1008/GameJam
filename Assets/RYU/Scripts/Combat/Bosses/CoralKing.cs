@@ -40,7 +40,7 @@ namespace TinyWorld
                 float length = Mathf.Clamp(way.magnitude + 6f, 10f, 20f);
                 way.Normalize();
                 Me.TurnTo(FoeAt);
-                Fx.WarnLine(Ground, way, length, Me.Radius * 2f + 0.6f, Tempo(n == 0 ? 0.9f : 0.6f), Coral);
+                Fx.WarnLine(Ground, way, length, Me.Radius * 2f + 0.6f, Tempo(n == 0 ? 0.9f : 0.6f), Palette.Danger);
                 Sfx.Play(Sound.Warning, 0.6f);
                 yield return Charge(n == 0 ? 0.9f : 0.6f);
                 yield return Dash(way, length);
@@ -97,7 +97,7 @@ namespace TinyWorld
         /// 지나간 자리에 0.6초 뒤 산호 가시가 솟는다. 구르기를 피한 뒤 바로 그 줄로 들어가면 맞는다.
         IEnumerator Spikes(List<Vector3> points)
         {
-            foreach (var p in points) Fx.Circle(p, Coral.Alpha(0.3f), 1.2f, 0.6f);
+            foreach (var p in points) Fx.Circle(p, Palette.Danger.Alpha(0.9f), 1.2f, 0.6f);
             yield return new WaitForSeconds(0.6f);
             var hit = new HashSet<Combatant>();
             Sfx.Play(Sound.Earth, 0.6f, 0.1f, 1.3f);
@@ -123,7 +123,7 @@ namespace TinyWorld
         IEnumerator Close()
         {
             Fx.WorldText(Me.Center + Vector3.up * (Me.Radius + 1.2f), "산호 반사! 때리지 마", Pearl, 0.2f);
-            Fx.Warn(Ground, Me.Radius + 1.5f, Tempo(0.5f), Coral);
+            Fx.Warn(Ground, Me.Radius + 1.5f, Tempo(0.5f), Palette.Danger);
             yield return Charge(0.5f);
             closedUntil = Time.time + CloseSeconds;
             Sfx.Play(Sound.ShieldBlock, 1f, 0f, 0.8f);

@@ -39,7 +39,7 @@ namespace TinyWorld
             var aim = target.transform.position - transform.position;
             aim.y = 0f;
             aim.Normalize();
-            for (int i = -1; i <= 1; i++) Fx.WarnLine(transform.position, Quaternion.Euler(0f, i * 30f, 0f) * aim, 18f, 3f, 1f, Palette.Wind);
+            for (int i = -1; i <= 1; i++) Fx.WarnLine(transform.position, Quaternion.Euler(0f, i * 30f, 0f) * aim, 18f, 3f, 1f, Palette.Danger);
             Sfx.Play(Sound.Warning);
             yield return new WaitForSeconds(1f);
             Sfx.Play(Sound.Wind, 1f, 0f, 0.7f);
@@ -80,7 +80,7 @@ namespace TinyWorld
         {
             const float radius = 3f, warn = 1f;
             Fx.Shadow(at, radius, warn);
-            Fx.Circle(at, Palette.Fire.Alpha(0.35f), radius, warn);
+            Fx.Circle(at, Palette.Danger.Alpha(0.9f), radius, warn);
             yield return new WaitForSeconds(warn - 0.45f);
             var sky = at + new Vector3(Random.Range(-5f, 5f), 25f, Random.Range(-5f, 5f));
             for (float t = 0f; t < 0.45f; t += Time.deltaTime)
@@ -108,7 +108,7 @@ namespace TinyWorld
             aim.Normalize();
             var ways = new List<Vector3>();
             for (int i = -1; i <= 1; i++) ways.Add(Quaternion.Euler(0f, i * 24f, 0f) * aim);
-            foreach (var w in ways) Fx.WarnLine(from, w, length, width, 0.7f, Palette.Earth);
+            foreach (var w in ways) Fx.WarnLine(from, w, length, width, 0.7f, Palette.Danger);
             Sfx.Play(Sound.Warning);
             yield return new WaitForSeconds(0.7f);
             Sfx.Play(Sound.Earth);

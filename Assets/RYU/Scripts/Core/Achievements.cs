@@ -20,13 +20,16 @@ namespace TinyWorld
         {
             public string[] earned = new string[0];
             public NoteRecord[] feats;
+            public string[] caught = new string[0], found = new string[0];
         }
 
         const float CheckSeconds = 0.5f, GlideSeconds = 3f, HeldBreath = 0.5f, LongestStep = 30f;
+        const int FirstCaught = 5, FirstFound = 3;
         static readonly List<Achievement> Nothing = new List<Achievement>();
 
         readonly HashSet<string> earned = new HashSet<string>();
         readonly Notes feats = new Notes();
+        readonly List<string> caught = new List<string>(), found = new List<string>();
         float sinceCheck, airTime;
         Vector3? rodeFrom;
 
@@ -36,6 +39,26 @@ namespace TinyWorld
         public int Count(string feat) => feats.Has(feat) ? Mathf.FloorToInt(feats.Read(feat)) : 0;
 
         public void Add(string feat, float amount = 1f) => feats.Write(feat, (feats.Has(feat) ? feats.Read(feat) : 0f) + amount);
+
+        public List<string> Stars(Achievement achievement) => achievement.id == "catch5" ? caught : achievement.id == "dex3" ? found : null;
+
+        public void Catch(SpeciesData species)
+        {
+            if (caught.Count < FirstCaught) caught.Add(species.name);
+        }
+
+        public void Restore(GameManager game)
+        {
+            if (caught.Count > 0) return;
+            foreach (var creature in game.Vivarium.Residents.Concat(game.Vivarium.Box).Where(c => c.generation == 0).Take(game.CreaturesCaught)) Catch(creature.species);
+        }
+
+        void Find(Dex dex)
+        {
+            if (found.Count >= FirstFound) return;
+            foreach (var species in dex.InOrder)
+                if (found.Count < FirstFound && !found.Contains(species.name)) found.Add(species.name);
+        }
 
         public void Visit(string feat, string place)
         {
@@ -63,13 +86,15 @@ namespace TinyWorld
             File.Move(draft, FilePath);
         }
 
-        public string ToJson() => JsonUtility.ToJson(new Record { earned = earned.ToArray(), feats = feats.Save() });
+        public string ToJson() => JsonUtility.ToJson(new Record { earned = earned.ToArray(), feats = feats.Save(), caught = caught.ToArray(), found = found.ToArray() });
 
         public void FromJson(string json)
         {
             var record = JsonUtility.FromJson<Record>(json);
             earned.UnionWith(record.earned);
             feats.Load(record.feats);
+            caught.AddRange(record.caught);
+            found.AddRange(record.found);
         }
 
         public List<Achievement> Tick(GameManager game, float deltaTime)
@@ -85,6 +110,7 @@ namespace TinyWorld
 
         public List<Achievement> Collect(GameManager game)
         {
+            Find(game.Dex);
             var fresh = AchievementList.All.Where(a => !Earned(a) && a.Progress(game) >= a.goal).ToList();
             earned.UnionWith(fresh.Select(a => a.id));
             return fresh;

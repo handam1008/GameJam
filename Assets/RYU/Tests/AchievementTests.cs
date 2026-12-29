@@ -82,6 +82,23 @@ namespace TinyWorld
         }
 
         [Test]
+        public void FirstSnails_KeepTheirOrderAfterSaving()
+        {
+            var species = game.database.species;
+            foreach (int i in new[] { 4, 2, 2, 7, 0, 5 })
+            {
+                game.Achievements.Catch(species[i]);
+                game.Dex.Own(new CreatureInstance { species = species[i] });
+            }
+            Fresh();
+            var back = new Achievements();
+            back.FromJson(game.Achievements.ToJson());
+            string[] Stars(string id) => back.Stars(AchievementList.All.First(a => a.id == id)).ToArray();
+            CollectionAssert.AreEqual(new[] { 4, 2, 2, 7, 0 }.Select(i => species[i].name), Stars("catch5"));
+            CollectionAssert.AreEqual(new[] { 4, 2, 7 }.Select(i => species[i].name), Stars("dex3"));
+        }
+
+        [Test]
         public void Record_ComesBackTheSame()
         {
             game.Achievements.Add(Feats.RaceWin);

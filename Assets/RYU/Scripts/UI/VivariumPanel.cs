@@ -248,7 +248,7 @@ namespace TinyWorld
             forecast.text = blocked;
             if (blocked != null) return;
             var f = Home.Predict(pair[0], pair[1]);
-            forecast.text = $"{f.seconds:0}초 뒤에 {(f.mix != null ? f.mix.displayName + " " : "")}태어남\n잠재력 x{f.potentialMin:0.00} ~ x{f.potentialMax:0.00}\n{Traits.List(f.possible)}".TrimEnd();
+            forecast.text = $"{f.seconds:0}초 뒤에 {(f.mix != null ? f.mix.displayName + " " : "")}태어남\n잠재력 {Vivarium.PotentialText(f.potentialMin)} ~ {Vivarium.PotentialText(f.potentialMax)}\n{Traits.List(f.possible)}".TrimEnd();
         }
 
         void ShowScore()
@@ -257,6 +257,8 @@ namespace TinyWorld
             score.text = $"작은 세계 {s.Total * 100f:0}점";
             scoreTip.body = $"높을수록 좋은 알이 나옵니다\n환경물 {s.kinds}/{Decor.KindsGoal}가지   풀과 물 {s.green * 100f:0}/{Decor.GreenGoal * 100f:0}%   달팽이 만족 {s.comfort * 100f:0}%";
         }
+
+        public static string Lack(SpeciesData s) => Home.Comfort(s) >= 1f ? null : $"{Habitats[(int)s.habitat]} 더 필요합니다";
 
         static string Numbers(CreatureInstance c) => $"체력 {Home.MaxHpOf(c) * c.HpRatio:0}/{Home.MaxHpOf(c):0}   공격 {Home.AttackOf(c):0}";
 
@@ -278,8 +280,7 @@ namespace TinyWorld
             cardName.text = c.Label;
             cardName.color = Color.Lerp(ElementChart.Color(species.element), Palette.Cream, 0.6f);
             cardExp.Set(c.growth.Ratio);
-            string born = (c.generation > 0 ? $"{c.generation + 1}세대" : "야생에서 옴") + $"   잠재력 x{c.potential:0.00}";
-            cardInfo.text = $"{Numbers(c)}   빠르기 {species.moveSpeed:0.#}\n{born}\n{Habitats[(int)species.habitat]} {(Home.Comfort(species) >= 1f ? "충분합니다" : "더 필요합니다")}\n모아 오는 것   {string.Join(", ", species.gathers.Select(Materials.Name))}\n{Traits.Explain(c.traits)}";
+            cardInfo.text = $"{$"체력 {Home.MaxHpOf(c) * c.HpRatio:0}/{Home.MaxHpOf(c):0}".Paint(Palette.Heal)}   {$"공격 {Home.AttackOf(c):0}".Paint(Palette.Danger)}\n{$"잠재력 {Vivarium.PotentialText(c.potential)}".Paint(Palette.Gold)}\n{"수집".Paint(Palette.Muted)} {string.Join(", ", species.gathers.Select(Materials.Name))}\n{Traits.List(c.traits)}".TrimEnd();
             cardStory.text = species.story;
         }
 

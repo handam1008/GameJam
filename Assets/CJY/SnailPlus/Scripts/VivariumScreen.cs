@@ -40,7 +40,7 @@ namespace SnailPlus
             care = new CareMode(game, camera, Leave);
             cardField = new NameField(panel.cardName, 34f);
             detailField = new NameField(panel.detailName, 26f);
-            PlusUi.IconButton("WatchButton", panel.tools.transform, new Vector2(0.5f, 1f), new Vector2(448f, -2f), new Vector2(64f, 48f),
+            PlusUi.IconButton("WatchButton", panel.tools.transform, new Vector2(0.5f, 1f), new Vector2(324f, -2f), new Vector2(64f, 48f),
                 Plus.Config.camera, "감상하기", "화면을 비우고 작은 세계를 구경합니다", () => Enter(() => watch.Enter()));
             careButton = PlusUi.TextButton("CareButton", panel.card.transform, new Vector2(0f, 1f), Vector2.zero, new Vector2(132f, 48f), "돌보기", 26, StartCare);
             cardLove = PlusUi.Label("Love", panel.card.transform, new Vector2(0f, 1f), Vector2.zero, new Vector2(320f, 48f), 22, TextAnchor.MiddleLeft);
@@ -133,23 +133,20 @@ namespace SnailPlus
         void ShowCard(CreatureInstance c)
         {
             var record = Plus.Book.Of(c);
-            var rule = Plus.Config.RuleOf(c.species);
             panel.cardName.text = Plus.Book.LabelOf(c);
-            panel.cardName.color = rule.color;
+            panel.cardName.color = Plus.Config.ColorOf(c.species);
             cardField.Show(c);
 
-            string kind = $"<color=#{ColorUtility.ToHtmlStringRGB(rule.color)}>{rule.name}</color> {c.species.displayName}   크기 {record.size * 100f:0}%   성격 {Plus.Book.NatureOf(c)}\n";
-            if (!panel.cardInfo.text.StartsWith(kind)) panel.cardInfo.text = kind + panel.cardInfo.text.Replace("야생에서 옴   ", "").TrimEnd();
             float y = panel.cardInfo.rectTransform.anchoredPosition.y - panel.cardInfo.preferredHeight - CardGap;
             panel.cardStory.rectTransform.anchoredPosition = new Vector2(0f, y);
             if (panel.cardStory.text != "") y -= panel.cardStory.preferredHeight + CardGap;
             ((RectTransform)careButton.transform).anchoredPosition = new Vector2(0f, y);
             cardLove.rectTransform.anchoredPosition = new Vector2(148f, y);
-            cardLove.text = Feeling(record);
+            cardLove.text = Feeling(record, VivariumPanel.Lack(c.species));
         }
 
-        public static string Feeling(SnailRecord r) =>
-            r.food < 35f ? "배가 고픕니다" : r.clean < 35f ? "씻고 싶어 합니다" : r.mood < 35f ? "심심해합니다" : r.mood > 80f ? "기분이 아주 좋습니다" : "잘 지냅니다";
+        public static string Feeling(SnailRecord r, string lack) =>
+            r.food < 35f ? "배가 고픕니다" : r.clean < 35f ? "씻고 싶어 합니다" : r.mood < 35f ? "심심해합니다" : lack != null ? lack : r.mood > 80f ? "기분이 아주 좋습니다" : "잘 지냅니다";
 
         void ShowBox()
         {

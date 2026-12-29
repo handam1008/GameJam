@@ -31,7 +31,7 @@ namespace TinyWorld
         {
             var foe = FoeIn(1.5f);
             var spots = new[] { foe, Around(foe, 5f), Around(foe, 5f) };
-            foreach (var s in spots) Fx.Warn(s, 3f, Tempo(0.9f), Spore);
+            foreach (var s in spots) Fx.Warn(s, 3f, Tempo(0.9f), Palette.Danger);
             Sfx.Play(Sound.Warning, 0.6f);
             yield return Charge(0.9f);
             Me.Pulse(2f);
@@ -86,7 +86,7 @@ namespace TinyWorld
         IEnumerator Mushroom(Vector3 at, float fuse)
         {
             const float radius = 2.6f;
-            Fx.Warn(at, radius, fuse, Toxic);
+            Fx.Warn(at, radius, fuse, Palette.Danger);
             float blink = 0f;
             for (float t = 0f; t < fuse; t += Time.deltaTime)
             {
@@ -115,7 +115,7 @@ namespace TinyWorld
         IEnumerator Nova()
         {
             const float radius = 9f;
-            Fx.Warn(Ground, radius, Tempo(1.5f), Spore);
+            Fx.Warn(Ground, radius, Tempo(1.5f), Palette.Danger);
             Fx.WorldText(Me.Center + Vector3.up * (Me.Radius + 1.2f), "포자가 터진다! 원 밖으로", Spore, 0.18f);
             Sfx.Play(Sound.Warning, 0.9f);
             for (float t = 0f; t < Tempo(1.5f); t += Time.deltaTime)

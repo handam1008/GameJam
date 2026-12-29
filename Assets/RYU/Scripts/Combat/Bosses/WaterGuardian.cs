@@ -39,7 +39,7 @@ namespace TinyWorld
                 aim.Normalize();
                 Me.TurnTo(FoeAt);
                 for (int w = 0; w < ways; w++)
-                    Fx.WarnLine(Ground, Quaternion.Euler(0f, (w - (ways - 1) * 0.5f) * 15f, 0f) * aim, 14f, 0.8f, Tempo(0.5f), Palette.Water);
+                    Fx.WarnLine(Ground, Quaternion.Euler(0f, (w - (ways - 1) * 0.5f) * 15f, 0f) * aim, 14f, 0.8f, Tempo(0.5f), Palette.Danger);
                 yield return Charge(0.5f);
                 Me.Pulse(1.6f);
                 var mouth = Me.Center + aim * Me.Radius;
@@ -73,7 +73,7 @@ namespace TinyWorld
         IEnumerator Geyser(Vector3 at, float warn)
         {
             const float radius = 2.8f;
-            Fx.Warn(at, radius, warn, Palette.Water);
+            Fx.Warn(at, radius, warn, Palette.Danger);
             for (float t = 0f; t < warn; t += Time.deltaTime)
             {
                 if (Random.value < 30f * Time.deltaTime)

@@ -10,6 +10,7 @@ namespace TinyWorld
         readonly Dictionary<SpeciesData, int> best = new Dictionary<SpeciesData, int>();
 
         public int Found => owned.Count;
+        public IEnumerable<SpeciesData> InOrder => owned.Keys;
         public bool Seen(SpeciesData species) => seen.Contains(species);
         public int Owned(SpeciesData species) => owned.TryGetValue(species, out int n) ? n : 0;
         public int BestLevel(SpeciesData species) => best.TryGetValue(species, out int n) ? n : 0;

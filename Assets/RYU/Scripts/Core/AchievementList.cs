@@ -66,7 +66,7 @@ namespace TinyWorld
 
             Hard("tower13", "모든 하늘 아래", "전망탑 13곳 모두 오르기", 13, Done(LandmarkKind.Tower)),
             Hard("boss", "거대 군소도 한 병에", "거대 군소 잡기", 1, Feat(Feats.Boss)),
-            Hard("dexfull", "살아 있는 백과사전", "도감 33종 모두 채우기", 33, g => g.Dex.Found),
+            Hard("dexfull", "살아 있는 백과사전", "도감 41종 모두 채우기", 41, g => g.Dex.Found),
             Hard("catch100", "달팽이 대부", "달팽이 100마리 잡기", 100, g => g.CreaturesCaught),
             Hard("shiny", "반짝이는 아이", "교배로 몸이 빛나는 달팽이 얻기", 1, g => Owned(g).Count(c => c.Has(Trait.Shiny))),
         };

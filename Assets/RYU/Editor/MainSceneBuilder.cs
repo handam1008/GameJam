@@ -81,7 +81,9 @@ namespace TinyWorld
             Zone("sea", 335, 875, 6, 37, 40).undersea = true;
             Zone("sea", 401, 855, 6, 37, 40).undersea = true;
 
-            Guardian(Zone("coral", 191, 476, 4, 25, 28, 12f), "Apple", Element.Water, 473, 846, 0.8f);
+            var coral = Zone("coral", 191, 476, 4, 25, 28, 12f);
+            Guardian(coral, "Apple", Element.Water, 473, 846, 0.8f);
+            coral.guardian = null;
             Zone("coral", 131, 277, 6, 21, 24);
             Zone("coral", 305, 305, 7, 22, 25);
             Zone("coral", 411, 435, 7, 26, 29);

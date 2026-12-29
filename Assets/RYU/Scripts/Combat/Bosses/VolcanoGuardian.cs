@@ -50,7 +50,7 @@ namespace TinyWorld
         {
             const float radius = 2.5f;
             Fx.Shadow(at, radius, warn);
-            Fx.Circle(at, Palette.Fire.Alpha(0.35f), radius, warn);
+            Fx.Circle(at, Palette.Danger.Alpha(0.9f), radius, warn);
             yield return new WaitForSeconds(warn - 0.45f);
             var sky = at + new Vector3(Random.Range(-4f, 4f), 22f, Random.Range(-4f, 4f));
             for (float t = 0f; t < 0.45f; t += Time.deltaTime)
@@ -83,7 +83,7 @@ namespace TinyWorld
             var side = Vector3.Cross(Vector3.up, way.normalized) * 5f;
             var spots = new List<Vector3> { foe, foe + side, foe - side };
             if (Angry) { spots.Add(foe + way.normalized * 5f); spots.Add(foe - way.normalized * 4f); }
-            foreach (var s in spots) Fx.Warn(s, 3f, Tempo(1.1f), Palette.Fire);
+            foreach (var s in spots) Fx.Warn(s, 3f, Tempo(1.1f), Palette.Danger);
             Sfx.Play(Sound.Warning, 0.7f);
             yield return Charge(1.1f);
             Me.Pulse(2.2f);
@@ -127,7 +127,7 @@ namespace TinyWorld
 
         IEnumerator Waves()
         {
-            Fx.Warn(Ground, Me.Radius + 3f, Tempo(1.2f), Palette.Fire);
+            Fx.Warn(Ground, Me.Radius + 3f, Tempo(1.2f), Palette.Danger);
             Fx.WorldText(Me.Center + Vector3.up * (Me.Radius + 1.2f), "점프!", Palette.Sun, 0.2f);
             Sfx.Play(Sound.Warning, 0.9f);
             yield return Charge(1.2f);

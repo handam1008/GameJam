@@ -186,6 +186,7 @@ namespace TinyWorld
 
         public float MaxHpOf(CreatureInstance c) => c.species.maxHp * c.potential * CreatureInstance.Power(c.Level) * BonusFor(c.species.element);
         public float AttackOf(CreatureInstance c) => c.species.attack * c.potential * CreatureInstance.Power(c.Level) * BonusFor(c.species.element);
+        public static string PotentialText(float potential) => $"{potential * 1000f:0}";
         public float Comfort(SpeciesData s) => Mathf.Clamp01(Stats.Of(s.habitat) / s.habitatNeed);
 
         public void Heal(float seconds)

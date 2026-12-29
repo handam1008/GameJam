@@ -18,19 +18,21 @@ namespace BasePlus
         public readonly List<Renderer> shells = new List<Renderer>();
         public Transform view;
         public float shown;
+        public bool fierce;
     }
 
     /// 다가가서 쓸 수 있는 것(전망대, 석상, 상자, 둥지, 비바리움)에 파란 빛을 세운다.
     public class Glow
     {
         public static readonly Color Blue = new Color(0.22f, 0.62f, 1f);
-        const float FarAway = 170f, UsedStrength = 0.45f;
+        const float FarAway = 170f, UsedStrength = 0.7f;
+        const float FierceNear = 35f, FierceAway = 90f, FierceHeight = 22f, FierceWidth = 1.3f, CoreWidth = 0.35f;
 
         static readonly int ColorId = Shader.PropertyToID("_Color");
 
         readonly List<GlowSpot> spots = new List<GlowSpot>();
         readonly Transform root;
-        readonly Material beam, ring, dot, rim;
+        readonly Material beam, core, ring, dot, rim;
         readonly Mesh beamMesh;
         readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
 
@@ -40,6 +42,8 @@ namespace BasePlus
         {
             root = new GameObject("BlueGlow").transform;
             beam = new Material(database.glowTrail);
+            core = new Material(database.glowTrail);
+            core.SetFloat("_DstBlend", (float)BlendMode.One);
             ring = new Material(database.glowRing);
             dot = new Material(database.glowDot);
             rim = new Material(Resources.Load<Shader>("BlueRim"));
@@ -50,7 +54,8 @@ namespace BasePlus
         void Add(Landmark landmark)
         {
             bool tower = landmark.kind == LandmarkKind.Tower, statue = landmark.kind == LandmarkKind.Statue;
-            var spot = Add(landmark.point.position, tower ? 1.6f : 1.4f, tower ? 16f : 9f, () => !landmark.Done || statue);
+            var spot = Add(landmark.point.position, tower ? 1.6f : 1.4f, tower ? 16f : statue ? FierceHeight : 9f, () => !landmark.Done || statue);
+            spot.fierce = statue;
             // 석상은 깨운 뒤에도 지도 이동 지점이라 옅게 남긴다.
             if (statue) spot.wanted = () => { spot.strength = landmark.Done ? UsedStrength : 1f; return true; };
             if (tower) return;
@@ -86,6 +91,7 @@ namespace BasePlus
                 }
                 spot.view.gameObject.SetActive(spot.shown > 0f);
                 Pulse(spot);
+                if (spot.fierce) Blaze(spot, Vector3.Distance(spot.at, player));
             }
         }
 
@@ -103,6 +109,19 @@ namespace BasePlus
                 shell.enabled = spot.shown > 0f;
                 if (shell.enabled) Paint(shell.transform, Blue.Bright(1.25f).Alpha(spot.shown * (0.55f + 0.3f * breath)));
             }
+        }
+
+        void Blaze(GlowSpot spot, float distance)
+        {
+            float beat = 0.5f + 0.5f * Mathf.Sin(Time.time * 4.5f + spot.at.x);
+            float near = spot.shown * Mathf.InverseLerp(FierceAway, FierceNear, distance);
+            float width = spot.radius * FierceWidth * (1f + 0.15f * beat);
+            Transform pillar = spot.view.GetChild(0), heart = spot.view.Find("Core");
+            pillar.localScale = new Vector3(width, spot.height, width);
+            heart.localScale = new Vector3(width * CoreWidth, spot.height, width * CoreWidth);
+            Paint(pillar, Blue.Bright(1.9f).Alpha(near * (0.65f + 0.2f * beat)));
+            Paint(heart, Color.Lerp(Blue, Color.white, 0.5f).Bright(2f).Alpha(near * 0.7f));
+            spot.view.GetChild(1).localScale = Vector3.one * (spot.radius * (3f + beat));
         }
 
         /// 물건 모양 그대로 빛을 한 겹 입히고, 빛기둥을 물건 한가운데로 옮긴다.
@@ -143,15 +162,21 @@ namespace BasePlus
         {
             var view = new GameObject("Glow").transform;
             view.SetParent(root, false);
-            var pillar = new GameObject("Beam", typeof(MeshFilter), typeof(MeshRenderer));
-            pillar.transform.SetParent(view, false);
-            pillar.transform.localScale = new Vector3(spot.radius * 0.9f, spot.height, spot.radius * 0.9f);
-            pillar.GetComponent<MeshFilter>().sharedMesh = beamMesh;
-            Plain(pillar.GetComponent<MeshRenderer>(), beam);
+            Pillar("Beam", view, spot, beam);
             Quad("Ring", view, ring, spot.radius * 2f).transform.localPosition = Vector3.up * 0.14f;
             Quad("Pool", view, dot, spot.radius * 2.6f).transform.localPosition = Vector3.up * 0.1f;
             Motes(view, spot);
+            if (spot.fierce) Pillar("Core", view, spot, core);
             return view;
+        }
+
+        void Pillar(string name, Transform view, GlowSpot spot, Material material)
+        {
+            var pillar = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            pillar.transform.SetParent(view, false);
+            pillar.transform.localScale = new Vector3(spot.radius * 0.9f, spot.height, spot.radius * 0.9f);
+            pillar.GetComponent<MeshFilter>().sharedMesh = beamMesh;
+            Plain(pillar.GetComponent<MeshRenderer>(), material);
         }
 
         static void Plain(Renderer renderer, Material material)
@@ -231,18 +256,18 @@ namespace BasePlus
             var main = ps.main;
             main.startLifetime = new ParticleSystem.MinMaxCurve(1.6f, 3f);
             main.startSpeed = 0f;
-            main.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.22f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.08f, spot.fierce ? 0.35f : 0.22f);
             main.startColor = Color.Lerp(Blue, Color.white, 0.35f);
-            main.maxParticles = 24;
+            main.maxParticles = spot.fierce ? 60 : 24;
             var emission = ps.emission;
-            emission.rateOverTime = 7f;
+            emission.rateOverTime = spot.fierce ? 20f : 7f;
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Circle;
             shape.radius = spot.radius * 0.8f;
             shape.rotation = new Vector3(90f, 0f, 0f);
             var velocity = ps.velocityOverLifetime;
             velocity.enabled = true;
-            velocity.y = new ParticleSystem.MinMaxCurve(0.9f);
+            velocity.y = new ParticleSystem.MinMaxCurve(spot.fierce ? 3f : 0.9f);
             var size = ps.sizeOverLifetime;
             size.enabled = true;
             size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0f), new Keyframe(0.25f, 1f), new Keyframe(1f, 0f)));

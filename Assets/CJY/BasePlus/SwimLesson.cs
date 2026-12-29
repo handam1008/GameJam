@@ -40,14 +40,14 @@ namespace BasePlus
             this.host = host;
             Finished = data.swim;
             var corner = new Vector2(0f, 1f);
-            panel = PlusUi.Rect("SwimLesson", host.Hud, corner, corner, new Vector2(28f, -24f), new Vector2(500f, 184f));
-            PlusUi.Board("Back", panel, corner, Vector2.zero, panel.sizeDelta);
-            title = PlusUi.Label("Title", panel, corner, new Vector2(34f, -22f), new Vector2(432f, 44f), 32, TextAnchor.MiddleLeft);
-            help = PlusUi.Label("Help", panel, corner, new Vector2(34f, -68f), new Vector2(432f, 62f), 22, TextAnchor.UpperLeft);
-            var skip = PlusUi.Label("Skip", panel, new Vector2(1f, 0f), new Vector2(-32f, 22f), new Vector2(300f, 30f), 20, TextAnchor.MiddleRight);
+            panel = PlusUi.Rect("SwimLesson", host.Hud, corner, corner, new Vector2(28f, -24f), new Vector2(500f, 172f));
+            PlusUi.Picture("Back", panel, corner, Vector2.zero, panel.sizeDelta, null, Palette.Ink.Alpha(0.45f));
+            title = PlusUi.Label("Title", panel, corner, new Vector2(22f, -12f), new Vector2(456f, 44f), 32, TextAnchor.MiddleLeft);
+            help = PlusUi.Label("Help", panel, corner, new Vector2(22f, -60f), new Vector2(456f, 62f), 22, TextAnchor.UpperLeft);
+            var skip = PlusUi.Label("Skip", panel, new Vector2(1f, 0f), new Vector2(-18f, 10f), new Vector2(300f, 30f), 20, TextAnchor.MiddleRight);
             skip.color = Palette.Cream.Alpha(0.75f);
             skip.text = "T 길게 눌러 수영 편 건너뛰기";
-            skipFill = PlusUi.Picture("SkipFill", panel, new Vector2(1f, 0f), new Vector2(-32f, 19f), new Vector2(0f, 4f), null, Palette.Gold);
+            skipFill = PlusUi.Picture("SkipFill", panel, new Vector2(1f, 0f), new Vector2(-18f, 6f), new Vector2(0f, 4f), null, Palette.Gold);
             panel.gameObject.SetActive(false);
         }
 

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace TinyWorld
@@ -19,6 +20,7 @@ namespace TinyWorld
         const float WakeDistance = 75f;
         const float SleepDistance = 95f;
         const float GuardianReturnSeconds = 600f;
+        const float Spread = 2.5f, Apart = 30f, TownReach = 25f, HomeReach = 30f;
 
         public SpeciesData[] species;
         public PropData[] props;
@@ -37,6 +39,7 @@ namespace TinyWorld
         public bool GuardianDefeated => guardian != null && Game.Notes.Has(BeatenKey) && Game.PlayTime < Game.Notes.Read(BeatenKey) + GuardianReturnSeconds;
         string BeatenKey => "beaten." + guardian.element;
         static GameManager Game => GameManager.Instance;
+        float Roam => string.IsNullOrEmpty(alphaName) ? radius * Spread : radius;
 
         readonly List<Spot> spots = new List<Spot>();
         bool awake;
@@ -60,7 +63,7 @@ namespace TinyWorld
             if ((checkLeft -= Time.deltaTime) > 0f) return;
             checkLeft = Random.Range(0.4f, 0.6f);
             var player = GameManager.Instance.player.transform.position;
-            float distance = Vector3.Distance(player, transform.position) - Mathf.Max(radius, propRadius);
+            float distance = Vector3.Distance(player, transform.position) - Mathf.Max(Roam, propRadius);
             if (guardian != null) distance = Mathf.Min(distance, Vector3.Distance(player, guardianPoint.position));
             if (awake && distance > SleepDistance) Sleep();
             else if (!awake && distance < WakeDistance) awake = true;
@@ -112,7 +115,7 @@ namespace TinyWorld
             var kind = game.PickSpecies(wild);
             int level = alpha ? Random.Range(minLevel, maxLevel + 1) : game.PickLevel(kind, this);
             var one = Creature.SpawnWild(kind, level, spot.rank, alpha ? alphaName : kind.displayName,
-                RandomPoint(radius), captured => Clear(spot, alpha ? respawnSeconds * 9f : respawnSeconds));
+                alpha ? RandomPoint(radius) : LonelyPoint(), captured => Clear(spot, alpha ? respawnSeconds * 9f : respawnSeconds));
             one.Wound(spot.hpLeft);
             spot.live = one;
         }
@@ -125,14 +128,45 @@ namespace TinyWorld
             spot.readyAt = Time.time + wait;
         }
 
+        Vector3 LonelyPoint()
+        {
+            string region = WorldLayout.RegionAt(transform.position.x, transform.position.z).key;
+            Vector3 best = transform.position + Vector3.up * 0.05f;
+            float widest = -1f;
+            for (int i = 0; i < 40 && widest < Apart; i++)
+            {
+                Vector2 offset = Random.insideUnitCircle * Roam;
+                float x = transform.position.x + offset.x, z = transform.position.z + offset.y;
+                if (!Livable(x, z) || WorldLayout.RegionAt(x, z).key != region) continue;
+                var at = WorldLayout.OnGround(new Vector2(x, z), 0.05f);
+                if (InTown(at) || Physics.CheckSphere(at + Vector3.up * 1.6f, 0.9f, WorldLayout.Solid, QueryTriggerInteraction.Ignore)) continue;
+                float gap = Gap(at);
+                if (gap <= widest) continue;
+                widest = gap;
+                best = at;
+            }
+            return best;
+        }
+
+        static bool InTown(Vector3 at) => Vector3.Distance(at, Game.basePoint.position) < HomeReach
+            || Landmark.All.OfType<HouseDoor>().Any(door => Vector3.Distance(at, door.transform.position) < TownReach);
+
+        static float Gap(Vector3 at) =>
+            Combatant.All.OfType<Creature>().Where(c => c.Team == Team.Wild).Select(c => Vector3.Distance(at, c.transform.position)).DefaultIfEmpty(Apart).Min();
+
+        bool Livable(float x, float z)
+        {
+            var surface = WorldLayout.SurfaceAt(x, z);
+            return surface != Surface.Road && surface != Surface.Lava && (undersea ? WorldLayout.IsSeabed(x, z) : WorldLayout.CanStand(x, z));
+        }
+
         Vector3 RandomPoint(float range)
         {
             for (int i = 0; i < 40; i++)
             {
                 Vector2 offset = Random.insideUnitCircle * range;
                 float x = transform.position.x + offset.x, z = transform.position.z + offset.y;
-                var surface = WorldLayout.SurfaceAt(x, z);
-                if (surface == Surface.Road || surface == Surface.Lava || !(undersea ? WorldLayout.IsSeabed(x, z) : WorldLayout.CanStand(x, z))) continue;
+                if (!Livable(x, z)) continue;
                 return WorldLayout.OnGround(new Vector2(x, z), 0.05f);
             }
             return transform.position + Vector3.up * 0.05f;

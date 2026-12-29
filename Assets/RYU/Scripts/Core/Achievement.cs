@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine;
 
 namespace TinyWorld
@@ -23,6 +24,14 @@ namespace TinyWorld
         }
 
         public Texture Picture => Resources.Load<Texture>("Achievements/" + id);
+
+        public Texture PictureIn(GameManager game)
+        {
+            var stars = game.Achievements.Stars(this);
+            if (stars == null || stars.Count < goal) return Picture;
+            return Portraits.Group(stars.Select(game.database.SpeciesNamed).Where(s => s != null).Select(s => s.model).ToArray());
+        }
+
         public int Progress(GameManager game) => Math.Min(goal, progress(game));
     }
 }

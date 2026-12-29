@@ -45,7 +45,7 @@ namespace TinyWorld
         {
             const float radius = 1.8f;
             Fx.Shadow(at, radius, warn);
-            Fx.Circle(at, Frost.Alpha(0.35f), radius, warn);
+            Fx.Circle(at, Palette.Danger.Alpha(0.9f), radius, warn);
             yield return new WaitForSeconds(warn - 0.35f);
             var sky = at + Vector3.up * 18f;
             for (float t = 0f; t < 0.35f; t += Time.deltaTime)
@@ -88,7 +88,7 @@ namespace TinyWorld
             forward.y = 0f;
             forward.Normalize();
             Me.TurnTo(FoeAt);
-            Fx.WarnCone(Ground, forward, reach, degrees, Tempo(0.9f), Palette.Ice);
+            Fx.WarnCone(Ground, forward, reach, degrees, Tempo(0.9f), Palette.Danger);
             Sfx.Play(Sound.Warning, 0.7f);
             for (float t = 0f; t < Tempo(0.9f); t += Time.deltaTime)
             {
@@ -132,8 +132,8 @@ namespace TinyWorld
         IEnumerator Ring()
         {
             const float inner = 4f, outer = 13f;
-            Fx.Circle(Ground, Palette.Ice.Alpha(0.3f), outer, Tempo(1.4f));
-            Fx.Circle(Ground, Palette.Heal.Alpha(0.35f), inner, Tempo(1.4f));
+            Fx.Circle(Ground, Palette.Danger.Alpha(0.9f), outer, Tempo(1.4f));
+            Fx.Circle(Ground, Palette.Heal.Alpha(0.9f), inner, Tempo(1.4f));
             Fx.Ring(Ground, Snow, outer, Tempo(1.4f));
             Fx.WorldText(Me.Center + Vector3.up * (Me.Radius + 1.2f), "곁으로 붙어라!", Palette.Heal, 0.2f);
             Sfx.Play(Sound.Warning, 1f);

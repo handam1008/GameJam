@@ -28,21 +28,8 @@ namespace TinyWorld
             }
         }
 
-        static string Help(Trait t)
-        {
-            switch (t)
-            {
-                case Trait.Hardy: return "두 배로 회복";
-                case Trait.Busy: return "재료를 더 모음";
-                case Trait.Fertile: return "알이 빨리 깸";
-                case Trait.Big: return "더 크고 셈";
-                default: return "빛가루를 만듦";
-            }
-        }
-
         public static IEnumerable<Trait> In(Trait set) => All.Where(t => (set & t) != 0);
         public static string List(Trait set) => string.Join(", ", In(set).Select(Name));
-        public static string Explain(Trait set) => string.Join("   ", In(set).Select(t => $"{Name(t)}: {Help(t)}"));
     }
 
     public struct Forecast

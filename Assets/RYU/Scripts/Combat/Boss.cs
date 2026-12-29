@@ -218,7 +218,7 @@ namespace TinyWorld
         {
             var color = ElementChart.Color(Element);
             raise = 0.6f;
-            Fx.Warn(transform.position, Radius + 3f, 0.6f, color);
+            Fx.Warn(transform.position, Radius + 3f, 0.6f, Palette.Danger);
             Sfx.Play(Sound.Warning, 0.8f);
             yield return new WaitForSeconds(0.6f);
             for (int i = 0; i < (Finale ? 2 : 1); i++)
