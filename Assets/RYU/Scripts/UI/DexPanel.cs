@@ -81,7 +81,7 @@ namespace TinyWorld
             title.text = seen ? species.displayName : "아직 못 본 달팽이";
             title.color = seen ? Color.Lerp(ElementChart.Color(species.element), Palette.Cream, 0.6f) : Palette.Cream;
             for (int i = 0; i < elementMarks.Length; i++) elementMarks[i].enabled = seen && Cycle[i] == species.element;
-            home.text = species.home + "에 삽니다".Paint(Palette.Muted);
+            home.text = species.notWild ? species.home : species.home + "에 삽니다".Paint(Palette.Muted);
             stats.text = owned ? $"{$"체력 {species.maxHp:0}".Paint(Palette.Heal)}   {$"공격 {species.attack:0}".Paint(Palette.Danger)}   {$"빠르기 {species.moveSpeed:0.#}".Paint(Palette.Gold)}\n{"만난 수".Paint(Palette.Muted)} {Game.Dex.Owned(species)}   {"최고 레벨".Paint(Palette.Muted)} {Game.Dex.BestLevel(species)}" : "";
             skill.text = owned ? $"{$"R {species.skillName}".Paint(Palette.Gold)}\n{species.skillText}" : "";
             story.text = owned ? species.story : seen ? "야생에서 본 적 있음"
