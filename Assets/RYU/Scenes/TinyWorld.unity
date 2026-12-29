@@ -774,6 +774,18 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 1295584290508838727, guid: 19c7fc282ff15e849b2af51cd1a5f1c7, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1295584290508838727, guid: 19c7fc282ff15e849b2af51cd1a5f1c7, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1295584290508838727, guid: 19c7fc282ff15e849b2af51cd1a5f1c7, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 1399879479071690346, guid: 19c7fc282ff15e849b2af51cd1a5f1c7, type: 3}
       propertyPath: m_Pivot.x
       value: 0
@@ -5582,9 +5594,8 @@ MonoBehaviour:
   minLevel: 6
   maxLevel: 9
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &58204216
 GameObject:
@@ -5879,9 +5890,8 @@ MonoBehaviour:
   minLevel: 9
   maxLevel: 9
   alphaName: "\uC232\uC758 \uB545 \uB2EC\uD33D\uC774"
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!114 &59154600
 MonoBehaviour:
@@ -7582,6 +7592,7 @@ GameObject:
   m_Component:
   - component: {fileID: 79713668}
   - component: {fileID: 79713669}
+  - component: {fileID: 79713670}
   m_Layer: 0
   m_Name: Lamp
   m_TagString: Untagged
@@ -7669,6 +7680,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &79713670
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 79713667}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &80721926
 GameObject:
   m_ObjectHideFlags: 0
@@ -9353,9 +9393,8 @@ MonoBehaviour:
   minLevel: 5
   maxLevel: 8
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &99116818
 GameObject:
@@ -13547,6 +13586,7 @@ GameObject:
   m_Component:
   - component: {fileID: 138658260}
   - component: {fileID: 138658261}
+  - component: {fileID: 138658262}
   m_Layer: 0
   m_Name: Lamp
   m_TagString: Untagged
@@ -13634,6 +13674,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &138658262
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 138658259}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &138676598
 GameObject:
   m_ObjectHideFlags: 0
@@ -20176,9 +20245,8 @@ MonoBehaviour:
   minLevel: 12
   maxLevel: 12
   alphaName: "\uAD70\uB3C4\uC758 \uBC14\uB2E4\uB098\uBE44"
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!114 &155408074
 MonoBehaviour:
@@ -21092,6 +21160,7 @@ GameObject:
   m_Component:
   - component: {fileID: 167680443}
   - component: {fileID: 167680444}
+  - component: {fileID: 167680445}
   m_Layer: 0
   m_Name: Lamp
   m_TagString: Untagged
@@ -21179,6 +21248,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &167680445
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 167680442}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &167783330
 GameObject:
   m_ObjectHideFlags: 0
@@ -24266,9 +24364,8 @@ MonoBehaviour:
   minLevel: 8
   maxLevel: 11
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &198796198
 GameObject:
@@ -25686,9 +25783,8 @@ MonoBehaviour:
   minLevel: 5
   maxLevel: 8
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1001 &217943365
 PrefabInstance:
@@ -26165,6 +26261,7 @@ GameObject:
   m_Component:
   - component: {fileID: 226068779}
   - component: {fileID: 226068780}
+  - component: {fileID: 226068781}
   m_Layer: 0
   m_Name: Lamp
   m_TagString: Untagged
@@ -26252,6 +26349,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &226068781
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 226068778}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &227682013
 GameObject:
   m_ObjectHideFlags: 0
@@ -27280,9 +27406,8 @@ MonoBehaviour:
   minLevel: 10
   maxLevel: 13
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &239076007
 GameObject:
@@ -27372,9 +27497,8 @@ MonoBehaviour:
   minLevel: 1
   maxLevel: 3
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!114 &239558790
 MonoBehaviour:
@@ -27701,9 +27825,8 @@ MonoBehaviour:
   minLevel: 5
   maxLevel: 8
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &242771226
 GameObject:
@@ -34386,9 +34509,8 @@ MonoBehaviour:
   minLevel: 1
   maxLevel: 3
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!114 &267372106
 MonoBehaviour:
@@ -36571,9 +36693,8 @@ MonoBehaviour:
   minLevel: 10
   maxLevel: 13
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &293110460
 GameObject:
@@ -38807,9 +38928,8 @@ MonoBehaviour:
   minLevel: 9
   maxLevel: 12
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &317596307
 GameObject:
@@ -40515,9 +40635,8 @@ MonoBehaviour:
   minLevel: 13
   maxLevel: 13
   alphaName: "\uC6A9\uC554 \uD654\uC0B0\uB2EC\uD33D\uC774"
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!114 &332124727
 MonoBehaviour:
@@ -45251,6 +45370,7 @@ GameObject:
   m_Component:
   - component: {fileID: 375336227}
   - component: {fileID: 375336228}
+  - component: {fileID: 375336229}
   m_Layer: 0
   m_Name: Lamp
   m_TagString: Untagged
@@ -45338,6 +45458,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &375336229
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 375336226}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1001 &375584540
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -45963,47 +46112,47 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 954839204}
     m_Modifications:
-    - target: {fileID: 4398235934525858821, guid: 9be42ae1caf313949ab64b087f0bd9ec, type: 3}
+    - target: {fileID: 5345671675094018082, guid: ac0c7a558b2bb68eec04e13a272abc34, type: 3}
       propertyPath: m_Name
-      value: FoxHero
+      value: BlueNekoHero
       objectReference: {fileID: 0}
-    - target: {fileID: 8830090700131586297, guid: 9be42ae1caf313949ab64b087f0bd9ec, type: 3}
+    - target: {fileID: 411076489122611930, guid: ac0c7a558b2bb68eec04e13a272abc34, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 8830090700131586297, guid: 9be42ae1caf313949ab64b087f0bd9ec, type: 3}
+    - target: {fileID: 411076489122611930, guid: ac0c7a558b2bb68eec04e13a272abc34, type: 3}
       propertyPath: m_LocalPosition.y
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 8830090700131586297, guid: 9be42ae1caf313949ab64b087f0bd9ec, type: 3}
+    - target: {fileID: 411076489122611930, guid: ac0c7a558b2bb68eec04e13a272abc34, type: 3}
       propertyPath: m_LocalPosition.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 8830090700131586297, guid: 9be42ae1caf313949ab64b087f0bd9ec, type: 3}
+    - target: {fileID: 411076489122611930, guid: ac0c7a558b2bb68eec04e13a272abc34, type: 3}
       propertyPath: m_LocalRotation.w
       value: 1
       objectReference: {fileID: 0}
-    - target: {fileID: 8830090700131586297, guid: 9be42ae1caf313949ab64b087f0bd9ec, type: 3}
+    - target: {fileID: 411076489122611930, guid: ac0c7a558b2bb68eec04e13a272abc34, type: 3}
       propertyPath: m_LocalRotation.x
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 8830090700131586297, guid: 9be42ae1caf313949ab64b087f0bd9ec, type: 3}
+    - target: {fileID: 411076489122611930, guid: ac0c7a558b2bb68eec04e13a272abc34, type: 3}
       propertyPath: m_LocalRotation.y
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 8830090700131586297, guid: 9be42ae1caf313949ab64b087f0bd9ec, type: 3}
+    - target: {fileID: 411076489122611930, guid: ac0c7a558b2bb68eec04e13a272abc34, type: 3}
       propertyPath: m_LocalRotation.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 8830090700131586297, guid: 9be42ae1caf313949ab64b087f0bd9ec, type: 3}
+    - target: {fileID: 411076489122611930, guid: ac0c7a558b2bb68eec04e13a272abc34, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 8830090700131586297, guid: 9be42ae1caf313949ab64b087f0bd9ec, type: 3}
+    - target: {fileID: 411076489122611930, guid: ac0c7a558b2bb68eec04e13a272abc34, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 8830090700131586297, guid: 9be42ae1caf313949ab64b087f0bd9ec, type: 3}
+    - target: {fileID: 411076489122611930, guid: ac0c7a558b2bb68eec04e13a272abc34, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
@@ -46011,10 +46160,10 @@ PrefabInstance:
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 9be42ae1caf313949ab64b087f0bd9ec, type: 3}
+  m_SourcePrefab: {fileID: 100100000, guid: ac0c7a558b2bb68eec04e13a272abc34, type: 3}
 --- !u!4 &382331814 stripped
 Transform:
-  m_CorrespondingSourceObject: {fileID: 8830090700131586297, guid: 9be42ae1caf313949ab64b087f0bd9ec, type: 3}
+  m_CorrespondingSourceObject: {fileID: 411076489122611930, guid: ac0c7a558b2bb68eec04e13a272abc34, type: 3}
   m_PrefabInstance: {fileID: 382331813}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &382798937
@@ -47483,9 +47632,8 @@ MonoBehaviour:
   minLevel: 7
   maxLevel: 10
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &393622646
 GameObject:
@@ -48089,9 +48237,8 @@ MonoBehaviour:
   minLevel: 8
   maxLevel: 8
   alphaName: "\uAC70\uC6B8 \uBC14\uB2E4 \uBB3C \uB2EC\uD33D\uC774"
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!114 &398071335
 MonoBehaviour:
@@ -52920,9 +53067,8 @@ MonoBehaviour:
   minLevel: 1
   maxLevel: 3
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!114 &436830972
 MonoBehaviour:
@@ -56704,9 +56850,8 @@ MonoBehaviour:
   minLevel: 14
   maxLevel: 14
   alphaName: "\uC0B0\uAE30\uC2AD \uB3CC\uBB34\uB9AC\uC758 \uB545 \uB2EC\uD33D\uC774"
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!136 &470210529
 CapsuleCollider:
@@ -57642,9 +57787,8 @@ MonoBehaviour:
   minLevel: 7
   maxLevel: 10
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &478508529
 GameObject:
@@ -58142,9 +58286,8 @@ MonoBehaviour:
   minLevel: 8
   maxLevel: 11
   alphaName: 
+  undersea: 0
   guardian: {fileID: 11400000, guid: 702ba48540fc062419cb456d51da895f, type: 2}
-  guardianName: "\uBD88 \uC218\uD638\uC790 \uD654\uC0B0\uB2EC\uD33D\uC774"
-  guardianLevel: 14
   guardianPoint: {fileID: 105672863}
 --- !u!1001 &483525757
 PrefabInstance:
@@ -59167,9 +59310,8 @@ MonoBehaviour:
   minLevel: 6
   maxLevel: 9
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &495511419
 GameObject:
@@ -59498,9 +59640,8 @@ MonoBehaviour:
   minLevel: 8
   maxLevel: 11
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &498412863
 GameObject:
@@ -59649,9 +59790,8 @@ MonoBehaviour:
   minLevel: 8
   maxLevel: 11
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &498849016
 GameObject:
@@ -67604,9 +67744,8 @@ MonoBehaviour:
   minLevel: 1
   maxLevel: 3
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!114 &541366392
 MonoBehaviour:
@@ -76026,9 +76165,8 @@ MonoBehaviour:
   minLevel: 10
   maxLevel: 13
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1001 &591325518
 PrefabInstance:
@@ -77698,9 +77836,8 @@ MonoBehaviour:
   minLevel: 8
   maxLevel: 11
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &610818846
 GameObject:
@@ -77712,6 +77849,7 @@ GameObject:
   m_Component:
   - component: {fileID: 610818847}
   - component: {fileID: 610818848}
+  - component: {fileID: 610818849}
   m_Layer: 0
   m_Name: Lamp
   m_TagString: Untagged
@@ -77799,6 +77937,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &610818849
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 610818846}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &610857560
 GameObject:
   m_ObjectHideFlags: 0
@@ -78731,6 +78898,7 @@ GameObject:
   m_Component:
   - component: {fileID: 622691039}
   - component: {fileID: 622691040}
+  - component: {fileID: 622691041}
   m_Layer: 0
   m_Name: Lamp
   m_TagString: Untagged
@@ -78818,6 +78986,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &622691041
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 622691038}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &623192824
 GameObject:
   m_ObjectHideFlags: 0
@@ -79797,9 +79994,8 @@ MonoBehaviour:
   minLevel: 1
   maxLevel: 3
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!114 &628554809
 MonoBehaviour:
@@ -80285,9 +80481,8 @@ MonoBehaviour:
   minLevel: 1
   maxLevel: 3
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!114 &635216213
 MonoBehaviour:
@@ -82618,9 +82813,8 @@ MonoBehaviour:
   minLevel: 2
   maxLevel: 4
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!114 &653029873
 MonoBehaviour:
@@ -85308,9 +85502,8 @@ MonoBehaviour:
   minLevel: 5
   maxLevel: 5
   alphaName: "\uCD08\uC6D0 \uC655\uC6B0\uB801\uC774"
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!114 &677668518
 MonoBehaviour:
@@ -86542,6 +86735,7 @@ GameObject:
   m_Component:
   - component: {fileID: 690387842}
   - component: {fileID: 690387843}
+  - component: {fileID: 690387844}
   m_Layer: 0
   m_Name: Lamp
   m_TagString: Untagged
@@ -86629,6 +86823,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &690387844
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 690387841}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &691025564
 GameObject:
   m_ObjectHideFlags: 0
@@ -88275,9 +88498,8 @@ MonoBehaviour:
   minLevel: 1
   maxLevel: 3
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!114 &707870793
 MonoBehaviour:
@@ -91199,9 +91421,8 @@ MonoBehaviour:
   minLevel: 5
   maxLevel: 7
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!114 &734953055
 MonoBehaviour:
@@ -91883,6 +92104,7 @@ GameObject:
   m_Component:
   - component: {fileID: 743241061}
   - component: {fileID: 743241062}
+  - component: {fileID: 743241063}
   m_Layer: 0
   m_Name: Lamp
   m_TagString: Untagged
@@ -91970,6 +92192,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &743241063
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 743241060}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &743387814
 GameObject:
   m_ObjectHideFlags: 0
@@ -94139,9 +94390,8 @@ MonoBehaviour:
   minLevel: 8
   maxLevel: 10
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!114 &761760995
 MonoBehaviour:
@@ -96580,9 +96830,8 @@ MonoBehaviour:
   minLevel: 12
   maxLevel: 12
   alphaName: "\uC774\uB07C \uB545 \uB2EC\uD33D\uC774"
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!114 &781947765
 MonoBehaviour:
@@ -99978,6 +100227,7 @@ GameObject:
   m_Component:
   - component: {fileID: 815900231}
   - component: {fileID: 815900232}
+  - component: {fileID: 815900233}
   m_Layer: 0
   m_Name: Lamp
   m_TagString: Untagged
@@ -100065,6 +100315,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &815900233
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 815900230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &816012951
 GameObject:
   m_ObjectHideFlags: 0
@@ -105379,9 +105658,8 @@ MonoBehaviour:
   minLevel: 1
   maxLevel: 3
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!114 &848354782
 MonoBehaviour:
@@ -105568,6 +105846,7 @@ GameObject:
   m_Component:
   - component: {fileID: 848833910}
   - component: {fileID: 848833911}
+  - component: {fileID: 848833912}
   m_Layer: 0
   m_Name: Lamp
   m_TagString: Untagged
@@ -105655,6 +105934,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &848833912
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 848833909}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &849820706
 GameObject:
   m_ObjectHideFlags: 0
@@ -107125,9 +107433,8 @@ MonoBehaviour:
   minLevel: 2
   maxLevel: 5
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &862783042
 GameObject:
@@ -120351,6 +120658,7 @@ GameObject:
   m_Component:
   - component: {fileID: 937576709}
   - component: {fileID: 937576710}
+  - component: {fileID: 937576711}
   m_Layer: 0
   m_Name: Lamp
   m_TagString: Untagged
@@ -120438,6 +120746,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &937576711
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 937576708}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &938892164
 GameObject:
   m_ObjectHideFlags: 0
@@ -125099,9 +125436,8 @@ MonoBehaviour:
   minLevel: 5
   maxLevel: 8
   alphaName: 
+  undersea: 0
   guardian: {fileID: 11400000, guid: b478eb3d5e8bbea4887d8c07494c1839, type: 2}
-  guardianName: "\uBC14\uB78C \uC218\uD638\uC790 \uBC14\uB78C \uB2EC\uD33D\uC774"
-  guardianLevel: 10
   guardianPoint: {fileID: 1750064199}
 --- !u!1 &962671444
 GameObject:
@@ -130688,6 +131024,7 @@ GameObject:
   m_Component:
   - component: {fileID: 997877904}
   - component: {fileID: 997877905}
+  - component: {fileID: 997877906}
   m_Layer: 0
   m_Name: Lamp
   m_TagString: Untagged
@@ -130775,6 +131112,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &997877906
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 997877903}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &999983524
 GameObject:
   m_ObjectHideFlags: 0
@@ -134234,9 +134600,8 @@ MonoBehaviour:
   minLevel: 13
   maxLevel: 13
   alphaName: "\uBB38\uC9C0\uAE30 \uB2EC\uD33D\uC774"
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!114 &1029713482
 MonoBehaviour:
@@ -136714,9 +137079,8 @@ MonoBehaviour:
   minLevel: 11
   maxLevel: 11
   alphaName: "\uC7A0\uB4E0 \uD654\uC11D \uB2EC\uD33D\uC774"
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!114 &1048302713
 MonoBehaviour:
@@ -137401,9 +137765,8 @@ MonoBehaviour:
   minLevel: 8
   maxLevel: 11
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &1053761375
 GameObject:
@@ -139191,9 +139554,8 @@ MonoBehaviour:
   minLevel: 10
   maxLevel: 12
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!114 &1066797540
 MonoBehaviour:
@@ -139386,9 +139748,8 @@ MonoBehaviour:
   minLevel: 10
   maxLevel: 13
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &1068939915
 GameObject:
@@ -143341,12 +143702,6 @@ MonoBehaviour:
     jumpSpeed: 9.4
     rideSpeed: 12.5
     climbSpeed: 5
-  net:
-    swingInterval: 0.45
-  attack:
-    swingReach: 3.4
-  catcher:
-    catchReach: 5
   gathering:
     scoopInterval: 0.4
 --- !u!143 &1087151572
@@ -149139,9 +149494,8 @@ MonoBehaviour:
   minLevel: 10
   maxLevel: 13
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1001 &1104326445
 PrefabInstance:
@@ -150369,9 +150723,8 @@ MonoBehaviour:
   minLevel: 1
   maxLevel: 3
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!114 &1112829807
 MonoBehaviour:
@@ -151383,9 +151736,8 @@ MonoBehaviour:
   minLevel: 6
   maxLevel: 9
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &1123852839
 GameObject:
@@ -151577,6 +151929,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1124678752}
   - component: {fileID: 1124678753}
+  - component: {fileID: 1124678754}
   m_Layer: 0
   m_Name: Lamp
   m_TagString: Untagged
@@ -151664,6 +152017,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1124678754
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1124678751}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1127382253
 GameObject:
   m_ObjectHideFlags: 0
@@ -158619,9 +159001,8 @@ MonoBehaviour:
   minLevel: 6
   maxLevel: 9
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &1180151884
 GameObject:
@@ -159753,9 +160134,8 @@ MonoBehaviour:
   minLevel: 10
   maxLevel: 13
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &1189423830
 GameObject:
@@ -161950,9 +162330,8 @@ MonoBehaviour:
   minLevel: 5
   maxLevel: 8
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &1209029560
 GameObject:
@@ -162197,9 +162576,8 @@ MonoBehaviour:
   minLevel: 6
   maxLevel: 9
   alphaName: 
+  undersea: 0
   guardian: {fileID: 11400000, guid: 615555718c5c6234b87b4334225d620d, type: 2}
-  guardianName: "\uB545 \uC218\uD638\uC790 \uB545 \uB2EC\uD33D\uC774"
-  guardianLevel: 12
   guardianPoint: {fileID: 161964942}
 --- !u!1 &1210987979
 GameObject:
@@ -165123,6 +165501,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1230298667}
   - component: {fileID: 1230298668}
+  - component: {fileID: 1230298669}
   m_Layer: 0
   m_Name: Lamp
   m_TagString: Untagged
@@ -165210,6 +165589,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1230298669
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1230298666}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1230869409
 GameObject:
   m_ObjectHideFlags: 0
@@ -166111,9 +166519,8 @@ MonoBehaviour:
   minLevel: 3
   maxLevel: 6
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &1245493229
 GameObject:
@@ -170085,9 +170492,8 @@ MonoBehaviour:
   minLevel: 2
   maxLevel: 5
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1001 &1261337466
 PrefabInstance:
@@ -171722,9 +172128,8 @@ MonoBehaviour:
   minLevel: 2
   maxLevel: 5
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &1276224613
 GameObject:
@@ -174576,9 +174981,8 @@ MonoBehaviour:
   minLevel: 9
   maxLevel: 9
   alphaName: "\uC5B8\uB355 \uB3CC\uBB34\uB9AC\uC758 \uBC14\uB78C \uB2EC\uD33D\uC774"
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!136 &1303618031
 CapsuleCollider:
@@ -177457,9 +177861,8 @@ MonoBehaviour:
   minLevel: 10
   maxLevel: 12
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!114 &1319677727
 MonoBehaviour:
@@ -177876,9 +178279,8 @@ MonoBehaviour:
   minLevel: 5
   maxLevel: 8
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &1320512289
 GameObject:
@@ -178852,9 +179254,8 @@ MonoBehaviour:
   minLevel: 10
   maxLevel: 13
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &1324999360
 GameObject:
@@ -180608,6 +181009,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1343944859}
   - component: {fileID: 1343944860}
+  - component: {fileID: 1343944861}
   m_Layer: 0
   m_Name: Lamp
   m_TagString: Untagged
@@ -180695,6 +181097,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1343944861
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1343944858}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1344440445
 GameObject:
   m_ObjectHideFlags: 0
@@ -181162,6 +181593,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1348695192}
   - component: {fileID: 1348695193}
+  - component: {fileID: 1348695194}
   m_Layer: 0
   m_Name: Lamp
   m_TagString: Untagged
@@ -181249,6 +181681,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1348695194
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1348695191}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1348704467
 GameObject:
   m_ObjectHideFlags: 0
@@ -187276,6 +187737,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1383753539}
   - component: {fileID: 1383753540}
+  - component: {fileID: 1383753541}
   m_Layer: 0
   m_Name: Lamp
   m_TagString: Untagged
@@ -187363,6 +187825,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1383753541
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1383753538}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1383885165
 GameObject:
   m_ObjectHideFlags: 0
@@ -191948,6 +192439,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1407758802}
   - component: {fileID: 1407758803}
+  - component: {fileID: 1407758804}
   m_Layer: 0
   m_Name: Lamp
   m_TagString: Untagged
@@ -192035,6 +192527,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1407758804
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1407758801}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1408016218
 GameObject:
   m_ObjectHideFlags: 0
@@ -195312,9 +195833,8 @@ MonoBehaviour:
   minLevel: 1
   maxLevel: 3
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!114 &1430809675
 MonoBehaviour:
@@ -195682,9 +196202,8 @@ MonoBehaviour:
   minLevel: 13
   maxLevel: 13
   alphaName: "\uBC18\uB3C4 \uB3CC\uBB34\uB9AC\uC758 \uB545 \uB2EC\uD33D\uC774"
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!136 &1434985330
 CapsuleCollider:
@@ -196472,9 +196991,8 @@ MonoBehaviour:
   minLevel: 7
   maxLevel: 10
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1001 &1439697256
 PrefabInstance:
@@ -203224,9 +203742,8 @@ MonoBehaviour:
   minLevel: 1
   maxLevel: 3
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!114 &1484391215
 MonoBehaviour:
@@ -204329,6 +204846,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1491826839}
   - component: {fileID: 1491826840}
+  - component: {fileID: 1491826841}
   m_Layer: 0
   m_Name: Lamp
   m_TagString: Untagged
@@ -204416,6 +204934,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1491826841
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1491826838}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1492193323
 GameObject:
   m_ObjectHideFlags: 0
@@ -208572,9 +209119,8 @@ MonoBehaviour:
   minLevel: 5
   maxLevel: 8
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &1512062502
 GameObject:
@@ -210766,7 +211312,7 @@ Transform:
   m_GameObject: {fileID: 1528173019}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.62, z: -0.36}
+  m_LocalPosition: {x: 0, y: 0.75, z: -0.46}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -216927,9 +217473,8 @@ MonoBehaviour:
   minLevel: 9
   maxLevel: 9
   alphaName: "\uB2AA\uC758 \uBC84\uC12F\uB2EC\uD33D\uC774"
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!114 &1572297406
 MonoBehaviour:
@@ -218636,9 +219181,8 @@ MonoBehaviour:
   minLevel: 5
   maxLevel: 8
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &1594051611
 GameObject:
@@ -219433,6 +219977,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1600297932}
   - component: {fileID: 1600297933}
+  - component: {fileID: 1600297934}
   m_Layer: 0
   m_Name: Lamp
   m_TagString: Untagged
@@ -219520,6 +220065,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1600297934
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1600297931}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1602064434
 GameObject:
   m_ObjectHideFlags: 0
@@ -221684,9 +222258,8 @@ MonoBehaviour:
   minLevel: 10
   maxLevel: 13
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &1618678993
 GameObject:
@@ -221729,6 +222302,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1619220083}
   - component: {fileID: 1619220084}
+  - component: {fileID: 1619220085}
   m_Layer: 0
   m_Name: Lamp
   m_TagString: Untagged
@@ -221816,6 +222390,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1619220085
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1619220082}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1619416057
 GameObject:
   m_ObjectHideFlags: 0
@@ -228147,9 +228750,8 @@ MonoBehaviour:
   minLevel: 8
   maxLevel: 8
   alphaName: "\uB5A0\uB3C4\uB294 \uBC14\uB78C \uB2EC\uD33D\uC774"
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!114 &1639270416
 MonoBehaviour:
@@ -230669,6 +231271,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1663519918}
   - component: {fileID: 1663519919}
+  - component: {fileID: 1663519920}
   m_Layer: 0
   m_Name: Lamp
   m_TagString: Untagged
@@ -230756,6 +231359,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1663519920
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1663519917}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1663528820
 GameObject:
   m_ObjectHideFlags: 0
@@ -239870,9 +240502,8 @@ MonoBehaviour:
   minLevel: 4
   maxLevel: 7
   alphaName: 
+  undersea: 0
   guardian: {fileID: 11400000, guid: c5e7f59d0bad79643a294da9dcfb2115, type: 2}
-  guardianName: "\uBB3C \uC218\uD638\uC790 \uC655\uC6B0\uB801\uC774"
-  guardianLevel: 8
   guardianPoint: {fileID: 167783331}
 --- !u!1 &1694743691
 GameObject:
@@ -240276,6 +240907,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1696104163}
   - component: {fileID: 1696104164}
+  - component: {fileID: 1696104165}
   m_Layer: 0
   m_Name: Lamp
   m_TagString: Untagged
@@ -240363,6 +240995,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1696104165
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1696104162}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1001 &1696208549
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -248342,9 +249003,8 @@ MonoBehaviour:
   minLevel: 1
   maxLevel: 3
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!114 &1722415278
 MonoBehaviour:
@@ -260954,9 +261614,8 @@ MonoBehaviour:
   minLevel: 2
   maxLevel: 4
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!114 &1824056875
 MonoBehaviour:
@@ -269088,9 +269747,8 @@ MonoBehaviour:
   minLevel: 2
   maxLevel: 4
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &1889251936
 GameObject:
@@ -269780,9 +270438,8 @@ MonoBehaviour:
   minLevel: 1
   maxLevel: 3
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!114 &1892630019
 MonoBehaviour:
@@ -270452,6 +271109,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1894621647}
   - component: {fileID: 1894621648}
+  - component: {fileID: 1894621649}
   m_Layer: 0
   m_Name: Lamp
   m_TagString: Untagged
@@ -270539,6 +271197,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1894621649
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1894621646}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1894709526
 GameObject:
   m_ObjectHideFlags: 0
@@ -275464,9 +276151,8 @@ MonoBehaviour:
   minLevel: 10
   maxLevel: 10
   alphaName: "\uAC70\uBAA9 \uB3CC\uBB34\uB9AC\uC758 \uB545 \uB2EC\uD33D\uC774"
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!136 &1915812629
 CapsuleCollider:
@@ -281028,9 +281714,8 @@ MonoBehaviour:
   minLevel: 1
   maxLevel: 3
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &1952433374
 GameObject:
@@ -285099,9 +285784,8 @@ MonoBehaviour:
   minLevel: 5
   maxLevel: 8
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &1965947888
 GameObject:
@@ -288077,9 +288761,8 @@ MonoBehaviour:
   minLevel: 9
   maxLevel: 9
   alphaName: "\uC11C\uCABD \uAC15\uAC00 \uB3CC\uBB34\uB9AC\uC758 \uBC14\uB78C \uB2EC\uD33D\uC774"
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!136 &2001703616
 CapsuleCollider:
@@ -289631,9 +290314,8 @@ MonoBehaviour:
   minLevel: 14
   maxLevel: 14
   alphaName: "\uD654\uAD6C \uB3CC\uBB34\uB9AC\uC758 \uD654\uC0B0\uB2EC\uD33D\uC774"
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!136 &2010889185
 CapsuleCollider:
@@ -290749,6 +291431,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2020897167}
   - component: {fileID: 2020897168}
+  - component: {fileID: 2020897169}
   m_Layer: 0
   m_Name: Lamp
   m_TagString: Untagged
@@ -290836,6 +291519,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &2020897169
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2020897166}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &2021300707
 GameObject:
   m_ObjectHideFlags: 0
@@ -291559,9 +292271,8 @@ MonoBehaviour:
   minLevel: 2
   maxLevel: 5
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &2025849994
 GameObject:
@@ -297228,9 +297939,8 @@ MonoBehaviour:
   minLevel: 4
   maxLevel: 7
   alphaName: 
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!1 &2084436176
 GameObject:
@@ -301260,9 +301970,8 @@ MonoBehaviour:
   minLevel: 14
   maxLevel: 14
   alphaName: "\uADF8\uC744\uB9B0 \uB3CC\uBB34\uB9AC\uC758 \uD654\uC0B0\uB2EC\uD33D\uC774"
+  undersea: 0
   guardian: {fileID: 0}
-  guardianName: 
-  guardianLevel: 0
   guardianPoint: {fileID: 0}
 --- !u!136 &2115670948
 CapsuleCollider:

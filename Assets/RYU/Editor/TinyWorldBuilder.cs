@@ -73,7 +73,7 @@ namespace TinyWorld
             {
                 Snail("Volcano", "화산달팽이", "불타는 땅과 산기슭", "몸 옆에 쇳빛 비늘을 두르고 뜨거운 바위틈에서 삽니다. 화가 나면 껍데기 틈이 붉게 달아오릅니다.", Element.Fire, M.VolcanoSnail(), 100f, 14f, 3f, 3f, 1.6f, Habitat.Rocks, 3f, false, Mat.Stone, Mat.Glow),
                 Snail("Apple", "거북팽이", "초원의 물가와 늪", "거북 등처럼 둥글고 단단한 껍데기를 졌습니다. 급한 일이 없어서 비 오는 날에도 천천히 걷습니다.", Element.Water, AssetDatabase.LoadAssetAtPath<GameObject>($"{Root}/Models/TurtleSnail/TurtleSnail.prefab"), 95f, 10f, 4f, 6f, 1.3f, Habitat.Water, 0.12f, true, Mat.Water, Mat.Pearl),
-                Snail("Grass", "풀팽이", "초원의 풀밭", "아침마다 풀잎에 맺힌 이슬을 모읍니다. 목마른 친구를 만나면 한 방울씩 나눠 줍니다.", Element.Grass, AssetDatabase.LoadAssetAtPath<GameObject>("Assets/RYU/Models/Friends/NomalSnail.prefab"), 95f, 10f, 4f, 6f, 1.3f, Habitat.Grass, 0.2f, false, Mat.Fiber, Mat.Honey),
+                Snail("Grass", "수박팽이", "초원의 풀밭", "아침마다 풀잎에 맺힌 이슬을 모읍니다. 목마른 친구를 만나면 한 방울씩 나눠 줍니다.", Element.Grass, AssetDatabase.LoadAssetAtPath<GameObject>("Assets/RYU/Models/Friends/WaterMelonSnail.prefab"), 95f, 10f, 4f, 6f, 1.3f, Habitat.Grass, 0.2f, false, Mat.Fiber, Mat.Honey),
                 Snail("SeaButterfly", "바다나비", "언덕 하늘과 먼 섬", "발이 날개로 변한 작은 고둥입니다. 헤엄이라기보다 날갯짓에 가깝습니다.", Element.Wind, M.SeaButterfly(), 45f, 10f, 7f, 7f, 0.9f, Habitat.Water, 0.2f, true, Mat.Glow, Mat.Pearl),
                 Snail("Turban", "뿔소라", "산호 해안과 거울 바다", "뿔을 세우고 바위에 붙으면 파도도 떼어 내지 못합니다. 걸음은 아주 느립니다.", Element.Water, M.TurbanSnail(), 125f, 11f, 2.8f, 3f, 1.5f, Habitat.Rocks, 2f, false, Mat.Pearl, Mat.Stone),
                 Snail("Slug", "민달팽이", "늪과 비 온 뒤의 초원", "집이 없어 어디든 갑니다. 등에 새싹을 하나 키우는데 누가 심었는지는 모릅니다.", Element.Earth, M.Friend("Slug"), 75f, 12f, 5f, 2.5f, 1f, Habitat.WetSoil, 0.2f, false, Mat.Soil, Mat.Honey),
@@ -376,7 +376,7 @@ namespace TinyWorld
             var pivot = Group("Pivot", root, V(0, 0.9f, 0));
             var model = Group("Model", pivot);
             var offset = Group("Offset", model, V(0, -0.9f, 0));
-            PrefabUtility.InstantiatePrefab(FoxHero.Model(), offset);
+            PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CJY/Player/BlueNeko/BlueNekoHero.prefab"), offset);
             player.model = model;
             manager.tank = BuildTank(Group("Back", offset, V(0, 0.62f, -0.36f)));
             player.view = view;
