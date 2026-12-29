@@ -8,7 +8,7 @@ using UnityEngine.Rendering;
 namespace TinyWorld
 {
     /// <summary>여러 모양을 재질별 한 덩어리로 모은다. 색은 꼭짓점에 칠해서 건물 하나가 재질 몇 개로 끝난다.</summary>
-    sealed class Kit
+    sealed partial class Kit
     {
         sealed class Skin
         {

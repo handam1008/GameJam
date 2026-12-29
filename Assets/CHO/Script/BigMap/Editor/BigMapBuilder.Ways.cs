@@ -239,7 +239,7 @@ namespace TinyWorld
         static void Decks()
         {
             int blocked = 0, all = 0;
-            foreach (var deck in UnityEngine.Object.FindObjectsByType<MeshCollider>().Where(c => c.name == "Deck" && c.sharedMesh != null && c.sharedMesh.name.Contains("_Deck")))
+            foreach (var deck in UnityEngine.Object.FindObjectsByType<MeshCollider>().Where(c => c.name == "Deck" && c.sharedMesh != null && c.sharedMesh.name.Contains("_Deck") && c.sharedMesh.subMeshCount == 1))
             {
                 var mesh = deck.sharedMesh;
                 var at = mesh.vertices.Select(deck.transform.TransformPoint).ToArray();
