@@ -18,8 +18,7 @@ namespace VivariumPlus
         {
             public Button button;
             public Text label;
-            public Image line;
-            public void Mark(bool on) => line.color = on ? Palette.Gold : Palette.Cream.Alpha(0.25f);
+            public void Mark(bool on) => button.image.color = on ? Palette.Gold : Palette.Wood;
         }
 
         static readonly string[] TabNames = { "땅과 물", "식물", "구조물", "분위기" };
@@ -157,11 +156,10 @@ namespace VivariumPlus
         {
             var button = Object.Instantiate(panel.storeButton, parent);
             button.name = label;
-            var made = new TextButton { button = button, label = button.GetComponentInChildren<Text>(true), line = button.transform.Find("Line").GetComponent<Image>() };
+            var made = new TextButton { button = button, label = button.GetComponentInChildren<Text>(true) };
             made.label.text = label;
             made.label.fontSize = fontSize;
             Place((RectTransform)button.transform, anchor, position, size);
-            made.line.rectTransform.sizeDelta = new Vector2(size.x - 16f, 2f);
             button.onClick.AddListener(() => click());
             return made;
         }

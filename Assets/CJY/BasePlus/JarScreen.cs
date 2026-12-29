@@ -139,16 +139,15 @@ namespace BasePlus
             bool active = jar == Jars.Active;
             var card = PlusUi.Rect("Card", cards, Middle, Middle, at, new Vector2(CardWidth, CardHeight));
             var top = new Vector2(0.5f, 1f);
-            PlusUi.Picture("Back", card, Middle, Vector2.zero, card.sizeDelta, null, Palette.Ink.Alpha(0.5f));
-            PlusUi.Picture("Edge", card, top, Vector2.zero, new Vector2(CardWidth, 4f), null, active ? Palette.Gold : Glow.Blue);
-            var name = PlusUi.Label("Name", card, top, new Vector2(0f, -12f), new Vector2(CardWidth, 36f), 26, TextAnchor.MiddleCenter);
+            PlusUi.Board("Back", card, Middle, Vector2.zero, card.sizeDelta);
+            var name = PlusUi.Label("Name", card, top, new Vector2(0f, -20f), new Vector2(CardWidth, 36f), 26, TextAnchor.MiddleCenter);
             name.text = Jars.Eggs(jar) > 0 ? $"{jar.name}   <size=20>알 {Jars.Eggs(jar)}</size>" : jar.name;
             name.color = active ? Palette.Gold : Palette.Cream;
 
             var residents = Jars.Residents(jar).ToArray();
             for (int i = 0; i < residents.Length; i++)
             {
-                var spot = new Vector2((i % 3 - 1) * 82f, -56f - i / 3 * 72f);
+                var spot = new Vector2((i % 3 - 1) * 82f, -60f - i / 3 * 70f);
                 PlusUi.Picture("Slot", card, top, spot, new Vector2(74f, 66f), null, Palette.Cream.Alpha(0.08f));
                 if (residents[i] == null) continue;
                 var picture = PlusUi.Rect("Snail", card, top, top, spot, new Vector2(66f, 66f)).gameObject.AddComponent<RawImage>();
@@ -157,8 +156,8 @@ namespace BasePlus
                 picture.raycastTarget = false;
             }
 
-            if (active) PlusUi.Label("Now", card, new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(CardWidth, 40f), 22, TextAnchor.MiddleCenter).text = "지금 메고 있음";
-            else PlusUi.TextButton("Swap", card, new Vector2(0.5f, 0f), new Vector2(0f, 10f), new Vector2(150f, 46f), "바꿔 메기", 23, () => Swap(jar));
+            if (active) PlusUi.Label("Now", card, new Vector2(0.5f, 0f), new Vector2(0f, 20f), new Vector2(CardWidth, 40f), 22, TextAnchor.MiddleCenter).text = "지금 메고 있음";
+            else PlusUi.TextButton("Swap", card, new Vector2(0.5f, 0f), new Vector2(0f, 20f), new Vector2(150f, 46f), "바꿔 메기", 23, () => Swap(jar));
         }
 
         void Swap(Jar jar)

@@ -6,10 +6,10 @@ using UnityEngine.UI;
 
 namespace BasePlus
 {
-    /// 제작 창도 지도처럼 뒤로 게임 화면이 보이고 시간이 멈춘다. 글이 잘 읽히게 목록 뒤에만 어두운 판을 깐다.
+    /// 제작 창도 지도처럼 뒤로 게임 화면이 보이고 시간이 멈춘다. 글이 잘 읽히게 목록 뒤에만 나무 판을 깐다.
     public class CraftSheet
     {
-        const float Dim = 0.28f, Sheet = 0.86f;
+        const float Dim = 0.28f;
         static readonly Vector2 Margin = new Vector2(50f, 28f);
 
         readonly GameManager game;
@@ -30,8 +30,7 @@ namespace BasePlus
                 area.Encapsulate(row.localPosition + (Vector3)row.rect.max);
             }
             // 목록의 자식으로 두면 열릴 때 목록과 함께 커진다.
-            var back = PlusUi.Picture("Sheet", list, Vector2.one * 0.5f, Vector2.zero, (Vector2)area.size + Margin * 2f, null, Palette.Ink.Alpha(Sheet));
-            back.raycastTarget = false;
+            var back = PlusUi.Board("Sheet", list, Vector2.one * 0.5f, Vector2.zero, (Vector2)area.size + Margin * 2f);
             back.rectTransform.pivot = Vector2.one * 0.5f;
             back.rectTransform.localPosition = area.center;
             back.transform.SetAsFirstSibling();

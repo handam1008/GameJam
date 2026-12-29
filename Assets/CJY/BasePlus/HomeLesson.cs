@@ -46,13 +46,13 @@ namespace BasePlus
             group.blocksRaycasts = group.interactable = false;
 
             var top = new Vector2(0.5f, 1f);
-            PlusUi.Picture("Back", root, top, new Vector2(0f, -84f), new Vector2(860f, 104f), null, Palette.Ink.Alpha(0.62f));
+            PlusUi.Board("Back", root, top, new Vector2(0f, -72f), new Vector2(880f, 130f));
             title = PlusUi.Label("Title", root, top, new Vector2(0f, -92f), new Vector2(820f, 44f), 32, TextAnchor.MiddleCenter);
             title.color = Palette.Gold;
             help = PlusUi.Label("Help", root, top, new Vector2(0f, -138f), new Vector2(820f, 40f), 24, TextAnchor.MiddleCenter);
 
             bar = PlusUi.Rect("Mood", root, top, top, new Vector2(0f, -272f), new Vector2(460f, 56f));
-            PlusUi.Picture("Back", bar, Vector2.one * 0.5f, Vector2.zero, bar.sizeDelta, null, Palette.Ink.Alpha(0.62f));
+            PlusUi.Board("Back", bar, Vector2.one * 0.5f, Vector2.zero, bar.sizeDelta + new Vector2(28f, 24f));
             PlusUi.Label("Name", bar, new Vector2(0f, 0.5f), new Vector2(18f, 0f), new Vector2(90f, 40f), 24, TextAnchor.MiddleLeft).text = "만족도";
             PlusUi.Picture("Track", bar, new Vector2(0f, 0.5f), new Vector2(112f, 0f), new Vector2(240f, 14f), null, Palette.Cream.Alpha(0.25f));
             fill = PlusUi.Picture("Fill", bar, new Vector2(0f, 0.5f), new Vector2(112f, 0f), new Vector2(0f, 14f), null, Palette.Heal);

@@ -42,7 +42,7 @@ namespace BasePlus
             caption = PlusUi.Label("Caption", root, middle, new Vector2(0f, 190f), new Vector2(1200f, 50f), 36, TextAnchor.MiddleCenter);
 
             ask = PlusUi.Rect("Ask", root, middle, middle, new Vector2(0f, 110f), new Vector2(460f, 60f));
-            PlusUi.Picture("Back", ask, Vector2.one * 0.5f, Vector2.zero, ask.sizeDelta, null, Palette.Ink.Alpha(0.6f));
+            PlusUi.Board("Back", ask, Vector2.one * 0.5f, Vector2.zero, ask.sizeDelta + Vector2.up * 24f);
             PlusUi.Label("Key", ask, Vector2.one * 0.5f, Vector2.zero, ask.sizeDelta, 28, TextAnchor.MiddleCenter).text = "<color=#FFCB5C>Tab</color> 비바리움 안으로 들어가기";
             prompt = ask.gameObject.AddComponent<CanvasGroup>();
 

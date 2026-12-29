@@ -14,7 +14,6 @@ namespace TinyWorld
 
         [Header("고른 달팽이")]
         public DexStage stage;
-        public Text unknown;
         public Text title;
         public Text home;
         public Text stats;
@@ -56,7 +55,7 @@ namespace TinyWorld
             }
         }
 
-        static Color Tint(SpeciesData species) => Game.Dex.Owned(species) > 0 ? Color.white : Game.Dex.Seen(species) ? Color.black : Color.clear;
+        static Color Tint(SpeciesData species) => Game.Dex.Owned(species) > 0 ? Color.white : Color.black;
 
         void Refresh()
         {
@@ -70,14 +69,13 @@ namespace TinyWorld
                 portraits[i].color = Tint(all[i]);
                 marks[i].enabled = i == chosen;
                 bool met = Game.Dex.Seen(all[i]);
-                names[i].text = met ? all[i].displayName : "?";
+                names[i].text = met ? all[i].displayName : "";
                 kinds[i].text = met ? ElementChart.Name(all[i].element) : "";
             }
 
             var species = all[chosen];
             bool seen = Game.Dex.Seen(species), owned = Game.Dex.Owned(species) > 0;
             stage.Show(species.model, Tint(species));
-            unknown.enabled = !seen;
             title.text = seen ? species.displayName : "아직 못 본 달팽이";
             title.color = seen ? Color.Lerp(ElementChart.Color(species.element), Palette.Cream, 0.6f) : Palette.Cream;
             for (int i = 0; i < elementMarks.Length; i++) elementMarks[i].enabled = seen && Cycle[i] == species.element;
