@@ -6,6 +6,7 @@ namespace TinyWorld
     {
         public float heatPerSecond = 2f;
         public float poisonPerSecond = 3f;
+        public float stormPerSecond = 2.5f;
         public float lavaPerSecond = 22f;
         [Tooltip("물속에서 버티는 시간")] public float airSeconds = 30f;
         public float airRefillSeconds = 2f;
@@ -39,6 +40,11 @@ namespace TinyWorld
             if (Air <= 0f) Burn(player, "숨이 막힘", drownPerSecond, Palette.Water);
             else if (surface == Surface.Lava && low) Burn(player, "용암", lavaPerSecond, Palette.Fire);
             else if (region == "fire" && ally != Element.Water) Hurt("열기", "열기에 체력이 줄어듭니다. 물 달팽이를 꺼내면 괜찮습니다", heatPerSecond);
+            else if (SandStorm.Hurts(at))
+            {
+                SpeedScale = 0.85f;
+                Hurt("모래폭풍", "모래폭풍에 체력이 줄어듭니다. 바위 탁상 위나 협곡 그늘은 안전합니다", stormPerSecond);
+            }
             else if (region == "swamp" && surface == Surface.Water && low && !AirDome.Holds(at))
             {
                 SpeedScale = 0.6f;
