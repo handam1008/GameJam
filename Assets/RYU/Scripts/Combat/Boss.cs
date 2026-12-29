@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace TinyWorld
 {
-    public class Boss : Combatant, IShrinkable
+    public partial class Boss : Combatant, IShrinkable
     {
         public const float CaptureHpRatio = 0.15f;
         const int BossLevel = 100;
@@ -104,6 +104,7 @@ namespace TinyWorld
         void Update()
         {
             Animate();
+            Aura();
             var player = GameManager.Instance.player;
             bool playerInside = !GameManager.Instance.VivariumOpen
                 && Vector3.Distance(player.transform.position, arenaCenter.position) < arenaRadius;
@@ -148,7 +149,9 @@ namespace TinyWorld
             attackLeft -= Time.deltaTime;
             if (attackLeft > 0f) return;
             attackLeft = attackInterval;
-            switch (pattern++ % 3)
+            int turn = pattern++;
+            if (Finale && turn % 2 == 1) { attackLeft += FinaleMove(target, turn / 2); return; }
+            switch (turn % 3)
             {
                 case 0: Volley(target); break;
                 case 1: Ring(); break;
