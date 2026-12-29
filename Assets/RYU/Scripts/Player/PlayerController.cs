@@ -104,6 +104,7 @@ namespace TinyWorld
         public void Restore(int level, int exp)
         {
             Growth = new Growth(level, Growth.Max, exp);
+            Level = level;
             MaxHp = Hp = maxHp + hpPerLevel * (level - 1);
         }
 
@@ -111,6 +112,7 @@ namespace TinyWorld
         {
             int levels = Growth.Gain(amount);
             if (levels == 0) return false;
+            Level = Growth.Level;
             MaxHp += hpPerLevel * levels;
             if (!IsDown) HealFull();
             return true;
@@ -146,6 +148,7 @@ namespace TinyWorld
             Projectile.Launch(this, from, direction, speed, Attack, Element.None, target, game.database.cotton, range / speed);
 
         protected override float SwimSpeed(float lift) => movement.SwimSpeed(lift > SubmergedDepth, base.SwimSpeed(lift));
+        public bool Launched => movement.Launched;
         protected override bool Planted => base.Planted && !movement.OnSteep;
         protected override float FloatHeight => Surfing ? WorldLayout.WaterLevel - 0.08f : base.FloatHeight;
 

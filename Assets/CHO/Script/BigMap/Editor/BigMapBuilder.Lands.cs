@@ -213,7 +213,7 @@ namespace TinyWorld
             {
                 foreach (int s in new[] { -1, 1 })
                     foreach (int face in new[] { 1, -1 })
-                        kit.Use("paint").Surface(8, 10, (u, v) => { float x = v * 3.6f * s, back = Mathf.Lerp(2.1f, 0.5f, v); return V(x, 1.9f + 0.26f * Mathf.Sin(u * Mathf.PI) * (1f - v * 0.5f) - 0.06f * v + 0.012f * face, 1.3f - v * 1.2f - u * back); }, (u, v) => Kit.Hex(Mathf.FloorToInt(v * 5f) % 2 == 0 ? "4FBFC4" : v < 0.2f ? "F6C338" : "FFF6E6"), false, false, face);
+                        kit.Use("paint").Surface(10, 60, (u, v) => { float x = v * 3.6f * s, back = Mathf.Lerp(2.1f, 0.5f, v); return V(x, 1.9f + 0.26f * Mathf.Sin(u * Mathf.PI) * (1f - v * 0.5f) - 0.06f * v + 0.012f * face, 1.3f - v * 1.2f - u * back); }, (u, v) => Kit.Hex(Mathf.FloorToInt(v * 5f) % 2 == 0 ? "4FBFC4" : v < 0.2f ? "F6C338" : "FFF6E6"), false, false, face);
                 kit.Use("wood").Tint("7A5238").Rod(V(0, 1.92f, 1.4f), V(0, 1.86f, -1f), 0.055f, 0.045f, 6);
                 foreach (int s in new[] { -1, 1 }) kit.Rod(V(0, 1.92f, 1.34f), V(3.6f * s, 1.86f, 0.1f), 0.05f, 0.04f, 6).Rod(V(0, 1.9f, 0.3f), V(0.62f * s, 0.3f, 0.4f), 0.04f, 0.04f, 6);
                 kit.Rod(V(-0.64f, 0.3f, 0.4f), V(0.64f, 0.3f, 0.4f), 0.045f, 0.045f, 6);
@@ -243,7 +243,9 @@ namespace TinyWorld
         {
             BossRing("늪 우두머리 둔덕", 474, 908, 13f, Yaw(474, 908, 500, 940), "3E3350", "8E78B8", "B06CFF", "wood", 9, 1f);
             var lamp = LampMushroom("Lamp Mushroom", 3.6f, 5.2f, 2.7f, 8);
-            foreach (var place in WorldLayout.Places.Where(q => q.kind == "glow")) { var t = Set(lamp, places, V(place.position.x, WorldLayout.Lowest(place.position, 0.8f) - 0.05f, place.position.y), 1f, place.position.x * 3f); t.name = place.name; }
+            // 물속에 놓인 둘은 가까운 마른 길가에 세운다. 켜진 등불버섯을 따라가면 독웅덩이를 밟지 않아야 한다
+            Vector2 Dry(Vector2 p) => (p - new Vector2(55.1f, -281.2f)).magnitude < 1f ? new Vector2(72.5f, -283f) : (p - new Vector2(-45.9f, -246.8f)).magnitude < 1f ? new Vector2(-71.5f, -235f) : p;
+            foreach (var place in WorldLayout.Places.Where(q => q.kind == "glow")) { var p = Dry(place.position); var t = Set(lamp, places, V(p.x, WorldLayout.Lowest(p, 0.8f) - 0.05f, p.y), 1f, place.position.x * 3f); t.name = place.name; }
 
             var shrine = Kit.Model("Swamp Shrine", kit =>
             {
@@ -544,25 +546,10 @@ namespace TinyWorld
             Stand(tower, 959, 312, 20f, 3f, 1f, 0.2f, "무지개 산호탑");
             BossRing("산호 바위섬", 866, 410, 11.5f, Yaw(866, 410, 880, 440), "C8506E", "FFC4C8", "FF8FC0", "rock", 8, 0.95f);
 
-            var clam = Kit.Model("Giant Clam", kit =>
-            {
-                Vector3 Valve(float u, float v, float lift, float inset)
-                {
-                    float a = Mathf.Lerp(-86f, 86f, u) * Mathf.Deg2Rad, r = 2f * v, wave = v * v * (0.2f * Mathf.Cos(u * Mathf.PI * 12f));
-                    return V(Mathf.Sin(a) * (r + wave * 0.4f), lift * (0.95f * Mathf.Sin(v * 2.2f) + wave * 0.6f) - inset * lift, Mathf.Cos(a) * (r + wave) - 0.9f);
-                }
-                foreach (int s in new[] { 1, -1 })
-                    kit.Within(V(0, 0.42f, -0.3f), V(s > 0 ? -44f : 4f, 0, 0), Vector3.one, () =>
-                    {
-                        kit.Use("shell").Surface(48, 12, (u, v) => Valve(u, v, s, 0f), (u, v) => Color.Lerp(Kit.Hex("9C8FC0"), Kit.Hex("F2DCEB"), v) * (Mathf.Cos(u * Mathf.PI * 12f) > 0f ? 1f : 0.86f), false, false, s);
-                        kit.Surface(48, 12, (u, v) => Valve(u, v, s, 0.07f), (u, v) => Color.Lerp(Kit.Hex("FFE8F2"), Kit.Hex("FF9FC4"), v * v), false, false, -s);
-                    });
-                kit.Use("paint").Tint("F27AA6").Ball(V(0, 0.5f, 0), V(1.2f, 0.2f, 0.85f), default, 16, 8);
-                kit.Use("glow#FFF3F6").Ball(V(0, 0.95f, 0.1f), 0.52f, 18, 11);
-            }, true, p => Lamp(p, V(0, 1.7f, 0.6f), Big.Hex("FFDDEB"), 7f, 4f));
+            var clam = GiantClam();
             int n = 0;
             foreach (var (x, y) in new[] { (906f, 446f), (918f, 452f), (930f, 462f), (936f, 474f), (1012f, 484f), (1036f, 482f), (1040f, 502f), (1016f, 506f), (866f, 70f), (884f, 64f), (894f, 76f), (872f, 56f) }) Stand(clam, x, y, 130f + n++ * 67f, 1f, 1f + 0.14f * (n % 3), -0.12f, "진주조개");
-            Stand(Tent("6FC0D8", "FFF8EC"), 812, 226, 60f, 1.4f); Stand(Tent("6FC0D8", "FFF8EC"), 1124, 276, 230f, 1.4f);
+            Stand(Tent("6FC0D8", "FFF8EC"), 804.5f, 169.9f, 60f, 1.4f); Stand(Tent("6FC0D8", "FFF8EC"), 1124, 276, 230f, 1.4f);
         }
 
         // ---------- 잿불 분지 ----------
@@ -577,7 +564,7 @@ namespace TinyWorld
                 var random = new System.Random(8);
                 void Ruined(Vector3 from, Vector3 to, float high) { int n = Mathf.RoundToInt((to - from).magnitude / 1.15f); float yaw = Toward(from, to); for (int i = 0; i < n; i++) { float h = high * (0.35f + 0.65f * Mathf.PerlinNoise(i * 0.42f + from.x, 3f)); for (int k = 0; k * 0.7f < h; k++) kit.Use("stone").Tint(k % 2 == 0 ? "6B5C76" : "5A4C66").Box(Vector3.Lerp(from, to, (i + (k % 2 == 0 ? 0.5f : 0.35f)) / n) + V(0, 0.45f + k * 0.7f, 0), V(0.95f, 0.68f, 1.12f), V((float)random.NextDouble() * 4f - 2f, yaw + (float)random.NextDouble() * 6f - 3f, 0), 0.07f); } }
                 Ruined(V(-7.6f, 0, -5.6f), V(7.6f, 0, -5.6f), 6.2f); Ruined(V(-7.6f, 0, -5.6f), V(-7.6f, 0, 4.6f), 5f); Ruined(V(7.6f, 0, -5.6f), V(7.6f, 0, 0.4f), 3.6f);
-                foreach (var (x, z, h) in new[] { (-3.6f, 5.2f, 6.4f), (3.8f, 5.2f, 3.4f), (7.4f, 4.8f, 5.2f) }) for (int k = 0; k * 1.05f < h; k++) kit.Use("stone").Tint(k % 2 == 0 ? "8A7A94" : "77677F").Drum(V(x, 0.3f + k * 1.05f, z), 0.7f, 1.02f, 14, 0.08f);
+                foreach (var (x, z, h) in new[] { (-3.6f, 5.2f, 6.4f), (3.8f, 5.2f, 3.4f), (7.4f, 4.8f, 5.2f) }) for (int k = 0; k * 1.05f < h; k++) kit.Use("paint").Tint(k % 2 == 0 ? "8A7A94" : "77677F").Drum(V(x, 0.3f + k * 1.05f, z), 0.7f, 1.02f, 36, 0.1f);
                 // 식은 화로와 큰 모루, 꽂힌 망치
                 kit.Tint("5A4C66").Box(V(-3.4f, 1.6f, -3.6f), V(4.4f, 2.8f, 3f), default, 0.12f, 0.86f).Tint("3E3346").Box(V(-3.4f, 4.6f, -4.1f), V(2.2f, 4f, 2f), default, 0.1f, 0.8f);
                 kit.Use("bright#FF7A2A").Extrude(V(-3.4f, 0.5f, -2.14f), Kit.ArchLine(2.2f, 1.7f), 0.08f, default, 0.01f);
@@ -589,24 +576,7 @@ namespace TinyWorld
 
             // 검은 유리 동굴
             var glass = Group("검은 유리 동굴", places, V(P(500.6f, 257.6f).x, 22f, P(500.6f, 257.6f).y), V(0, -90f, 0));
-            var shards = Kit.Model("Black Glass", kit =>
-            {
-                var random = new System.Random(2);
-                float R(float a, float b) => Mathf.Lerp(a, b, (float)random.NextDouble());
-                var skin = kit.Use("shell").Cave(6.6f, 6.4f, 2.6f, 12f, 2, "2A2140", "6A599A", null, 0.36f, 13, 4f);
-                // 입구를 왕관처럼 두른 흑요석 조각
-                for (int i = 0; i < 25; i++)
-                {
-                    float turn = i / 24f, k = i % 3 == 0 ? 0.02f : i % 3 == 1 ? 0.2f : 0.4f, tall = R(2.6f, 5.4f) * (i % 3 == 0 ? 0.8f : 1.1f), side = (0.5f - turn) * 150f + R(-9f, 9f);
-                    kit.Use("shell").Spire(skin(turn, k) - Quaternion.Euler(0, 0, side) * V(0, 1.1f, 0), R(0.55f, 1.1f), tall, 6, i, "1C152B", i % 4 == 0 ? "C0A8FF" : i % 4 == 2 ? "8A74C6" : "66559C", 0.14f, V(i % 3 == 0 ? 26f : R(-6f, 10f), 0, side), new[] { 0.8f, 1f, 0.9f, 0.62f, 0f });
-                }
-                foreach (int s in new[] { -1, 1 })
-                {
-                    for (int i = 0; i < 5; i++) kit.Use("shell").Spire(V(s * (6.6f + i * 1.5f), -2.6f, 3.6f - i * 1.3f), R(0.8f, 1.3f), R(4.6f, 7f), 6, i + 60, "1C152B", i % 2 == 0 ? "8A78C8" : "4A3F6E", 0.14f, V(R(-6f, 14f), R(0, 360), -s * R(8f, 24f)), new[] { 0.85f, 1f, 0.9f, 0.66f, 0f });
-                    for (int i = 0; i < 4; i++) kit.Use(i % 2 == 0 ? "bright#A78BFF" : "glow#A78BFF").Spire(V(s * (2.6f - i * 0.16f), -0.4f, 1.6f - i * 1.6f), 0.3f, 1.5f - i * 0.12f, 6, i + 30, "FFFFFF", "FFFFFF", 0.1f, V(0, i * 50f, s * 18f), new[] { 0.7f, 1f, 0.8f, 0f });
-                }
-                kit.Use("bright#FF7A2A").Extrude(V(0, -0.2f, -5.4f), Kit.ArchLine(2.3f, 2.4f), 0.1f, default, 0.02f);
-            }, true, p => { Lamp(p, V(0, 2.8f, 1.8f), Big.Hex("A78BFF"), 13f, 9f); Lamp(p, V(0, 1.8f, -3.4f), Big.Hex("FF7A2A"), 10f, 8f); });
+            var shards = GlassMouth();
             Set(shards, glass, Vector3.zero);
             BossRing("서쪽 벼랑", 146, 381, 12f, Yaw(146, 381, 168, 399), "2C2030", "8A5A9C", "C86CFF", "rock", 8, 1f);
         }
@@ -693,25 +663,13 @@ namespace TinyWorld
 
         static void MountPlaces()
         {
-            var peak = Enumerable.Range(0, 3).Select(k => Kit.Model("Ice Peak " + k, kit =>
-            {
-                kit.Use("shell").Spire(V(0, -3f, 0), 11.5f, 31f, 7, k * 7 + 2, "8FA6DC", "FFFFFF", 0.17f, V(0, k * 40f, 0), new[] { 1f, 0.8f, 0.58f, 0.36f, 0.17f, 0f });
-                kit.Spire(V(7.4f, -2.5f, 3.4f), 6.4f, 16f, 6, k * 5 + 9, "93ABDF", "F4F9FF", 0.18f, V(0, 20, -7f)); kit.Spire(V(-6.2f, -2.5f, 5.2f), 5.2f, 12f, 6, k * 3 + 5, "9CB2E4", "F4F9FF", 0.18f, V(6, 70, 6f));
-                for (int i = 0; i < 6; i++) { float a = i * 62f + k * 25f; kit.Use("glow#BFE8FF").Spire(Quaternion.Euler(0, a, 0) * V(0, -0.6f, 11f + i % 2 * 1.6f), 0.55f, 2.6f + i % 3, 6, i, "FFFFFF", "FFFFFF", 0.1f, V(12f * (i % 2 == 0 ? 1 : -1), a, 10), new[] { 0.8f, 1f, 0.8f, 0f }); }
-            }, true)).ToArray();
+            var peak = Enumerable.Range(0, 3).Select(IcePeak).ToArray();
             var sizes = new Dictionary<Vector2Int, float> { [new Vector2Int(112, 985)] = 1.1f, [new Vector2Int(86, 1030)] = 1.32f, [new Vector2Int(148, 930)] = 1f, [new Vector2Int(120, 905)] = 0.84f, [new Vector2Int(196, 790)] = 0.84f, [new Vector2Int(350, 960)] = 0.74f, [new Vector2Int(76, 1110)] = 0.96f };
             int n = 0;
             foreach (var (at, size) in sizes) Stand(peak[n % 3], at.x, at.y, n++ * 77f, 6f * size, size, 0f, "얼음 봉우리");
 
             // 얼어붙은 탐험대
-            var frozen = Kit.Model("Frozen Explorer", kit =>
-            {
-                kit.Use("paint").Tint("C8663C").Lathe(V(0, 0.2f, 0), 14, new[] { Kit.P(0, 0), Kit.P(0.42f, 0), Kit.P(0.46f, 0.6f), Kit.P(0.3f, 1.25f), Kit.P(0, 1.3f) }).Tint("F2C9A0").Ball(V(0, 1.7f, 0), 0.4f, 14, 9).Tint("7A5238").Lathe(V(0, 1.86f, 0), 16, new[] { Kit.P(0, 0), Kit.P(0.7f, 0), Kit.P(0.72f, 0.06f), Kit.P(0.36f, 0.12f), Kit.P(0.32f, 0.4f), Kit.P(0, 0.46f) });
-                kit.Tint("F2C9A0"); foreach (int s in new[] { -1, 1 }) kit.Rod(V(0.38f * s, 1.25f, 0), V(0.72f * s, 1.95f, 0.22f), 0.1f, 0.09f, 7);
-                kit.Tint("4F8A5A").Box(V(0, 0.95f, -0.46f), V(0.62f, 0.8f, 0.34f), default, 0.08f);
-                kit.Use("glass").Spire(V(0, -0.5f, 0), 1.65f, 4f, 7, 4, "FFFFFF", "FFFFFF", 0.1f, default, new[] { 1f, 1f, 0.94f, 0.72f, 0f });
-                for (int i = 0; i < 6; i++) kit.Use("shell").Spire(Quaternion.Euler(0, i * 60f, 0) * V(0, -0.5f, 1.55f), 0.55f, 1.5f + 0.4f * (i % 3), 6, i, "9CB8EA", "F4FAFF", 0.14f, V(0, i * 60f, 12f));
-            }, true);
+            var frozen = FrozenExplorer();
             foreach (var (x, y, yaw, s) in new[] { (163f, 869f, 120f, 1.25f), (169f, 866f, 160f, 1.1f), (172f, 878f, 60f, 1.15f), (158f, 877f, 90f, 1.05f) }) Stand(frozen, x, y, yaw, 1f, s, 0f, "얼어붙은 탐험가");
             var tent = Stand(Tent("5F86C8", "F2F7FF"), 160, 862, 150f, 1.5f, 1.3f);
             Stand(Kit.Model("Frozen Flag", kit =>

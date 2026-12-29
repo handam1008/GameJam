@@ -28,6 +28,7 @@ namespace SnailPlus
         readonly RectTransform screen;
         readonly Camera camera;
         readonly Dictionary<Creature, Bar> bars = new Dictionary<Creature, Bar>();
+        readonly List<KeyValuePair<Creature, Bar>> gone = new List<KeyValuePair<Creature, Bar>>();
         readonly Stack<Bar> spare = new Stack<Bar>();
 
         public HpBars(GameManager game)
@@ -74,17 +75,20 @@ namespace SnailPlus
             screen.gameObject.SetActive(show);
             if (!show) return;
 
-            foreach (var creature in Combatant.All.OfType<Creature>())
+            foreach (var c in Combatant.All)
             {
-                if (!Wanted(creature, out float distance)) continue;
+                if (!(c is Creature creature) || !Wanted(creature, out float distance)) continue;
                 if (!bars.TryGetValue(creature, out var bar)) bars[creature] = bar = Take(creature);
                 Refresh(bar, creature, distance);
             }
-            foreach (var gone in bars.Where(b => b.Value.seen != Time.frameCount).ToList())
+            gone.Clear();
+            foreach (var b in bars)
+                if (b.Value.seen != Time.frameCount) gone.Add(b);
+            foreach (var b in gone)
             {
-                gone.Value.root.gameObject.SetActive(false);
-                spare.Push(gone.Value);
-                bars.Remove(gone.Key);
+                b.Value.root.gameObject.SetActive(false);
+                spare.Push(b.Value);
+                bars.Remove(b.Key);
             }
         }
 

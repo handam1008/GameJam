@@ -9,27 +9,25 @@ using Object = UnityEngine.Object;
 
 namespace TinyWorld
 {
-    // 버섯마을에서 할 일이 있는 집: 팻말, 들어가는 문, 집 안
+    // 버섯마을에서 할 일이 있는 집: 들어가는 문, 집 안
     static partial class BigMapBuilder
     {
         const float RoomR = 6.4f, RoomH = 3.55f;
 
         sealed class Home
         {
-            public string prefab, title, tone;
-            public int cell;
-            public float size = 1f, plankX = -2.6f, plankZ = 4.8f;
-            public (Vector3 at, float farScale, float width)[] signs;
+            public string prefab, title;
+            public float size = 1f;
             public Func<GameObject> room;
         }
 
         static Home[] MeadowHomes => new[]
         {
-            new Home { prefab = "House Chief", title = "촌장 집", tone = "D9423A", cell = 0, size = 1.45f, plankX = -3.9f, plankZ = 6.5f, room = ChiefRoom, signs = new[] { (V(0, 8.5f, 5.3f), 1.4f, 4.6f), (V(0, 19.7f, 0), 2.2f, 6f) } },
-            new Home { prefab = "House Net", title = "그물 공방", tone = "3F7FCB", cell = 1, plankZ = 4.9f, room = NetRoom, signs = new[] { (V(0, 7.6f, 0), 2f, 6f) } },
-            new Home { prefab = "House Shop", title = "잡화점", tone = "E8923A", cell = 2, plankX = 2.6f, plankZ = 4.9f, room = ShopRoom, signs = new[] { (V(0, 7.6f, 0), 2f, 6f) } },
-            new Home { prefab = "House Rest", title = "달팽이 쉼터", tone = "8A5CC4", cell = 3, size = 1.08f, plankZ = 5.1f, room = RestRoom, signs = new[] { (V(0, 8.2f, 0), 2f, 6f) } },
-            new Home { prefab = "House Hatchery", title = "알 부화장", tone = "4FA35A", cell = 4, size = 1.04f, plankZ = 5f, room = HatcheryRoom, signs = new[] { (V(0, 7.9f, 0), 2f, 6f) } }
+            new Home { prefab = "House Chief", title = "촌장 집", size = 1.45f, room = ChiefRoom },
+            new Home { prefab = "House Net", title = "그물 공방", room = NetRoom },
+            new Home { prefab = "House Shop", title = "잡화점", room = ShopRoom },
+            new Home { prefab = "House Rest", title = "달팽이 쉼터", size = 1.08f, room = RestRoom },
+            new Home { prefab = "House Hatchery", title = "알 부화장", size = 1.04f, room = HatcheryRoom }
         };
 
         // 씬은 건드리지 않고 프리팹만 고친다. 이 프리팹을 쓰는 씬에는 저절로 나타난다
@@ -45,25 +43,6 @@ namespace TinyWorld
             var root = PrefabUtility.LoadPrefabContents(path);
             foreach (var old in root.transform.Cast<Transform>().Where(c => c.name == "Sign" || c.name == "Plank" || c.name == "Door").ToArray()) Object.DestroyImmediate(old.gameObject);
 
-            foreach (var (at, farScale, width) in home.signs)
-            {
-                var sign = Group("Sign", root.transform, at);
-                var post = new Kit();
-                post.Use("wood").Tint("6E472D").Rod(V(0, -1.1f, 0), V(0, 1.45f, 0), 0.17f, 0.14f, 10);
-                post.Use("paint").Tint("F2C14E").Ring(V(0, 1.36f, 0), 0.19f, 0.06f, default, 16, 6);
-                post.Put("Roof Sign Post", sign);
-                var board = Group("Board", sign, V(0, 1.42f, 0));
-                SignBoard(home, board, width, true);
-                board.gameObject.AddComponent<TurningSign>().farScale = farScale;
-            }
-
-            var plank = Group("Plank", root.transform, V(home.plankX, 0, home.plankZ), V(0, home.plankX < 0 ? 12f : -12f, 0));
-            var legs = new Kit();
-            foreach (int s in new[] { -1, 1 }) legs.Use("wood").Tint("6E472D").Rod(V(1.16f * s, -0.7f, 0), V(1.16f * s, 1.78f, 0), 0.075f, 0.065f, 8);
-            legs.Put("Sign Legs", plank);
-            SignBoard(home, Group("Board", plank, V(0, 0.92f, 0)), 2.1f, false);
-            Box(plank, V(0, 0.9f, 0), V(2.2f, 1.8f, 0.3f));
-
             float r = 2.7f * home.size * 1.06f;
             var door = Group("Door", root.transform, V(0, 0, 0));
             var mark = door.gameObject.AddComponent<HouseDoor>();
@@ -76,62 +55,16 @@ namespace TinyWorld
             PrefabUtility.UnloadPrefabContents(root);
         }
 
-        static Material SignPaint => Big.Material("VillageSigns", "Toon", m =>
-        {
-            m.SetTexture("_BaseMap", Big.Map("VillageSigns", true));
-            m.SetColor("_BaseColor", Color.white);
-            m.SetColor("_EmissionColor", new Color(0.3f, 0.3f, 0.3f, 1f));
-        });
-
-        // 앞뒤로 같은 그림이 있는 나무판. 아래 가운데가 기준점이다
-        static void SignBoard(Home home, Transform t, float width, bool roof)
-        {
-            float h = width / 3f, k = width / 4.5f;
-            var kit = new Kit();
-            kit.Use("wood").Tint("6E472D").Box(V(0, h / 2f, 0), V(width, h, 0.1f * k), default, 0.01f);
-            kit.Tint("8D6244");
-            foreach (float y in new[] { 0f, h }) kit.Box(V(0, y, 0), V(width + 0.26f * k, 0.15f * k, 0.26f * k), default, 0.03f * k);
-            foreach (int s in new[] { -1, 1 }) kit.Box(V(width / 2f * s, h / 2f, 0), V(0.15f * k, h, 0.24f * k), default, 0.03f * k);
-            if (roof)
-            {
-                kit.Use("wood").Tint(home.tone, 0.92f);
-                foreach (int s in new[] { -1, 1 }) kit.Slab(V(-width / 2f - 0.3f, h + 0.1f, 0.42f * s), V(width / 2f + 0.3f, h + 0.1f, 0.42f * s), V(width / 2f + 0.3f, h + 0.46f, 0f), V(-width / 2f - 0.3f, h + 0.46f, 0f), 0.09f);
-                kit.Use("paint").Tint("F2C14E").Ball(V(0, h + 0.6f, 0), 0.17f, 12, 8);
-                foreach (int s in new[] { -1, 1 }) kit.Ball(V((width / 2f + 0.3f) * s, h + 0.46f, 0), 0.1f, 10, 6);
-            }
-            string name = home.prefab + (!roof ? " Plank" : width < 6f ? " Front Board" : " Board");
-            kit.Put(name, t);
-            var face = Big.Mesh(name + " Face", () => SignFace(home.cell, width * 0.985f, h * 0.95f, h / 2f, 0.06f * k));
-            var skin = Part(face, t, Vector3.zero, Vector3.one, SignPaint);
-            skin.name = "Face";
-            skin.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
-        }
-
-        static Mesh SignFace(int cell, float w, float h, float y, float z)
-        {
-            float u0 = cell % 2 * 0.5f + 0.001f, u1 = u0 + 0.498f, v1 = 1f - cell / 2 * 341f / 1024f - 0.002f, v0 = v1 - 341f / 1024f + 0.004f;
-            var mesh = new Mesh();
-            Vector3 P3(int s, int a, int b) => V(w / 2f * a * s, y + h / 2f * b, z * s);
-            mesh.SetVertices(new[] { 1, -1 }.SelectMany(s => new[] { P3(s, 1, -1), P3(s, -1, -1), P3(s, -1, 1), P3(s, 1, 1) }).ToList());
-            mesh.SetNormals(Enumerable.Range(0, 8).Select(i => i < 4 ? Vector3.forward : Vector3.back).ToList());
-            // 앞에서 볼 때 +x가 왼쪽이다
-            mesh.SetUVs(0, Enumerable.Range(0, 2).SelectMany(_ => new[] { new Vector2(u0, v0), new Vector2(u1, v0), new Vector2(u1, v1), new Vector2(u0, v1) }).ToList());
-            mesh.SetColors(Enumerable.Repeat(Color.white, 8).ToList());
-            mesh.SetTriangles(new[] { 0, 2, 1, 0, 3, 2, 4, 6, 5, 4, 7, 6 }.ToList(), 0);
-            mesh.RecalculateBounds();
-            return mesh;
-        }
-
         // ---------- 방 ----------
 
-        static GameObject Room(string name, string tone, Action<Kit> build, Action<Transform> more) => Big.Prefab("Room " + name, t =>
+        static GameObject Room(string name, string tone, Action<Kit> build, Action<Transform> more, Action<Kit> own = null, string glow = "FFC98A") => Big.Prefab("Room " + name, t =>
         {
             var room = t.gameObject.AddComponent<HouseRoom>();
             room.arrive = Group("Arrive", t, V(0, 0.05f, RoomR - 3.8f));
             room.exit = Group("Exit", t, V(0, 0.2f, RoomR - 0.9f));
 
             var shell = new Kit();
-            RoomShell(shell, tone);
+            if (own != null) own(shell); else RoomShell(shell, tone);
             var walls = Group("Walls", t);
             shell.Put($"Room {name} Walls", walls, false, false);
 
@@ -148,7 +81,7 @@ namespace TinyWorld
                 Group("Collider", t, out_ * (RoomR + 1f) / 2f + V(0, RoomH + 1.42f, 0), V(24f, a, 0)).gameObject.AddComponent<BoxCollider>().size = V(2.2f, 0.4f, 6.2f);
             }
             Box(t, V(0, 6.2f, 0), V(2.8f, 0.4f, 2.8f));
-            Lamp(t, V(0, 3.3f, 0), Big.Hex("FFC98A"), 12f, 7f);
+            Lamp(t, V(0, 3.3f, 0), Big.Hex(glow), 12f, 7f);
             more(t);
         });
 

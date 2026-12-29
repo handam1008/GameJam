@@ -348,6 +348,8 @@ namespace CJY.Nature.Editor
             bool rock = lower.Contains("rock") || lower.Contains("stone") || lower.Contains("snow");
             bool leaves = lower.Contains("green") || lower.Contains("leaf") || lower.Contains("leaves");
             bool petals = !wood && !rock && !leaves;
+            // 이끼 낀 돌과 버섯 갓은 이름에 Green이 있어도 잎이 아니다. 카메라 앞에서 비쳐 보이는 것은 잎뿐이다
+            bool foliage = leaves && !kind.StartsWith("Rock_", StringComparison.Ordinal) && !kind.StartsWith("Mushroom", StringComparison.Ordinal);
             bool closedGeometry=kind.StartsWith("CommonTree",StringComparison.Ordinal) || kind.StartsWith("Pine_",StringComparison.Ordinal)
                 || kind.StartsWith("DeadTree",StringComparison.Ordinal) || kind.StartsWith("TwistedTree",StringComparison.Ordinal)
                 || kind.StartsWith("Bush_",StringComparison.Ordinal) || kind.StartsWith("Rock_",StringComparison.Ordinal)
@@ -363,7 +365,7 @@ namespace CJY.Nature.Editor
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material != null && sources.Any(m => m == material))
             {
-                SetFloat(material, "_NearCut", leaves ? 1f : 0f);
+                SetFloat(material, "_NearCut", foliage ? 1f : 0f);
                 SetFloat(material, "_FacetStrength", 1f);
                 EditorUtility.SetDirty(material);
                 Materials[key] = material;
@@ -410,7 +412,7 @@ namespace CJY.Nature.Editor
                 if (source.HasProperty("_TopRange") && material.HasProperty("_TopRange")) material.SetVector("_TopRange", source.GetVector("_TopRange"));
             }
             SetFloat(material, "_Sway", 0f);
-            SetFloat(material, "_NearCut", leaves ? 1f : 0f);
+            SetFloat(material, "_NearCut", foliage ? 1f : 0f);
             material.renderQueue = (int)RenderQueue.Geometry;
             EditorUtility.SetDirty(material);
             Materials[key] = material;

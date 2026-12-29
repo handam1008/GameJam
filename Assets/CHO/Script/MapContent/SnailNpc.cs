@@ -13,19 +13,21 @@ namespace TinyWorld
 
         Quaternion home;
 
-        static GameManager Game => GameManager.Instance;
+        protected static GameManager Game => GameManager.Instance;
         string MetKey => "met." + dialogue.name;
 
         public override string Prompt => "E 이야기하기";
-        public string[] Greeting => Game.Notes.Has(MetKey) ? dialogue.again : dialogue.first;
+        bool Met => Game.Notes.Has(MetKey);
+        public string Speaker => Met || string.IsNullOrEmpty(dialogue.alias) ? dialogue.speaker : dialogue.alias;
+        public string[] Greeting => Met ? dialogue.again : dialogue.first;
 
-        void Start()
+        protected virtual void Start()
         {
             home = transform.rotation;
-            nameTag.SetText(dialogue.speaker);
+            nameTag.SetText(Speaker);
         }
 
-        void Update()
+        protected virtual void Update()
         {
             var toPlayer = Vector3.ProjectOnPlane(Game.player.transform.position - transform.position, Vector3.up);
             var goal = toPlayer.magnitude < LookRange ? Quaternion.LookRotation(toPlayer) : home;
@@ -35,6 +37,12 @@ namespace TinyWorld
         }
 
         public override void Use() => GameUI.Instance.talk.Open(this);
-        public void Remember() => Game.Notes.Write(MetKey, 1f);
+        public virtual void Chosen(Dialogue.Choice choice) => Remember();
+
+        public void Remember()
+        {
+            Game.Notes.Write(MetKey, 1f);
+            nameTag.SetText(Speaker);
+        }
     }
 }

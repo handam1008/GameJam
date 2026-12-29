@@ -15,6 +15,7 @@ namespace TinyWorld
         public float MaxHp { get; protected set; }
         public float Hp { get; protected set; }
         public string Label { get; protected set; }
+        public int Level { get; protected set; } = 1;
 
         public bool IsDown => Hp <= 0f;
         public float HpRatio => MaxHp > 0f ? Hp / MaxHp : 0f;
@@ -64,7 +65,7 @@ namespace TinyWorld
             sinceHit = 0f;
             LastHit = Time.time;
             float multiplier = ElementChart.Multiplier(element, Element);
-            float damage = amount * multiplier;
+            float damage = amount * multiplier * EdgeOf(source);
             Hp = Mathf.Max(0f, Hp - damage);
             ShowHit(element, multiplier);
             if (source != null) Push(transform.position - source.transform.position, multiplier > 1f ? 7f : 3f);
@@ -72,6 +73,8 @@ namespace TinyWorld
             Fx.DamageText(Center + Vector3.up, damage, multiplier);
             if (IsDown) OnDown();
         }
+
+        protected float EdgeOf(Combatant source) => source != null ? CreatureInstance.Edge(source.Level, Level) : 1f;
 
         protected bool Neglected()
         {
@@ -110,13 +113,14 @@ namespace TinyWorld
         {
             var at = transform.position;
             float lift = FloatHeight - at.y;
-            Swimming = Floats && lift > -0.15f && fallSpeed < 4f && WorldLayout.Height(at.x, at.z) < FloatHeight;
+            Swimming = Floats && lift > -0.15f && fallSpeed < 4f && WorldLayout.Height(at.x, at.z) < FloatHeight && !AirDome.Holds(at);
             Submerged = Swimming && lift > SubmergedDepth;
             if (Swimming) fallSpeed = Mathf.Lerp(fallSpeed, SwimSpeed(lift), 8f * Time.deltaTime);
             else fallSpeed = Planted && fallSpeed <= 0f ? -2f : fallSpeed - gravity * Time.deltaTime;
             velocity += push;
             push = Vector3.Lerp(push, Vector3.zero, 9f * Time.deltaTime);
             velocity.y = fallSpeed;
+            velocity += SeaStream.At(at);
             Body.Move(velocity * Time.deltaTime);
         }
 
@@ -144,7 +148,7 @@ namespace TinyWorld
             float bestSqr = range * range;
             foreach (var c in All)
             {
-                if (!c.Targetable || !filter(c)) continue;
+                if (c == null || !c.isActiveAndEnabled || !c.Targetable || !filter(c)) continue;
                 float sqr = (c.transform.position - from).sqrMagnitude;
                 if (sqr >= bestSqr) continue;
                 bestSqr = sqr;

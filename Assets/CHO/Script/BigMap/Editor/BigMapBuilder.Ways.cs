@@ -197,28 +197,66 @@ namespace TinyWorld
             for (int part = 0; part < (gap > 0f ? 2 : 1); part++)
             {
                 var strip = Enumerable.Range(0, n).Where(i => !Lost(i) && (gap <= 0f || (part == 0 ? i < n / 2 : i > n / 2))).ToArray();
-                var mesh = Big.Mesh(name.Replace(",", "_") + "_Deck" + (part == 0 ? "" : "2"), () =>
-                {
-                    var points_ = new List<Vector3>();
-                    var faces = new List<int>();
-                    for (int k = 0; k < strip.Length; k++)
-                    {
-                        int i = strip[k];
-                        foreach (float x in new[] { -0.5f, 0.5f }) foreach (float y in new[] { 0f, -0.35f }) points_.Add(L(path[i] + side[i] * (width * x)) + V(0f, y, 0f));
-                        if (k == 0) continue;
-                        int b = k * 4, a = b - 4;
-                        foreach (var (p, q) in new[] { (0, 2), (2, 3), (3, 1), (1, 0) }) faces.AddRange(new[] { a + p, b + p, a + q, a + q, b + p, b + q });
-                    }
-                    var m = new Mesh();
-                    m.SetVertices(points_);
-                    m.SetTriangles(faces, 0);
-                    m.RecalculateNormals();
-                    m.RecalculateBounds();
-                    return m;
-                });
+                var mesh = Big.Mesh(name.Replace(",", "_") + "_Deck" + (part == 0 ? "" : "2"), () => DeckMesh(strip.Select(i => (path[i] - side[i] * (width / 2f), path[i] + side[i] * (width / 2f))).ToArray(), origin));
                 Group("Deck", t).gameObject.AddComponent<MeshCollider>().sharedMesh = mesh;
             }
             return t;
+        }
+
+        // 이보다 낮은 다리 밑으로는 지나갈 수 없다. 머리가 판자를 뚫고 나오기 때문이다
+        const float Headroom = 3.2f;
+
+        // 걷는 띠의 충돌 모양. 밑이 낮은 곳은 옆면을 땅속까지 내려서 막는다
+        static Mesh DeckMesh((Vector3 left, Vector3 right)[] edge, Vector3 origin)
+        {
+            var points = new List<Vector3>();
+            var faces = new List<int>();
+            void Face(int a, int b, int c, int d) => faces.AddRange(new[] { a, b, c, c, b, d });
+            float swims = WorldLayout.WaterLevel - 1.2f;
+            for (int k = 0; k < edge.Length; k++)
+            {
+                var (left, right) = edge[k];
+                float ground = Mathf.Min(Ground(left), Mathf.Min(Ground(right), Ground((left + right) / 2f))), high = (left.y + right.y) / 2f - 0.35f;
+                // 깊은 물 위에서는 헤엄치는 몸만 막고, 그 아래로는 잠수해서 지나갈 수 있다
+                float drop = high - Mathf.Max(ground, swims) < Headroom ? Mathf.Max(0.35f, high + 0.35f - Mathf.Max(ground - 0.5f, swims - 2.6f)) : 0.35f;
+                foreach (var top in new[] { left, right }) { points.Add(top - origin); points.Add(top - origin + Vector3.down * drop); }
+                int b = k * 4, a = b - 4;
+                if (k > 0) foreach (var (p, q) in new[] { (0, 2), (2, 3), (3, 1), (1, 0) }) Face(a + p, b + p, a + q, b + q);
+            }
+            int last = (edge.Length - 1) * 4;
+            Face(0, 2, 1, 3);
+            Face(last, last + 1, last + 2, last + 3);
+            var mesh = new Mesh();
+            mesh.SetVertices(points);
+            mesh.SetTriangles(faces, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        // 이미 만든 다리의 충돌 모양만 새로 고친다. 씬은 건드리지 않는다
+        [MenuItem("TinyWorld/다리 밑 막기 다시 하기")]
+        static void Decks()
+        {
+            int blocked = 0, all = 0;
+            foreach (var deck in UnityEngine.Object.FindObjectsByType<MeshCollider>().Where(c => c.name == "Deck" && c.sharedMesh != null && c.sharedMesh.name.Contains("_Deck")))
+            {
+                var mesh = deck.sharedMesh;
+                var at = mesh.vertices.Select(deck.transform.TransformPoint).ToArray();
+                var origin = deck.transform.position;
+                var fresh = DeckMesh(Enumerable.Range(0, at.Length / 4).Select(k => (at[k * 4], at[k * 4 + 2])).ToArray(), origin);
+                if (fresh.bounds.size.y > mesh.bounds.size.y + 0.05f) blocked++;
+                all++;
+                mesh.Clear();
+                mesh.SetVertices(fresh.vertices.Select(p => deck.transform.InverseTransformPoint(p + origin)).ToList());
+                mesh.SetTriangles(fresh.triangles, 0);
+                mesh.RecalculateNormals();
+                mesh.RecalculateBounds();
+                EditorUtility.SetDirty(mesh);
+                UnityEngine.Object.DestroyImmediate(fresh);
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log($"다리 {all}개 가운데 {blocked}개의 밑을 막았습니다");
         }
 
         static Vector3 Flat(Vector3 v) => V(v.x, 0f, v.z);

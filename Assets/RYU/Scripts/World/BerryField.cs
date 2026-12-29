@@ -58,6 +58,7 @@ namespace TinyWorld
                 if (show != (berry.view != null)) Toggle(berry, show);
                 if (!show || distance > PickDistance * PickDistance || player.HpRatio >= 1f || !GameManager.Instance.CanControl) continue;
                 berry.readyAt = Time.time + regrowSeconds;
+                GameManager.Instance.Achievements.Add(Feats.Berry);
                 GameManager.Instance.Eat(heal, berry.position + Vector3.up);
             }
         }

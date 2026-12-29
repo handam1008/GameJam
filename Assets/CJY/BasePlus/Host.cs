@@ -36,7 +36,6 @@ namespace BasePlus
         TypeTags types;
         Crowns crowns;
         TankLens lens;
-        CatchCircle circle;
         TitleSpot title;
         Rules rules;
         RideGather rideGather;
@@ -96,7 +95,6 @@ namespace BasePlus
             types = new TypeTags(this);
             crowns = new Crowns(this);
             lens = new TankLens(this);
-            circle = new CatchCircle(this);
             rules = new Rules(this);
             Tempers = new Tempers(this);
             heat = new SunHeat(this, rules.Lava);
@@ -173,7 +171,6 @@ namespace BasePlus
             Pick.Late();
             types.Late();
             crowns.Late();
-            circle.Late();
             rules.Late();
             heat.Late();
             snow.Late();

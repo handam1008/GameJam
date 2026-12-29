@@ -3,10 +3,10 @@ using UnityEngine;
 
 namespace BasePlus
 {
-    /// 캐릭터가 보이는 자리를 스텐실에 적는다. 마법진과 물이 그 자리를 건너뛰어 몸 위에 겹쳐 그려지지 않는다.
+    /// 캐릭터가 보이는 자리를 스텐실에 적는다. 물이 그 자리를 건너뛰어 몸 위에 겹쳐 그려지지 않는다.
     public class BodyMask
     {
-        public const int Circle = 1, Water = 2;
+        public const int Water = 2;
         const int LastOpaque = 2500;
 
         readonly Material material, plain;
