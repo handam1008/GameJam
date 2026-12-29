@@ -3,12 +3,9 @@ using UnityEngine;
 
 namespace TinyWorld
 {
-    [Serializable]
     public class PlayerNet : ITickable
     {
         const float SwingSeconds = 0.32f;
-
-        public float swingInterval = 0.45f;
 
         Action onHit;
         Creature covering;
@@ -18,9 +15,9 @@ namespace TinyWorld
         public bool Covering => covering != null && covering.Covered;
         public bool Ready => wait <= 0f && !Covering;
 
-        public void Swing(Action hit)
+        public void Swing(float interval, Action hit)
         {
-            wait = swingInterval;
+            wait = interval;
             Swinging = 1f;
             hitLeft = SwingSeconds * 0.4f;
             onHit = hit;

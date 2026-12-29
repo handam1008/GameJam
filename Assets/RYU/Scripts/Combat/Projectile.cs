@@ -13,6 +13,7 @@ namespace TinyWorld
         Vector3 velocity;
         float damage;
         float life;
+        GameObject shape;
         TrailRenderer[] trails;
         ParticleSystem[] halos;
         Light[] lights;
@@ -28,16 +29,18 @@ namespace TinyWorld
             return p;
         }
 
-        void Release() => pool.Give(GameManager.Instance.database.projectile, this);
+        void Release() => pool.Give(shape, this);
 
-        public static void Launch(Combatant source, Vector3 from, Vector3 direction, float speed, float damage, Element element, Combatant homing = null)
+        public static void Launch(Combatant source, Vector3 from, Vector3 direction, float speed, float damage, Element element, Combatant homing = null, GameObject shape = null, float seconds = 3f)
         {
             if (source.Blinded) direction = Quaternion.Euler(0f, Random.Range(25f, 50f) * (Random.value < 0.5f ? -1f : 1f), 0f) * direction;
-            var p = pool.Take(GameManager.Instance.database.projectile);
+            if (shape == null) shape = GameManager.Instance.database.projectile;
+            var p = pool.Take(shape);
+            p.shape = shape;
             p.transform.position = from;
             p.gameObject.SetActive(true);
             p.Paint(ElementChart.Color(element));
-            p.life = 3f;
+            p.life = seconds;
             p.source = source;
             p.targetTeam = source.Team == Team.Player ? Team.Wild : Team.Player;
             p.velocity = direction.normalized * speed;

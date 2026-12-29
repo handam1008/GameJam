@@ -12,6 +12,8 @@ namespace TinyWorld
         public event Action<Vector2> Moved;
         public event Action JumpPressed;
         public event Action DodgePressed;
+        public event Action<bool> RiseHeld;
+        public event Action<bool> DiveHeld;
         public event Action<bool> AttackHeld;
         public event Action<bool> CatchHeld;
         public event Action<bool> GatherHeld;
@@ -41,7 +43,14 @@ namespace TinyWorld
 
         public void OnMove(InputAction.CallbackContext context) => Moved?.Invoke(context.ReadValue<Vector2>());
         public void OnLook(InputAction.CallbackContext context) => Looked?.Invoke(context.ReadValue<Vector2>());
-        public void OnJump(InputAction.CallbackContext context) => Press(context, JumpPressed);
+        public void OnDive(InputAction.CallbackContext context) => Hold(context, DiveHeld);
+
+        public void OnJump(InputAction.CallbackContext context)
+        {
+            Press(context, JumpPressed);
+            Hold(context, RiseHeld);
+        }
+
         public void OnDodge(InputAction.CallbackContext context) => Press(context, DodgePressed);
         public void OnAttack(InputAction.CallbackContext context) => Hold(context, AttackHeld);
         public void OnCatch(InputAction.CallbackContext context) => Hold(context, CatchHeld);

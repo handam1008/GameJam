@@ -17,16 +17,13 @@ namespace BasePlus
             Hex(0xFF4B45), Hex(0x3B8CFF), Hex(0xA9713F), Hex(0xB4B9C4), Hex(0x7FDBFF), Hex(0x4FC45A), Hex(0xB07BFF)
         };
 
-        /// 얼음과 풀은 게임 속성(Element)에 아직 없다. 여기에 생물 데이터 파일 이름을 적으면 아이콘만 그 타입으로 바뀐다.
-        static readonly Dictionary<string, SnailType> Special = new Dictionary<string, SnailType>();
-
         static readonly Sprite[] pictures = new Sprite[Colors.Length];
 
         static Color Hex(int rgb) => new Color((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);
 
         public static Color ColorOf(SnailType type) => Colors[(int)type];
         public static Sprite PictureOf(SnailType type) => pictures[(int)type] != null ? pictures[(int)type] : pictures[(int)type] = Resources.Load<Sprite>($"SnailTypes/{type}");
-        public static SnailType Of(SpeciesData species) => Special.TryGetValue(species.name, out var type) ? type : Of(species.element);
+        public static SnailType Of(SpeciesData species) => Of(species.element);
 
         public static SnailType Of(Element element)
         {
@@ -36,6 +33,8 @@ namespace BasePlus
                 case Element.Water: return SnailType.Water;
                 case Element.Earth: return SnailType.Earth;
                 case Element.Wind: return SnailType.Wind;
+                case Element.Ice: return SnailType.Ice;
+                case Element.Grass: return SnailType.Grass;
                 default: return SnailType.All;
             }
         }

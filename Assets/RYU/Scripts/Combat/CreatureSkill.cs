@@ -67,6 +67,19 @@ namespace TinyWorld
                     return true;
                 case Skill.Swing: return SwingShell(center);
                 case Skill.Taunt: return Guard(TauntSeconds);
+                case Skill.Snowball: return Blast(center, 3.5f, 1.8f, wild => wild.Slow(4f));
+                case Skill.Frost:
+                    SkillZone.Open(Skill.Frost, center, 5f, 6f, 0f);
+                    return Blast(center, 5f, 1.2f, wild => wild.Stun(1.5f));
+                case Skill.Iceberg:
+                    Fx.Skill(Element.Ice, center, 6f);
+                    return Blast(center, 6f, 3.2f, wild => wild.Stun(2f));
+                case Skill.Root:
+                    GameManager.Instance.player.Heal(0.15f);
+                    return Blast(center, 5f, 1f, wild => wild.Stun(4f));
+                case Skill.Spores: return Blast(center, 5.5f, 1.3f, wild => wild.Blind(6f));
+                case Skill.Wave: return Blast(center, 6f, 1.8f, wild => wild.Push(wild.transform.position - transform.position, 30f));
+                case Skill.Drain: return Drain();
                 default:
                     slimeUntil = Time.time + SlimeSeconds;
                     slimeAt = transform.position;
@@ -74,6 +87,31 @@ namespace TinyWorld
                     DamageArea(center, 4.5f, attack * 1.5f, Element, Team.Wild, this);
                     return true;
             }
+        }
+
+        bool Blast(Vector3 center, float radius, float power, System.Action<Creature> effect)
+        {
+            Color color = ElementChart.Color(Element);
+            DamageArea(center, radius, attack * power, Element, Team.Wild, this);
+            foreach (var wild in WildNear(center, radius)) effect(wild);
+            Fx.Circle(center, color, radius, 0.8f);
+            Fx.Ring(center, color, radius * 1.4f, 0.5f);
+            Fx.Burst(center + Vector3.up, color, 40, 9f);
+            Feel.Shake(0.3f);
+            return true;
+        }
+
+        bool Drain()
+        {
+            var prey = target;
+            Vector3 from = prey.Center;
+            float before = prey.Hp;
+            prey.TakeDamage(attack * 3.5f, Element, this);
+            Hp = Mathf.Min(MaxHp, Hp + (before - prey.Hp) * 0.5f);
+            Instance.HpRatio = HpRatio;
+            for (float t = 0f; t < 1f; t += 0.05f) Fx.Trail(Vector3.Lerp(from, Center, t), Palette.Water, 0.6f);
+            Fx.Ring(transform.position, Palette.Heal, Radius * 3f + 1f, 0.7f);
+            return true;
         }
 
         bool Heal()

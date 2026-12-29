@@ -30,6 +30,8 @@ namespace TinyWorld
     public interface ISupplies
     {
         bool AnyNet { get; }
+        int WeaponTier { get; }
+        Weapon Weapon { get; }
         int Count(Craft craft);
     }
 }

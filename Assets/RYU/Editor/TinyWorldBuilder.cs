@@ -93,7 +93,7 @@ namespace TinyWorld
                 Nature("Cactus", "선인장", Element.Fire, 4, Mat.Water, 2, p => p.grows = p.growsDry = true),
                 Nature("Boulder", "바위", Element.Fire, 4, Mat.Stone, 3, p => { p.rock = true; p.solids = new[] { Solid(0, 0.3f, 0, 0.5f, 0.37f, 0.43f), Solid(0.38f, 0.16f, 0.22f, 0.25f, 0.2f, 0.25f) }; }),
                 Nature("Arch", "바위 아치", Element.Fire, 2, Mat.Stone, 3, p => { p.rock = true; p.solids = new[] { Solid(0.65f, 0.55f, 0, 0.25f, 0.3f, 0.23f), Solid(-0.65f, 0.55f, 0, 0.25f, 0.3f, 0.23f) }; }),
-                Nature("Crystal", "수정", Element.Fire, 2, Mat.Glow, 2, p => { p.rock = true; p.solids = new[] { Solid(0, 0.3f, 0, 0.24f, 0.35f, 0.24f) }; }),
+                Nature("Crystal", "수정", Element.Ice, 2, Mat.Glow, 2, p => { p.rock = true; p.solids = new[] { Solid(0, 0.3f, 0, 0.24f, 0.35f, 0.24f) }; }),
                 Nature("Willow", "버드나무", Element.Water, 2, Mat.Wood, 2, p => p.grows = p.tree = true),
                 Nature("Lily", "연잎", Element.Water, 2, Mat.Fiber, 1, p => p.floats = true),
                 Nature("Reed", "부들", Element.Water, 2, Mat.Fiber, 1, p => p.grows = true),
@@ -105,9 +105,9 @@ namespace TinyWorld
                 Nature("Daisy", "데이지", Element.Wind, 4, Mat.Honey, 1, p => p.grows = p.flower = true),
                 Nature("Tulip", "튤립", Element.Wind, 4, Mat.Honey, 1, p => p.grows = p.flower = true),
                 Nature("Oak", "참나무", Element.Earth, 3, Mat.Wood, 2, p => p.grows = p.tree = true),
-                Nature("Pine", "소나무", Element.Earth, 3, Mat.Wood, 2, p => p.grows = p.tree = true),
-                Nature("Fern", "고사리", Element.Earth, 2, Mat.Fiber, 1, p => p.grows = true),
-                Nature("Mushroom", "버섯", Element.Earth, 2, Mat.Soil, 2, p => p.grows = true),
+                Nature("Pine", "소나무", Element.Ice, 3, Mat.Wood, 2, p => p.grows = p.tree = true),
+                Nature("Fern", "고사리", Element.Grass, 2, Mat.Fiber, 1, p => p.grows = true),
+                Nature("Mushroom", "버섯", Element.Grass, 2, Mat.Soil, 2, p => p.grows = true),
                 Nature("Log", "통나무", Element.Earth, 2, Mat.Wood, 1, p => { p.floats = true; p.draft = 0.12f; }),
                 FromMaterial("Branch", "나뭇가지", Mat.Wood, p => { p.floats = true; p.draft = 0.12f; }),
                 FromMaterial("Pearl", "물방울구슬", Mat.Pearl),
@@ -117,7 +117,7 @@ namespace TinyWorld
             var projectile = M.Projectile();
 
             var database = Data<GameDatabase>("GameDatabase", d => { d.species = species; d.props = props; d.bossModel = boss; d.projectile = projectile; });
-            database.species = species;
+            database.species = species.Concat(database.species.Except(species)).ToArray();
             database.netCover = M.NetCover();
             database.crown = M.Crown();
             database.saddle = M.Saddle();

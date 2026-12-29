@@ -7,7 +7,7 @@ namespace TinyWorld
         public float heatPerSecond = 2f;
         public float poisonPerSecond = 3f;
         public float lavaPerSecond = 22f;
-        [Tooltip("물에서 버티는 시간")] public float airSeconds = 10f;
+        [Tooltip("물속에서 버티는 시간")] public float airSeconds = 30f;
         public float airRefillSeconds = 2f;
         public float drownPerSecond = 25f;
         [Tooltip("열기와 독은 체력을 이 비율 밑으로 떨어뜨리지 않는다")] public float floor = 0.15f;
@@ -33,8 +33,8 @@ namespace TinyWorld
             var ally = game.Ally != null ? game.Ally.Element : Element.None;
             string region = WorldLayout.RegionAt(at.x, at.z).key;
 
-            if (player.Swimming) Air = Mathf.Max(0f, Air - Time.deltaTime / airSeconds);
-            else if (player.Grounded) Air = Mathf.Min(1f, Air + Time.deltaTime / airRefillSeconds);
+            if (player.Submerged && !NearAir(at)) Air = Mathf.Max(0f, Air - Time.deltaTime / airSeconds);
+            else Air = Mathf.Min(1f, Air + Time.deltaTime / airRefillSeconds);
 
             if (Air <= 0f) Burn(player, "숨이 막힘", drownPerSecond, Palette.Water);
             else if (surface == Surface.Lava && low) Burn(player, "용암", lavaPerSecond, Palette.Fire);
@@ -43,6 +43,26 @@ namespace TinyWorld
             {
                 SpeedScale = 0.6f;
                 if (ally != Element.Earth) Hurt("독웅덩이", "독웅덩이입니다. 땅 달팽이를 꺼내면 괜찮습니다", poisonPerSecond);
+            }
+        }
+
+        static bool NearAir(Vector3 at)
+        {
+            var here = new Vector2(at.x, at.z);
+            foreach (var place in WorldLayout.Places)
+                if ((place.position - here).sqrMagnitude < AirReach(place.kind) * AirReach(place.kind)) return true;
+            return false;
+        }
+
+        static float AirReach(string kind)
+        {
+            switch (kind)
+            {
+                case "vent": return 5f;
+                case "bigvent": return 14f;
+                case "palace": return 21f;
+                case "city": return 38f;
+                default: return 0f;
             }
         }
 

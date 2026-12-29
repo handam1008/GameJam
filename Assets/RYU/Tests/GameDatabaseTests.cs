@@ -7,21 +7,30 @@ namespace TinyWorld
     public class GameDatabaseTests
     {
         [TestCase(Element.Fire, "화산달팽이", "사막달팽이", "반딧불달팽이")]
-        [TestCase(Element.Water, "왕우렁이", "청자고둥", "뿔소라")]
+        [TestCase(Element.Water, "왕우렁이", "청자고둥", "뿔소라", "해변달팽이", "심해달팽이")]
         [TestCase(Element.Wind, "보라고둥", "바다나비", "푸른갯민숭이")]
         [TestCase(Element.Earth, "휘두름달팽이", "아프리카왕달팽이", "민달팽이")]
-        public void EachElement_HasThreeSnails(Element element, string guardian, string second, string third)
+        [TestCase(Element.Ice, "눈덩이달팽이", "빙하달팽이", "빙산달팽이")]
+        [TestCase(Element.Grass, "버섯달팽이", "거목달팽이")]
+        public void EachElement_HasItsSnails(Element element, params string[] names)
         {
             var database = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/RYU/Data/GameDatabase.asset");
             var species = database.AllSpeciesOf(element);
-            CollectionAssert.AreEqual(new[] { guardian, second, third }, System.Array.ConvertAll(species, s => s.displayName));
+            CollectionAssert.AreEqual(names, System.Array.ConvertAll(species, s => s.displayName));
             foreach (var s in species)
             {
                 Assert.IsNotNull(s.model, s.displayName);
                 Assert.IsNotEmpty(s.story, s.displayName);
                 Assert.IsNotEmpty(s.home, s.displayName);
             }
-            Assert.AreEqual(guardian, database.SpeciesOf(element).displayName);
+            Assert.AreEqual(names[0], database.SpeciesOf(element).displayName);
+        }
+
+        [Test]
+        public void EveryElement_HasAGiftProp([Values(Element.Fire, Element.Water, Element.Wind, Element.Earth, Element.Ice, Element.Grass)] Element element)
+        {
+            var props = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/RYU/Data/GameDatabase.asset").props;
+            Assert.IsTrue(props.Any(p => p.element == element && p.bonus == 0f));
         }
 
         [Test]
