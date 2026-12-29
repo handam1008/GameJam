@@ -32,6 +32,15 @@ namespace TinyWorld
             Wobble(body, 2.4f, default, default, V(-0.02f, 0.035f, -0.02f), default, at.x);
         }
 
+        static void Host(Transform parent, string friend, string title, Vector3 at, float yaw, string rule, UnityEngine.Events.UnityAction begin)
+        {
+            var t = Group(title, parent, at, V(0, yaw, 0));
+            Watcher(t, friend, Vector3.zero, 0f);
+            var host = Spot<PlayHost>(t, title, V(0, 0.4f, 1.4f), 3.2f);
+            host.rule = rule;
+            UnityEditor.Events.UnityEventTools.AddPersistentListener(host.begin, begin);
+        }
+
         // ---------- 거목 ----------
 
         // 줄기와 뿌리만 부딪히고 위쪽 가지는 지나가게 한다

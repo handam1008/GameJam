@@ -40,8 +40,14 @@ namespace TinyWorld
         void Awake()
         {
             log.gameObject.SetActive(false);
+            Show(false);
             lengths = new float[river.Length];
             for (int i = 1; i < river.Length; i++) lengths[i] = lengths[i - 1] + Vector3.Distance(river[i - 1], river[i]);
+        }
+
+        void Show(bool on)
+        {
+            foreach (var t in things) t.body.gameObject.SetActive(on);
         }
 
         (Vector3 at, Vector3 way) River(float far)
@@ -62,11 +68,8 @@ namespace TinyWorld
                 along = side = lift = rise = sway = hurt = 0f;
                 speed = 0f;
                 score = 0;
-                foreach (var t in things)
-                {
-                    t.gone = false;
-                    t.body.gameObject.SetActive(true);
-                }
+                foreach (var t in things) t.gone = false;
+                Show(true);
                 log.gameObject.SetActive(true);
                 Game.player.Dismount();
                 Game.player.enabled = false;
@@ -82,7 +85,11 @@ namespace TinyWorld
         {
             aboard = false;
             Game.player.enabled = true;
-            yield return Game.TravelTo(back.position, back.eulerAngles.y, () => log.gameObject.SetActive(false));
+            yield return Game.TravelTo(back.position, back.eulerAngles.y, () =>
+            {
+                log.gameObject.SetActive(false);
+                Show(false);
+            });
         }
 
         protected override void OnDisable()

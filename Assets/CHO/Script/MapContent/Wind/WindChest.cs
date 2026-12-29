@@ -20,7 +20,7 @@ namespace TinyWorld
         {
             if (Free) return base.Use();
             Sfx.Play(Sound.Deny, 0.6f);
-            GameUI.Instance.Toast("바람이 너무 셉니다. 절벽 위 활공대에서 뛰어 고리를 모두 지나 보세요");
+            GameUI.Instance.Toast("바람이 너무 셉니다. 절벽 위 활공대의 바람 달팽이에게 말을 걸고 고리를 모두 지나 보세요");
             return true;
         }
     }
