@@ -219,7 +219,7 @@ namespace TinyWorld
         void UpdateWild()
         {
             if (IsGuardian && Neglected() && HpRatio < 1f && !KeepsWounds) Recover();
-            bool tooFar = Vector3.Distance(transform.position, home) > LeashDistance;
+            bool tooFar = (Brain == null || !Brain.Busy) && Vector3.Distance(transform.position, home) > LeashDistance;
             if (!Fair(target)) target = null;
             if (tooFar) homeUntil = Time.time + HomeSeconds;
             if (Time.time < homeUntil && !dashing)
