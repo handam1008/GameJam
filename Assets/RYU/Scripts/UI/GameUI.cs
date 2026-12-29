@@ -75,6 +75,8 @@ namespace TinyWorld
         public Button startButton;
         public Text startLabel;
         [Tooltip("저장을 지우고 처음부터")] public Button resetButton;
+        public Button settingsButton;
+        public GameObject settingsPage;
 
         [Header("비바리움")]
         public VivariumPanel vivarium;
@@ -106,6 +108,7 @@ namespace TinyWorld
             crosshairSize = crosshair.rectTransform.sizeDelta;
 
             title.gameObject.SetActive(true);
+            settingsPage.SetActive(false);
             hud.SetActive(false);
             vivarium.gameObject.SetActive(false);
             ending.gameObject.SetActive(false);
@@ -119,11 +122,13 @@ namespace TinyWorld
             resetButton.gameObject.SetActive(GameManager.Instance.HasSave);
             startButton.onClick.AddListener(() => GameManager.Instance.StartGame());
             resetButton.onClick.AddListener(() => GameManager.Instance.Restart());
+            settingsButton.onClick.AddListener(() => ShowSettings(true));
             foreach (var button in closeButtons) button.onClick.AddListener(() => GameManager.Instance.ClosePage());
             restartButton.onClick.AddListener(() => GameManager.Instance.Restart());
 
             UiMotion.Pop(titleLogo, 0.5f);
             UiMotion.Pop(startButton.transform, 0f, 0.35f);
+            UiMotion.Pop(settingsButton.transform, 0f, 0.4f);
             UiMotion.Pop(resetButton.transform, 0f, 0.45f);
         }
 
@@ -399,11 +404,19 @@ namespace TinyWorld
             yield return fade.DOFade(to, 0.35f).SetUpdate(true).SetLink(gameObject).WaitForCompletion();
         }
 
+        public void ShowSettings(bool open)
+        {
+            Sfx.Play(Sound.Page, 0.5f);
+            Toggle(title.gameObject, !open);
+            Toggle(settingsPage, open);
+        }
+
         public void HideTitle()
         {
             title.interactable = title.blocksRaycasts = false;
             Timeline()
                 .Append(startButton.transform.DOScale(0f, 0.22f).SetEase(Curve.InBack))
+                .Join(settingsButton.transform.DOScale(0f, 0.22f).SetEase(Curve.InBack))
                 .Join(resetButton.transform.DOScale(0f, 0.22f).SetEase(Curve.InBack))
                 .Join(titleLogo.DOScale(1.25f, 0.5f).SetEase(Curve.InBack))
                 .Insert(0.2f, title.DOFade(0f, 0.32f))

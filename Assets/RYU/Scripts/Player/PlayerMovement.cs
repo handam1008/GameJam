@@ -12,6 +12,7 @@ namespace TinyWorld
         const float CoyoteSeconds = 0.12f;
         const float SwimScale = 0.6f;
         const float DiveSpeed = 3.9f;
+        const float GlideFall = 2.5f;
 
         public float moveSpeed = 7f;
         public float dodgeSpeed = 17f;
@@ -25,6 +26,7 @@ namespace TinyWorld
         IPose pose;
         IField field;
         ThirdPersonCamera view;
+        WallClimb wall;
 
         Vector2 stick;
         Vector3 dodgeDirection;
@@ -34,13 +36,16 @@ namespace TinyWorld
 
         public bool Dodging => dodgeLeft > 0f;
         bool Riding => rider.Mount != null;
-        bool OnSteep => !motor.Swimming && motor.Grounded && slope.y < WalkableSlope;
+        bool Gliding => rising && Riding && rider.Mount.Element == Element.Wind && !motor.Grounded && !motor.Swimming && motor.FallSpeed < 0f;
+        public bool OnSteep => !motor.Swimming && motor.Grounded && slope.y < WalkableSlope && !Footing;
+        bool Footing => Physics.Raycast(motor.transform.position + Vector3.up * 0.5f, Vector3.down, out var ground, 0.95f, WorldLayout.Solid, QueryTriggerInteraction.Ignore) && ground.normal.y >= WalkableSlope;
         Vector3 Heading => Quaternion.Euler(0f, view.Yaw, 0f) * new Vector3(stick.x, 0f, stick.y).normalized;
 
         public float RunRatio
         {
             get
             {
+                if (wall.Holding) return field.CanControl && wall.Moving ? 1f : 0f;
                 Vector3 velocity = motor.Velocity;
                 velocity.y = 0f;
                 return Mathf.Clamp01(velocity.magnitude / moveSpeed);
@@ -55,6 +60,7 @@ namespace TinyWorld
             this.pose = pose;
             this.field = field;
             this.view = view;
+            wall = new WallClimb(motor, rider);
         }
 
         public void Connect()
@@ -87,7 +93,11 @@ namespace TinyWorld
             return field.CanControl && rising ? DiveSpeed : 0f;
         }
 
-        public void Tick() => dodgeWait -= Time.deltaTime;
+        public void Tick()
+        {
+            dodgeWait -= Time.deltaTime;
+            wall.Tick();
+        }
 
         public void Control()
         {
@@ -102,6 +112,13 @@ namespace TinyWorld
         void Jump()
         {
             if (!field.CanControl || motor.Submerged) return;
+            if (wall.Holding)
+            {
+                wall.Leap(jumpSpeed * 0.8f);
+                pose.Squash(-1f);
+                Sfx.Play(Sound.Jump, 0.6f);
+                return;
+            }
             if (!motor.Swimming && (airTime > CoyoteSeconds || OnSteep || motor.FallSpeed > 0f)) return;
             motor.FallSpeed = Riding ? jumpSpeed * 1.15f : jumpSpeed;
             airTime = CoyoteSeconds;
@@ -132,14 +149,17 @@ namespace TinyWorld
 
         void Walk(Vector3 direction)
         {
-            if (Climb(direction)) return;
+            if (Climb(direction) || Stick(direction)) return;
             motor.Face(direction);
             bool windy = motor.FallSpeed < 0f && WorldLayout.ElementAt(motor.transform.position) == Element.Wind;
-            motor.GravityScale = windy ? 0.4f : 1f;
+            bool gliding = Gliding;
+            motor.GravityScale = gliding ? 0f : windy ? 0.4f : 1f;
+            if (gliding) Glide();
             float speed = (Riding ? rideSpeed : moveSpeed) * field.SpeedScale * motor.Pace * (motor.Swimming ? SwimScale : 1f);
-            Vector3 slide = OnSteep ? new Vector3(slope.x, 0f, slope.z).normalized * 7f : Vector3.zero;
+            Vector3 velocity = direction * speed;
+            if (OnSteep) velocity = Slide(velocity);
             bool swam = motor.Swimming;
-            motor.Move(direction * speed + slide);
+            motor.Move(velocity);
             if (motor.Swimming)
             {
                 if (!swam && airSpeed < -4f) Splash();
@@ -147,6 +167,21 @@ namespace TinyWorld
                 return;
             }
             Land();
+        }
+
+        Vector3 Slide(Vector3 velocity)
+        {
+            Vector3 outward = new Vector3(slope.x, 0f, slope.z);
+            float steepness = outward.magnitude;
+            outward /= steepness;
+            velocity -= outward * Mathf.Min(0f, Vector3.Dot(velocity, outward));
+            return velocity + outward * (Mathf.Max(2f, -motor.FallSpeed) * slope.y / steepness);
+        }
+
+        void Glide()
+        {
+            motor.FallSpeed = Mathf.Lerp(motor.FallSpeed, -GlideFall, 6f * Time.deltaTime);
+            if (UnityEngine.Random.value < 20f * Time.deltaTime) Fx.Trail(motor.Center + UnityEngine.Random.insideUnitSphere, Palette.Wind, 0.5f);
         }
 
         bool Climb(Vector3 direction)
@@ -164,6 +199,14 @@ namespace TinyWorld
             }
             if (direction != Vector3.zero || motor.Grounded || motor.FallSpeed > 0f) return false;
             motor.FallSpeed = 0f;
+            return true;
+        }
+
+        bool Stick(Vector3 direction)
+        {
+            if (!wall.Holding && !wall.Grab(direction)) return false;
+            airTime = airSpeed = 0f;
+            wall.Crawl(stick, climbSpeed * field.SpeedScale * motor.Pace);
             return true;
         }
 

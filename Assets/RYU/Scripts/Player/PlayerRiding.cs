@@ -56,7 +56,7 @@ namespace TinyWorld
         {
             if (Mount == null) return;
             Mount.SetRidden(false);
-            Mount.Teleport(body.position + body.right * 1.6f + Vector3.up * 0.3f);
+            Mount.Teleport(body.position + body.right * 1.6f + body.up * 0.3f);
             Mount = null;
         }
     }
