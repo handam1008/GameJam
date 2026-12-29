@@ -27,6 +27,11 @@ namespace TinyWorld
         void Paddle()
         {
             wait = 0.45f;
+            if (motor.Submerged)
+            {
+                Fx.Burst(motor.Center, Palette.Cream, 3, 1.2f);
+                return;
+            }
             var at = motor.transform.position;
             Fx.Ring(new Vector3(at.x, WorldLayout.WaterLevel, at.z), Palette.Cream.Alpha(0.6f), 1.3f, 0.7f);
             Sfx.Play(Sound.Water, 0.18f, 0.2f);

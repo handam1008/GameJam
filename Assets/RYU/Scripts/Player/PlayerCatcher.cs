@@ -3,11 +3,8 @@ using UnityEngine;
 
 namespace TinyWorld
 {
-    [Serializable]
     public class PlayerCatcher : IInputListener, IControllable
     {
-        public float catchReach = 5f;
-
         ICatchInput input;
         IMotor motor;
         IRider rider;
@@ -16,7 +13,7 @@ namespace TinyWorld
         PlayerAim aim;
         bool held;
 
-        public IShrinkable Aimed => aim.Shrinkable(catchReach);
+        public IShrinkable Aimed => aim.Shrinkable(supplies.Weapon.catchReach);
 
         public void Init(ICatchInput input, IMotor motor, IRider rider, ISupplies supplies, PlayerNet net, PlayerAim aim)
         {
@@ -42,7 +39,7 @@ namespace TinyWorld
         {
             var target = Aimed;
             bool needsNet = target is Creature && !supplies.AnyNet;
-            net.Swing(target == null || needsNet ? (Action)null : () => Hit(target));
+            net.Swing(supplies.Weapon.interval, target == null || needsNet ? (Action)null : () => Hit(target));
             Sfx.Play(Sound.Dodge, 0.6f, 0.15f);
             motor.Face(target != null ? target.Center - motor.Center : aim.Forward, 100f);
             if (needsNet) Refuse("그물이 없습니다. C로 만드세요");

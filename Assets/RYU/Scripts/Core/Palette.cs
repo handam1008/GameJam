@@ -31,6 +31,7 @@ namespace TinyWorld
         public static readonly Color Water = Hex("3FA9F5");
         public static readonly Color Wind = Hex("6FE3BC");
         public static readonly Color Earth = Hex("D09A52");
+        public static readonly Color Ice = Hex("A6E3FF");
 
         static Color Hex(string hex)
         {

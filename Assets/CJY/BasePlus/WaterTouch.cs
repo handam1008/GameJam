@@ -97,7 +97,7 @@ namespace BasePlus
             float dt = Time.deltaTime;
             var at = player.transform.position;
             if (dt > 0f) Track(at, dt);
-            if (wet) DrawBody();
+            if (wet && !player.Submerged) DrawBody();
         }
 
         void Track(Vector3 at, float dt)
@@ -109,6 +109,7 @@ namespace BasePlus
             float before = rise;
             rise = jumped ? 0f : moved.y / dt;
 
+            if (player.Submerged) return;
             bool now = at.y < Level - (wet ? -0.05f : 0.05f) && OverWater(at.x, at.z);
             float scale = mount != null ? 1.5f : 1f;
             if (now) swamp = InSwamp(at);

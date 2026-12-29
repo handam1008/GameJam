@@ -38,6 +38,8 @@ namespace SnailPlus
             game = FindAnyObjectByType<GameManager>();
             game.database = Instantiate(game.database);
             game.database.species = game.database.species.Select(Renamed).ToArray();
+            game.PickSpecies = Pick;
+            game.PickLevel = PickLevel;
             foreach (var zone in FindObjectsByType<WildZone>()) Settle(zone);
         }
 
@@ -67,29 +69,21 @@ namespace SnailPlus
             }
             zone.guardian = Current(zone.guardian);
             zone.species = zone.species.Select(Current).ToArray();
-            if (zone.creatureCount == 0 || !string.IsNullOrEmpty(zone.alphaName)) return;
-
-            var living = Enumerable.Range(0, zone.creatureCount).Select(i => zone.species[i % zone.species.Length]).ToList();
-
-            zone.creatureCount = 0;
-            foreach (var group in living.GroupBy(s => s)) Split(zone, group.Key, group.Count());
         }
 
-        /// 레벨 범위는 지역마다 하나뿐이라, 종류마다 같은 자리에 지역을 하나씩 겹쳐 둔다.
-        void Split(WildZone zone, SpeciesData species, int count)
+        /// 있는 등급끼리 비중대로 하나를 뽑고, 그 등급 안에서 고르게 고른다.
+        SpeciesData Pick(SpeciesData[] kinds)
         {
-            var go = new GameObject($"{zone.name} {species.name}");
-            go.SetActive(false);
-            go.transform.SetParent(zone.transform, false);
-            var own = go.AddComponent<WildZone>();
-            own.species = new[] { species };
-            own.props = new PropData[0];
-            own.radius = zone.radius;
-            own.propRadius = zone.propRadius;
-            own.respawnSeconds = zone.respawnSeconds;
-            own.creatureCount = count;
-            (own.minLevel, own.maxLevel) = Levels(config.RuleOf(species), (zone.minLevel + zone.maxLevel) * 0.5f);
-            go.SetActive(true);
+            var groups = kinds.GroupBy(config.RuleOf).ToList();
+            float roll = Random.value * groups.Sum(g => g.Key.weight);
+            var chosen = groups.FirstOrDefault(g => (roll -= g.Key.weight) <= 0f) ?? groups[0];
+            return chosen.ElementAt(Random.Range(0, chosen.Count()));
+        }
+
+        int PickLevel(SpeciesData species, WildZone zone)
+        {
+            var (min, max) = Levels(config.RuleOf(species), (zone.minLevel + zone.maxLevel) * 0.5f);
+            return Random.Range(min, max + 1);
         }
 
         /// 등급의 최소~최대 안에서, 어려운 지역일수록 높은 쪽을 쓴다.

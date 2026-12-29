@@ -34,6 +34,9 @@ namespace TinyWorld
         [TestCase(Element.Fire, Element.Wind)]
         [TestCase(Element.Wind, Element.Earth)]
         [TestCase(Element.Earth, Element.Water)]
+        [TestCase(Element.Fire, Element.Ice)]
+        [TestCase(Element.Ice, Element.Grass)]
+        [TestCase(Element.Grass, Element.Water)]
         public void Advantage_IsStrongOneWayAndWeakTheOther(Element winner, Element loser)
         {
             Assert.AreEqual(ElementChart.Strong, ElementChart.Multiplier(winner, loser));

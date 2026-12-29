@@ -11,6 +11,7 @@ namespace TinyWorld
         const float WalkableSlope = 0.62f;
         const float CoyoteSeconds = 0.12f;
         const float SwimScale = 0.6f;
+        const float DiveSpeed = 3.9f;
 
         public float moveSpeed = 7f;
         public float dodgeSpeed = 17f;
@@ -29,6 +30,7 @@ namespace TinyWorld
         Vector3 dodgeDirection;
         Vector3 slope = Vector3.up;
         float dodgeLeft, dodgeWait, airTime, airSpeed;
+        bool rising, diving;
 
         public bool Dodging => dodgeLeft > 0f;
         bool Riding => rider.Mount != null;
@@ -60,6 +62,8 @@ namespace TinyWorld
             input.Moved += Steer;
             input.JumpPressed += Jump;
             input.DodgePressed += Dodge;
+            input.RiseHeld += Rise;
+            input.DiveHeld += Dive;
         }
 
         public void Disconnect()
@@ -67,11 +71,20 @@ namespace TinyWorld
             input.Moved -= Steer;
             input.JumpPressed -= Jump;
             input.DodgePressed -= Dodge;
+            input.RiseHeld -= Rise;
+            input.DiveHeld -= Dive;
         }
 
         public void Touch(Vector3 normal)
         {
             if (normal.y > 0.05f) slope = normal;
+        }
+
+        public float SwimSpeed(bool submerged, float drift)
+        {
+            if (field.CanControl && diving) return -DiveSpeed;
+            if (!submerged) return drift;
+            return field.CanControl && rising ? DiveSpeed : 0f;
         }
 
         public void Tick() => dodgeWait -= Time.deltaTime;
@@ -83,10 +96,12 @@ namespace TinyWorld
         }
 
         void Steer(Vector2 value) => stick = value;
+        void Rise(bool value) => rising = value;
+        void Dive(bool value) => diving = value;
 
         void Jump()
         {
-            if (!field.CanControl) return;
+            if (!field.CanControl || motor.Submerged) return;
             if (!motor.Swimming && (airTime > CoyoteSeconds || OnSteep || motor.FallSpeed > 0f)) return;
             motor.FallSpeed = Riding ? jumpSpeed * 1.15f : jumpSpeed;
             airTime = CoyoteSeconds;

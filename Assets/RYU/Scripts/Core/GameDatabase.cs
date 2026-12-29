@@ -15,6 +15,8 @@ namespace TinyWorld
         public GameObject egg;
         public GameObject berry;
         public GameObject cake;
+        [Tooltip("잠자리채, 긴 나비채, 대형 뜰채, 그물 총 순서")] public GameObject[] weapons;
+        public GameObject cotton;
 
         [Header("효과")]
         public Material glowDot;

@@ -127,6 +127,7 @@ namespace TinyWorld
         public static void Skill(Element element, Vector3 center, float radius)
         {
             Color color = ElementChart.Color(element);
+            Color shade = element == Element.Ice ? Palette.Cream : Palette.StoneDark;
             Circle(center, color, radius, 1f);
             Ring(center, color, radius * 1.5f, 0.55f);
             Flash(center + Vector3.up, color, radius * 2.4f, 0.3f);
@@ -163,12 +164,12 @@ namespace TinyWorld
                             float angle = (i + ring * 0.3f) * Mathf.PI * 2f / (ring * 5);
                             var side = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
                             var tilt = Quaternion.FromToRotation(Vector3.up, (Vector3.up * 2f + side * (ring - 1)).normalized).eulerAngles;
-                            Piece(instance.crystals, center + side * (ring * radius / 3.4f) + Vector3.up * 0.4f, Vector3.zero, Color.Lerp(Palette.Earth, Palette.StoneDark, Random.value * 0.6f), Random.Range(1.7f, 2.6f), 0.85f + ring * 0.08f, tilt);
+                            Piece(instance.crystals, center + side * (ring * radius / 3.4f) + Vector3.up * 0.4f, Vector3.zero, Color.Lerp(color, shade, Random.value * 0.6f), Random.Range(1.7f, 2.6f), 0.85f + ring * 0.08f, tilt);
                         }
                     for (int i = 0; i < 22; i++)
                     {
                         var v = Random.onUnitSphere * 6f;
-                        Piece(instance.rocks, center + Vector3.up * 0.5f, new Vector3(v.x, Random.Range(5f, 11f), v.z), Palette.StoneDark, Random.Range(0.2f, 0.5f), 1f, Random.insideUnitSphere * 360f);
+                        Piece(instance.rocks, center + Vector3.up * 0.5f, new Vector3(v.x, Random.Range(5f, 11f), v.z), shade, Random.Range(0.2f, 0.5f), 1f, Random.insideUnitSphere * 360f);
                     }
                     Dust(center, 30);
                     break;

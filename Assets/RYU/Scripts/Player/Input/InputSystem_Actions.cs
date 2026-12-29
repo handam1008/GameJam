@@ -205,6 +205,16 @@ namespace TinyWorld
                     ""priority"": 0
                 },
                 {
+                    ""name"": ""Dive"",
+                    ""type"": ""Button"",
+                    ""id"": ""7a6e59e7-2e7c-4b70-8001-8a55c0ab6709"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
                     ""name"": ""Slot"",
                     ""type"": ""PassThrough"",
                     ""id"": ""5877be42-5415-4b44-a38e-f429a35135a3"",
@@ -576,6 +586,17 @@ namespace TinyWorld
                     ""processors"": """",
                     ""groups"": ""Keyboard&Mouse"",
                     ""action"": ""Recall"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""d0c7f2d2-6236-42c0-bcab-a7d9df17c8c3"",
+                    ""path"": ""<Keyboard>/leftCtrl"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard&Mouse"",
+                    ""action"": ""Dive"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -1250,6 +1271,7 @@ namespace TinyWorld
             m_Player_Cake = m_Player.FindAction("Cake", throwIfNotFound: true);
             m_Player_Skill = m_Player.FindAction("Skill", throwIfNotFound: true);
             m_Player_Recall = m_Player.FindAction("Recall", throwIfNotFound: true);
+            m_Player_Dive = m_Player.FindAction("Dive", throwIfNotFound: true);
             m_Player_Slot = m_Player.FindAction("Slot", throwIfNotFound: true);
             // UI
             m_UI = asset.FindActionMap("UI", throwIfNotFound: true);
@@ -1355,6 +1377,7 @@ namespace TinyWorld
         private readonly InputAction m_Player_Cake;
         private readonly InputAction m_Player_Skill;
         private readonly InputAction m_Player_Recall;
+        private readonly InputAction m_Player_Dive;
         private readonly InputAction m_Player_Slot;
         /// <summary>
         /// Provides access to input actions defined in input action map "Player".
@@ -1411,6 +1434,10 @@ namespace TinyWorld
             /// Provides access to the underlying input action "Player/Recall".
             /// </summary>
             public InputAction @Recall => m_Wrapper.m_Player_Recall;
+            /// <summary>
+            /// Provides access to the underlying input action "Player/Dive".
+            /// </summary>
+            public InputAction @Dive => m_Wrapper.m_Player_Dive;
             /// <summary>
             /// Provides access to the underlying input action "Player/Slot".
             /// </summary>
@@ -1474,6 +1501,9 @@ namespace TinyWorld
                 @Recall.started += instance.OnRecall;
                 @Recall.performed += instance.OnRecall;
                 @Recall.canceled += instance.OnRecall;
+                @Dive.started += instance.OnDive;
+                @Dive.performed += instance.OnDive;
+                @Dive.canceled += instance.OnDive;
                 @Slot.started += instance.OnSlot;
                 @Slot.performed += instance.OnSlot;
                 @Slot.canceled += instance.OnSlot;
@@ -1521,6 +1551,9 @@ namespace TinyWorld
                 @Recall.started -= instance.OnRecall;
                 @Recall.performed -= instance.OnRecall;
                 @Recall.canceled -= instance.OnRecall;
+                @Dive.started -= instance.OnDive;
+                @Dive.performed -= instance.OnDive;
+                @Dive.canceled -= instance.OnDive;
                 @Slot.started -= instance.OnSlot;
                 @Slot.performed -= instance.OnSlot;
                 @Slot.canceled -= instance.OnSlot;
@@ -1901,6 +1934,13 @@ namespace TinyWorld
             /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnRecall(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Dive" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnDive(InputAction.CallbackContext context);
             /// <summary>
             /// Method invoked when associated input action "Slot" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
             /// </summary>
