@@ -1,13 +1,16 @@
+using System.Collections.Generic;
 using System.Reflection;
 using TinyWorld;
 using UnityEngine;
 
 namespace BasePlus
 {
-    /// 원래 게임의 판정(0) 앞뒤에 붙어 규칙만 바꾼다. 탄 달팽이가 지형 피해를 대신 받고, 보스가 더 일찍 포기한다.
+    /// 원래 게임의 판정(0) 앞뒤에 붙어 규칙만 바꾼다. 탄 달팽이가 지형 피해를 대신 받고, 보스와 야생 달팽이가 더 일찍 포기한다.
     public class Rules
     {
-        const float ArenaRatio = 0.8f, GuardianLeash = 24f;
+        const float ArenaRatio = 0.8f;
+        // 야생 달팽이가 제자리에서 이만큼 벗어나면 쫓기를 그만둔다. FixedLeash는 원래 게임에 박혀 있는 거리
+        const float FixedLeash = 24f, Leash = 12f, Care = 24f;
         const float Tick = 0.35f;
 
         static readonly BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
@@ -17,8 +20,8 @@ namespace BasePlus
 
         readonly Host host;
         readonly float heat, poison, lava, drown;
-        Creature mount, strayed;
-        Vector3 home;
+        readonly List<(Creature who, Vector3 home, Vector3 moved)> strayed = new List<(Creature, Vector3, Vector3)>();
+        Creature mount;
         float breath = 1f, air = 1f, pending, tickLeft;
         string status = "";
         bool warned;
@@ -117,31 +120,36 @@ namespace BasePlus
             ui.airBar.fill.color = breath < 0.35f ? Palette.Danger : Palette.Cream;
         }
 
-        // ---------- 수호신 ----------
-        /// 수호신이 제자리에서 포기하는 거리는 고정이라, 판정하는 동안만 제자리를 그만큼 멀리 둔다.
+        // ---------- 쫓기를 그만두는 거리 ----------
+        /// 포기하는 거리는 원래 게임에 고정돼 있어, 너무 멀리 나온 달팽이만 판정하는 동안 제자리를 그 거리 밖에 둔다.
         void PullLeash()
         {
             LetLeash();
+            var player = Game.player.transform.position;
             foreach (var c in Combatant.All)
             {
-                if (!(c is Creature guardian) || !guardian.IsGuardian || guardian.Team != Team.Wild) continue;
-                var at = guardian.transform.position;
-                var real = (Vector3)Home.GetValue(guardian);
-                float away = Vector3.Distance(at, real);
-                if (away <= GuardianLeash * ArenaRatio || away > GuardianLeash) continue;
-                strayed = guardian;
-                home = real;
-                Home.SetValue(guardian, at + (real - at) * ((GuardianLeash + 0.1f) / away));
-                return;
+                if (!(c is Creature wild) || wild.Team != Team.Wild) continue;
+                var at = wild.transform.position;
+                if (!wild.IsAggressive && (at - player).sqrMagnitude > Care * Care) continue;
+                var home = (Vector3)Home.GetValue(wild);
+                float away = Vector3.Distance(at, home);
+                if (away <= Leash || away > FixedLeash) continue;
+                var moved = at + (home - at) * ((FixedLeash + 0.1f) / away);
+                Home.SetValue(wild, moved);
+                strayed.Add((wild, home, moved));
             }
         }
 
         void LetLeash()
         {
-            if (strayed == null) return;
-            Home.SetValue(strayed, home);
-            Wander.SetValue(strayed, home);
-            strayed = null;
+            foreach (var (who, home, moved) in strayed)
+            {
+                // 그 사이 사라졌다가 다른 자리에 새로 나온 달팽이는 건드리지 않는다.
+                if (who == null || (Vector3)Home.GetValue(who) != moved) continue;
+                Home.SetValue(who, home);
+                Wander.SetValue(who, home);
+            }
+            strayed.Clear();
         }
     }
 
