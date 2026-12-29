@@ -730,7 +730,7 @@ namespace TinyWorld
         IEnumerator OpenGate()
         {
             yield return new WaitForSeconds(3f);
-            GameUI.Instance.Banner("북쪽 관문이 열렸습니다", "");
+            GameUI.Instance.Banner("소라산 관문이 열렸습니다", "");
             Sfx.Play(Sound.Gate);
             Feel.Shake(0.7f);
             Vector3 closed = gate.position;

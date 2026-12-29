@@ -9,7 +9,7 @@ namespace TinyWorld
 
         public SpeciesData species;
         public string title;
-        public int level = 9;
+        public int level = 20;
         public float respawnSeconds = 300f;
 
         Creature live;
