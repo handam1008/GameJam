@@ -1,0 +1,77 @@
+using System.Linq;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+namespace TinyWorld
+{
+    public class MapContentTests
+    {
+        [Test]
+        public void Track_GoesOnceAroundAndKeepsLanesApart()
+        {
+            var track = new GameObject("Track").AddComponent<RaceTrack>();
+            track.transform.localScale = new Vector3(30f, 1f, 20f);
+            track.Measure();
+            Assert.AreEqual(158.7f, track.Length, 1f);
+            Assert.Less(Vector3.Distance(track.At(0f, 1f), track.At(track.Length, 1f)), 0.1f);
+            Assert.Greater(Vector3.Distance(track.At(40f, 0.8f), track.At(40f, 0.88f)), 1.2f);
+            Assert.Greater(Vector3.Dot(track.Facing(0f, 1f) * Vector3.forward, Vector3.right), 0.9f);
+            Object.DestroyImmediate(track.gameObject);
+        }
+
+        [Test]
+        public void Race_HasTwentyDifferentEvents()
+        {
+            Assert.AreEqual(20, RaceEvent.All.Select(e => e.Title).Distinct().Count());
+        }
+
+        [TestCase(1, 200)]
+        [TestCase(2, 150)]
+        [TestCase(3, 100)]
+        [TestCase(4, 0)]
+        [TestCase(0, 0)]
+        public void Bet_PaysByPlace(int place, int expected)
+        {
+            var race = new GameObject("Race").AddComponent<SnailRace>();
+            Assert.AreEqual(expected, race.Payout(100, place));
+            Object.DestroyImmediate(race.gameObject);
+        }
+
+        [Test]
+        public void OldSave_StartsWithGold()
+        {
+            Assert.AreEqual(SaveData.StartGold, JsonUtility.FromJson<SaveData>("{\"level\":3}").gold);
+            Assert.AreEqual(70, JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(new SaveData { gold = 70 })).gold);
+        }
+
+        [Test]
+        public void Notes_SurviveSaveAndOldSavesOpen()
+        {
+            var notes = new Notes();
+            notes.Write("met.someone", 14.25f);
+            var file = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(new SaveData { notes = notes.Save() }));
+            var loaded = new Notes();
+            loaded.Load(file.notes);
+            Assert.AreEqual(14.25f, loaded.Read("met.someone"));
+
+            var old = new Notes();
+            old.Load(JsonUtility.FromJson<SaveData>("{\"version\":1}").notes);
+            Assert.IsFalse(old.Has("met.someone"));
+        }
+
+        [Test]
+        public void EveryNpc_CanTalk()
+        {
+            var content = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CHO/MapContent/Map Content.prefab");
+            foreach (var npc in content.GetComponentsInChildren<SnailNpc>())
+            {
+                Assert.IsNotEmpty(npc.dialogue.speaker);
+                Assert.IsNotEmpty(npc.dialogue.first);
+                Assert.IsNotEmpty(npc.dialogue.again);
+                foreach (var choice in npc.dialogue.choices)
+                    if (choice.startsJob) { Assert.IsNotNull(npc.job); Assert.IsNotEmpty(choice.notReady); }
+            }
+        }
+    }
+}

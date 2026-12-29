@@ -31,7 +31,7 @@ namespace BasePlus
         CreatureInstance[] Slots => Game.Vivarium.Slots;
         public CreatureInstance Snail => Slots[Selected];
         float Wait => Mathf.Max(0f, readyAt - Time.time);
-        bool Free => Game.CanControl && !host.Desk.Near && Game.NearLandmark == null;
+        bool Free => Game.CanControl && !host.Desk.Near && Game.NearLandmark == null && Game.NearInteractable == null;
 
         public SnailPick(Host host)
         {

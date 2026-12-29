@@ -31,6 +31,7 @@ namespace TinyWorld
         public float Attack => (swingDamage + damagePerLevel * (Growth.Level - 1)) * game.Workshop.Weapon.damage;
         public Combatant FocusTarget => attack.Target;
         public Creature Mount => riding.Mount;
+        public bool Surfing => Mount != null && Mount.OnBoard;
         public bool CanRide => riding.CanRide;
         public float RunBlend => visual.RunBlend;
         public bool Grounded => Body.isGrounded;
@@ -133,6 +134,7 @@ namespace TinyWorld
             Projectile.Launch(this, from, direction, speed, Attack, Element.None, target, game.database.cotton, range / speed);
 
         protected override float SwimSpeed(float lift) => movement.SwimSpeed(lift > SubmergedDepth, base.SwimSpeed(lift));
+        protected override float FloatHeight => Surfing ? WorldLayout.WaterLevel - 0.08f : base.FloatHeight;
 
         public override void TakeDamage(float amount, Element element, Combatant source)
         {

@@ -198,14 +198,15 @@ namespace BasePlus
             // 내리막에서는 땅에 닿은 판정이 한두 프레임씩 끊긴다. 그때마다 점프 자세가 섞이지 않게 잠깐 기다린다.
             offGround = riding || swims || grounded ? 0f : offGround + dt;
             bool off = offGround > FlickerSeconds;
-            sit = Mathf.MoveTowards(sit, riding ? 1f : 0f, 6f * dt);
+            bool surfing = riding && player.Surfing;
+            sit = Mathf.MoveTowards(sit, riding && !surfing ? 1f : 0f, 6f * dt);
             air = Mathf.Lerp(air, off ? 1f : 0f, 1f - Mathf.Exp(-12f * dt));
             swim = Mathf.MoveTowards(swim, swims ? Mathf.Clamp01(run * 2f) : 0f, 4f * dt);
             gait = Mathf.Lerp(gait, run, 1f - Mathf.Exp(-14f * dt));
             Feel(dt, off);
             float walk = gait * (1f - sit) * (1f - air) * (1f - swim);
             Carry(time, walk, run, riding);
-            Pose(time, walk);
+            Pose(time, surfing ? 0f : walk, surfing);
             Sway(dt);
         }
 
@@ -255,7 +256,7 @@ namespace BasePlus
             offset.localPosition = Quaternion.Inverse(model.localRotation) * (lean * offsetHome + shift);
         }
 
-        void Pose(float time, float walk)
+        void Pose(float time, float walk, bool surfing)
         {
             var root = transform.rotation;
             float phase = time * StrideSpeed, wave = Mathf.Sin(phase), step = Mathf.Cos(phase), kick = Mathf.Sin(time * 9f) * 12f * swim;
@@ -265,10 +266,11 @@ namespace BasePlus
             float bank = Mathf.Clamp(turning * -0.035f, -11f, 11f) * (1f - swim);
             float fall = Mathf.Clamp(-velocity.y / 12f, -0.6f, 1f) * air;
             var swing = Swing(out float strike);
+            float surf = surfing ? 1f : 0f;
 
             // 골반: 디딘 다리 쪽으로 무게를 옮기며, 드는 다리 쪽이 내려간다. 서 있을 때는 짝다리로 천천히 무게를 바꾼다.
             var hipTurn = Quaternion.Euler(walk * (2f + beat * -2f) + tilt.z * 0.35f, wave * -9f * walk + swing.y * 0.3f, step * -5f * walk + shift * -3.5f + bank * 0.4f);
-            var hipMove = new Vector3(step * -0.045f * walk + shift * 0.05f, -0.012f * stand * (1f + breath * 0.5f) - Mathf.Abs(shift) * 0.008f - dip - strike * 0.03f, strike * 0.03f) * size;
+            var hipMove = new Vector3(step * -0.045f * walk + shift * 0.05f, -0.012f * stand * (1f + breath * 0.5f) - Mathf.Abs(shift) * 0.008f - dip - strike * 0.03f - surf * 0.052f, strike * 0.03f) * size;
             // 허리와 가슴은 골반과 반대로 비틀리고, 위로 갈수록 조금씩 늦게 따라온다.
             var low = Quaternion.Euler(breath * still + walk * (3f + beat * 1.5f) + tilt.z * 0.7f + swing.x * 0.4f + sit * 4f - fall * 6f, wave * 2f * walk + swing.y * 0.6f, step * 1.5f * walk + shift * 2f + bank * 0.7f - tilt.x * 0.5f);
             var high = Quaternion.Euler(breath * 2.4f * still + walk * (6f + beatLate * 3f) + tilt.z + swing.x + sit * 3f - fall * 8f, late * 13f * walk + shift * 2f + swing.y, step * 4f * walk + shift * 3.5f + bank - tilt.x * 0.8f);
@@ -282,6 +284,12 @@ namespace BasePlus
             Leg(root, thighL, shinL, footL, toeL, hipTurn, hipMove, -1f, Thigh(wave, walk) - air * 20f - tuck * 22f + kick, Knee(phase, walk) + tuck * 26f);
             Leg(root, thighR, shinR, footR, toeR, hipTurn, hipMove, 1f, Thigh(-wave, walk) + air * 10f - kick, Knee(phase + Mathf.PI, walk) + tuck * 12f);
 
+            if (surfing)
+            {
+                low *= Quaternion.Euler(5f, -20f, 0f);
+                high *= Quaternion.Euler(7f, -30f, 0f);
+                gaze *= Quaternion.Euler(-5f, -52f, 0f);
+            }
             spine.Turn(root, low);
             chest.Turn(root, high);
             neck.Turn(root, Quaternion.Slerp(high, gaze, 0.45f));
@@ -294,8 +302,8 @@ namespace BasePlus
             clavR.Turn(root, high * Quaternion.Euler(0f, late * 9f * walk, shrug));
             float drift = Mathf.Sin(time * 2.4f - 0.8f) * 2.5f * still, flick = Mathf.Sin(phase - 1.1f) * walk;
             Arm(root, high, armL, foreL, handL, -1f, late * -36f * walk - sit * 40f + drift + strike * 26f + tilt.z * 1.4f - swim * (140f + Mathf.Sin(time * 4.5f) * 30f),
-                68f - walk * 4f - air * 34f - fall * 26f + drift - Mathf.Abs(bank) - strike * 14f, 16f + walk * (50f - late * 18f) + air * 10f, 6f + flick * 16f);
-            Arm(root, high, armR, foreR, handR, 1f, late * 30f * walk - sit * 40f, 68f - air * 20f, 16f + walk * 46f, 0f);
+                68f - surf * 48f - walk * 4f - air * 34f - fall * 26f + drift - Mathf.Abs(bank) - strike * 14f, 16f + walk * (50f - late * 18f) + air * 10f, 6f + flick * 16f);
+            Arm(root, high, armR, foreR, handR, 1f, late * 30f * walk - sit * 40f, 68f - surf * 48f - air * 20f, 16f + walk * 46f, 0f);
             foreach (var k in left) k.Curl(k.loose * (1f + walk * 0.9f + sit * 0.6f - swim * 0.8f - air * 0.5f) + drift);
             Hold(root, high, late * walk, strike);
         }
@@ -334,7 +342,9 @@ namespace BasePlus
         void Leg(Quaternion root, Bone thigh, Bone shin, Bone foot, Bone toe, Quaternion hipTurn, Vector3 hipMove, float side, float pitch, float knee)
         {
             float bend = knee + sit * 54f + air * 34f + swim * 12f, raise = pitch - sit * 50f;
-            var upper = Quaternion.Euler(raise, 0f, side * 5f * sit);
+            bool surfing = player != null && player.Surfing;
+            if (surfing) { raise = -14f; bend = 28f; }
+            var upper = Quaternion.Euler(raise, 0f, side * (surfing ? 12f : 5f * sit));
             hips.at.position = transform.TransformPoint(hipHome);
             hips.Turn(root, Quaternion.identity);
             thigh.Turn(root, upper);

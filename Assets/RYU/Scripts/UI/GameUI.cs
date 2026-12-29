@@ -49,6 +49,8 @@ namespace TinyWorld
         public GameObject dexPage;
         public GameObject craftPage;
         public GameObject pausePage;
+        public TalkPanel talk;
+        public RacePanel race;
         public Button[] closeButtons;
 
         [Header("알림")]
@@ -184,10 +186,12 @@ namespace TinyWorld
         {
             var target = game.CatchTarget;
             var landmark = game.NearLandmark;
+            var near = game.NearInteractable;
             prompt.color = target is Creature ? Palette.Health(target.CatchChance) : Palette.Cream;
             prompt.text = target is Creature && !game.Workshop.AnyNet ? "좌클릭 때리기"
                 : target is Creature ? $"좌클릭 때리기   우클릭 잡기 {target.CatchChance * 100f:0}%"
                 : landmark != null ? landmark.Prompt
+                : near != null ? near.Prompt
                 : target != null ? $"우클릭 {target.Label}"
                 : game.player.CanRide ? "F 타기" : "";
         }
@@ -243,6 +247,7 @@ namespace TinyWorld
 
         public void Toast(string message)
         {
+            if (race.gameObject.activeSelf) return;
             toast.text = message;
             toastLeft = 3.5f;
         }
@@ -289,6 +294,8 @@ namespace TinyWorld
             dexPage.SetActive(page == Page.Dex);
             craftPage.SetActive(page == Page.Craft);
             pausePage.SetActive(page == Page.Pause);
+            talk.gameObject.SetActive(page == Page.Talk);
+            race.gameObject.SetActive(page == Page.Race);
         }
 
         public void ShowCapture(CreatureInstance creature, bool isNew)

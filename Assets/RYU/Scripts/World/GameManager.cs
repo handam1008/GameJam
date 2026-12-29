@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 
 namespace TinyWorld
 {
-    public enum Page { None, Map, Dex, Craft, Pause }
+    public enum Page { None, Map, Dex, Craft, Pause, Talk, Race }
 
     [DefaultExecutionOrder(-100)]
     public class GameManager : MonoBehaviour, IField, IGatherSite, ICompanions, IPantry
@@ -34,6 +34,8 @@ namespace TinyWorld
         public readonly Vivarium Vivarium = new Vivarium();
         public readonly Workshop Workshop = new Workshop();
         public readonly Dex Dex = new Dex();
+        public readonly Notes Notes = new Notes();
+        public int Gold { get; set; } = SaveData.StartGold;
         public Explored Explored { get; private set; }
         public Hazards Hazards { get; private set; }
         public Page Page { get; private set; }
@@ -83,6 +85,8 @@ namespace TinyWorld
             Workshop.Load(saved);
             Dex.Load(saved, database);
             Explored.Load(saved);
+            Notes.Load(saved.notes);
+            Gold = saved.gold;
             CreaturesCaught = saved.creaturesCaught;
             PropsCaught = saved.propsCaught;
             Births = saved.births;
@@ -108,7 +112,9 @@ namespace TinyWorld
                 playTime = PlayTime,
                 openedVivarium = openedVivarium,
                 summoned = summoned,
-                landmarks = Landmark.All.Where(l => l.Done).Select(l => l.name).ToArray()
+                landmarks = Landmark.All.Where(l => l.Done).Select(l => l.name).ToArray(),
+                notes = Notes.Save(),
+                gold = Gold
             };
             Vivarium.Save(data);
             Workshop.Save(data);
@@ -208,7 +214,7 @@ namespace TinyWorld
         public void TogglePage(Page page)
         {
             if (state == State.Menu && Page == page) { ClosePage(); return; }
-            if (state != State.Field && state != State.Menu) return;
+            if (state != State.Field && state != State.Menu || Page == Page.Race) return;
             if (InBattle && page != Page.Pause) { GameUI.Instance.Toast("전투 중에는 열 수 없습니다"); return; }
             state = State.Menu;
             Page = page;
@@ -459,11 +465,18 @@ namespace TinyWorld
         }
 
         public Landmark NearLandmark => CanControl ? Landmark.Usable(player.transform.position) : null;
+        public Interactable NearInteractable => CanControl ? Interactable.Nearest(player.transform.position) : null;
 
         public bool UseLandmark()
         {
             var landmark = NearLandmark;
-            if (landmark == null) return false;
+            if (landmark == null)
+            {
+                var near = NearInteractable;
+                if (near == null) return false;
+                near.Use();
+                return true;
+            }
             if (landmark.kind == LandmarkKind.Nest && !TakeEgg(landmark)) return true;
             if (landmark.kind == LandmarkKind.Chest) OpenChest(landmark.point.position);
             if (landmark.kind == LandmarkKind.Statue)

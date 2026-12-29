@@ -52,7 +52,7 @@ namespace TinyWorld
         public bool Swimming { get; private set; }
         public bool Submerged { get; private set; }
         protected virtual bool Floats => true;
-        float FloatHeight => WorldLayout.WaterLevel - Body.height * transform.localScale.y * SwimDepth;
+        protected virtual float FloatHeight => WorldLayout.WaterLevel - Body.height * transform.localScale.y * SwimDepth;
 
         protected virtual void OnEnable() => All.Add(this);
         protected virtual void OnDisable() => All.Remove(this);
