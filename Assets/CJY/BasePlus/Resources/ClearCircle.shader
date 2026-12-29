@@ -1,6 +1,6 @@
 Shader "BasePlus/ClearCircle"
 {
-    // 담을 수 있는 것 밑의 마법진. 풀이나 땅에 가려진 부분도 조금 옅게 비쳐 보인다. 무늬는 TinyWorld/Glow의 마법진과 같다.
+    // 담을 수 있는 것 밑의 마법진. 풀이나 땅에 가려진 부분도 조금 옅게 비쳐 보이지만, BodyMask가 적어 둔 캐릭터 위에는 그리지 않는다. 무늬는 TinyWorld/Glow의 마법진과 같다.
     Properties { [HDR] _Color ("Color", Color) = (1, 1, 1, 1) }
     HLSLINCLUDE
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
@@ -60,6 +60,7 @@ Shader "BasePlus/ClearCircle"
         {
             Tags { "LightMode"="SRPDefaultUnlit" }
             ZTest Greater
+            Stencil { Ref 1 ReadMask 1 Comp NotEqual }
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag

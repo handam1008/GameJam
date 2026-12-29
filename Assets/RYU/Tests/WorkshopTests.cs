@@ -30,6 +30,50 @@ namespace TinyWorld
         }
 
         [Test]
+        public void Weapons_OpenWithGuardiansInOrder()
+        {
+            var store = new Vivarium();
+            foreach (Mat mat in System.Enum.GetValues(typeof(Mat))) store.Give(mat, 100);
+            var workshop = new Workshop();
+            Assert.IsFalse(workshop.CanMake(Craft.LongNet, store));
+            store.Blessings.Add(Element.Water);
+            Assert.IsFalse(workshop.CanMake(Craft.BigNet, store));
+            Assert.IsTrue(workshop.Make(Craft.LongNet, store));
+            Assert.IsFalse(workshop.CanMake(Craft.LongNet, store));
+            Assert.IsFalse(workshop.CanMake(Craft.BigNet, store));
+            store.Blessings.Add(Element.Fire);
+            store.Blessings.Add(Element.Wind);
+            Assert.IsFalse(workshop.CanMake(Craft.NetGun, store));
+            Assert.IsTrue(workshop.Make(Craft.BigNet, store));
+            Assert.IsTrue(workshop.Make(Craft.NetGun, store));
+            Assert.AreEqual(3, workshop.WeaponTier);
+            Assert.IsNull(workshop.NextWeapon);
+        }
+
+        [Test]
+        public void Weapon_IsKeptInTheSave()
+        {
+            var workshop = new Workshop();
+            workshop.Give(Craft.LongNet, 1);
+            var data = new SaveData();
+            workshop.Save(data);
+            var loaded = new Workshop();
+            loaded.Load(data);
+            Assert.AreEqual(1, loaded.WeaponTier);
+            data.crafts = new[] { 3, 0, 1, 1 };
+            loaded = new Workshop();
+            loaded.Load(data);
+            Assert.AreEqual(0, loaded.WeaponTier);
+        }
+
+        [Test]
+        public void EveryWeapon_HitsHarderPerSecond()
+        {
+            for (int i = 1; i < Weapon.All.Length; i++)
+                Assert.Greater(Weapon.All[i].damage / Weapon.All[i].interval, Weapon.All[i - 1].damage / Weapon.All[i - 1].interval);
+        }
+
+        [Test]
         public void StrongNet_IsSavedForStrongOnes()
         {
             var workshop = new Workshop();

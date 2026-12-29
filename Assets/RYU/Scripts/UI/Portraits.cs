@@ -6,7 +6,7 @@ namespace TinyWorld
     public static class Portraits
     {
         static readonly Dictionary<GameObject, RenderTexture> cache = new Dictionary<GameObject, RenderTexture>();
-        static readonly Vector3 Studio = new Vector3(0f, -400f, 0f);
+        static readonly Vector3 Studio = new Vector3(4000f, -400f, 0f);
 
         public static Texture Of(GameObject model)
         {

@@ -138,7 +138,7 @@ namespace SnailPlus
             panel.cardName.color = rule.color;
             cardField.Show(c);
 
-            string kind = $"<color=#{ColorUtility.ToHtmlStringRGB(rule.color)}>{rule.name}</color> {c.species.displayName}   크기 {record.size * 100f:0}%\n";
+            string kind = $"<color=#{ColorUtility.ToHtmlStringRGB(rule.color)}>{rule.name}</color> {c.species.displayName}   크기 {record.size * 100f:0}%   성격 {Plus.Book.NatureOf(c)}\n";
             if (!panel.cardInfo.text.StartsWith(kind)) panel.cardInfo.text = kind + panel.cardInfo.text.TrimEnd();
             float y = panel.cardInfo.rectTransform.anchoredPosition.y - panel.cardInfo.preferredHeight - CardGap;
             panel.cardStory.rectTransform.anchoredPosition = new Vector2(0f, y);

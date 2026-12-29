@@ -20,6 +20,7 @@ namespace TinyWorld
             zone.damageLeft = DamageTick;
             if (skill == Skill.LavaPool) Fx.Puddle(center, radius, Palette.Fire, Palette.Gold, seconds);
             if (skill == Skill.Slime) Fx.Puddle(center, radius, Palette.GrassTip, Palette.Heal, seconds);
+            if (skill == Skill.Frost) Fx.Puddle(center, radius, Palette.Ice, Palette.Cream, seconds);
             if (skill == Skill.Gather) Fx.Circle(center, Palette.Magic, radius, seconds);
         }
 
@@ -44,7 +45,7 @@ namespace TinyWorld
                 to.y = 0f;
                 if (to.magnitude > radius + c.Radius) continue;
                 if (skill == Skill.Gather && c is Creature) c.Push(to, Mathf.Max(0f, to.magnitude - c.Radius) * 5f);
-                if (touch && skill == Skill.Slime) c.Slow(0.6f);
+                if (touch && (skill == Skill.Slime || skill == Skill.Frost)) c.Slow(0.6f);
                 if (touch && skill == Skill.Sandstorm) c.Blind(1.5f);
                 if (burn) c.TakeDamage(damage, Element.Fire, null);
             }
@@ -60,6 +61,9 @@ namespace TinyWorld
                     break;
                 case Skill.Slime:
                     if (Random.value < 2f * radius * Time.deltaTime) Fx.Trail(center + Spot(), Palette.GrassTip, 0.4f);
+                    break;
+                case Skill.Frost:
+                    if (Random.value < 2f * radius * Time.deltaTime) Fx.Trail(center + Spot(), Palette.Ice, 0.4f);
                     break;
                 case Skill.Sandstorm:
                     Fx.Swirl(center, radius, 3.5f, age * 9f, Palette.Earth, false);

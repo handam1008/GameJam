@@ -11,9 +11,9 @@ namespace BasePlus
     public class WaterTouch : MonoBehaviour
     {
         const float Level = WorldLayout.WaterLevel;
-        const float StepLength = 1.1f, DripSeconds = 1.4f, Gravity = 14f;
+        const float StepLength = 1.3f, RestBeat = 1.25f, DripSeconds = 1.4f, Gravity = 14f;
 
-        static readonly Color ClearDrop = new Color(0.72f, 0.95f, 0.93f), SwampDrop = new Color(0.62f, 0.82f, 0.55f);
+        static readonly Color ClearDrop = new Color(0.84f, 0.95f, 0.88f), SwampDrop = new Color(0.72f, 0.84f, 0.64f);
         static readonly Color ClearTint = new Color(0.3f, 0.72f, 0.7f), SwampTint = new Color(0.27f, 0.52f, 0.36f);
         static readonly int Tint = Shader.PropertyToID("_Tint"), LevelId = Shader.PropertyToID("_Level");
 
@@ -21,14 +21,14 @@ namespace BasePlus
         readonly ParticleSystem.Particle[] falling = new ParticleSystem.Particle[MaxDrops];
         const int MaxDrops = 500;
 
-        ParticleSystem drops, sprays, glowRings;
+        ParticleSystem drops, sprays, rings, glowRings;
         WaterRipple ripple;
-        Material dropMaterial, sprayMaterial, bodyMaterial;
+        Material dropMaterial, sprayMaterial, ringMaterial, bodyMaterial;
         PlayerController player;
         Creature mount;
         WaterBefore sense;
         Vector3 last;
-        float rise, walked, stir, phase, foot = 1f, dripLeft, dripNext;
+        float rise, walked, stir, phase, beat, foot = 1f, dripLeft, dripNext;
         bool wet, swamp;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -49,6 +49,7 @@ namespace BasePlus
             var piece = Resources.Load<Shader>("WaterPiece");
             dropMaterial = Piece(piece, 0);
             sprayMaterial = Piece(piece, 1);
+            ringMaterial = Piece(piece, 2);
             bodyMaterial = new Material(Resources.Load<Shader>("WaterBody"));
             bodyMaterial.SetFloat(LevelId, Level);
 
@@ -58,7 +59,8 @@ namespace BasePlus
             stretch.velocityScale = 0.035f;
             stretch.lengthScale = 1f;
             ripple = new WaterRipple();
-            sprays = Make("Sprays", sprayMaterial, 80, new AnimationCurve(new Keyframe(0f, 0.35f, 0f, 3f), new Keyframe(1f, 1f, 0.2f, 0f)), ParticleSystemRenderMode.Billboard, 0.75f);
+            sprays = Make("Sprays", sprayMaterial, 80, new AnimationCurve(new Keyframe(0f, 0.6f, 0f, 2f), new Keyframe(1f, 1f, 0.1f, 0f)), ParticleSystemRenderMode.Billboard, 0.75f);
+            rings = Make("Rings", ringMaterial, 60, AnimationCurve.Constant(0f, 1f, 1f), ParticleSystemRenderMode.HorizontalBillboard, 0f);
         }
 
         static Material Piece(Shader shader, int kind)
@@ -74,6 +76,7 @@ namespace BasePlus
             ripple.Dispose();
             Destroy(bodyMaterial);
             Destroy(sprayMaterial);
+            Destroy(ringMaterial);
         }
 
         void LateUpdate()
@@ -94,7 +97,7 @@ namespace BasePlus
             float dt = Time.deltaTime;
             var at = player.transform.position;
             if (dt > 0f) Track(at, dt);
-            if (wet) DrawBody();
+            if (wet && !player.Submerged) DrawBody();
         }
 
         void Track(Vector3 at, float dt)
@@ -106,6 +109,7 @@ namespace BasePlus
             float before = rise;
             rise = jumped ? 0f : moved.y / dt;
 
+            if (player.Submerged) return;
             bool now = at.y < Level - (wet ? -0.05f : 0.05f) && OverWater(at.x, at.z);
             float scale = mount != null ? 1.5f : 1f;
             if (now) swamp = InSwamp(at);
@@ -157,17 +161,19 @@ namespace BasePlus
             stir = Mathf.Lerp(0.5f, 1.6f, power);
             phase = 0f;
             ripple.Push(at, Mathf.Lerp(0.3f, 0.6f, power) * scale, Mathf.Lerp(-0.07f, -0.26f, power));
-            Crown(at, Mathf.RoundToInt(Mathf.Lerp(12f, 80f, power) * scale), Mathf.Lerp(1.5f, 5f, power), Mathf.Lerp(0.3f, 0.5f, power) * scale);
-            Burst(at, Mathf.RoundToInt(Mathf.Lerp(3f, 11f, power)), Mathf.Lerp(0.9f, 3.6f, power), Mathf.Lerp(0.5f, 1.3f, power) * scale, 0.35f * scale);
+            Crown(at, Mathf.RoundToInt(Mathf.Lerp(6f, 22f, power) * scale), Mathf.Lerp(1.8f, 5f, power), Mathf.Lerp(0.3f, 0.5f, power) * scale);
+            Burst(at, Mathf.RoundToInt(Mathf.Lerp(3f, 8f, power)), Mathf.Lerp(1.6f, 4.2f, power), Mathf.Lerp(0.45f, 1.15f, power) * scale, 0.3f * scale);
+            Ring(at, Mathf.Lerp(1.5f, 3.6f, power) * scale, 0.9f);
+            Ring(at, Mathf.Lerp(0.9f, 2.2f, power) * scale, 0.65f);
             // 높은 곳에서 뛰어들면 가운데 물기둥이 한 번 솟는다.
             if (power > 0.35f)
             {
-                for (int i = 0; i < 26; i++)
+                for (int i = 0; i < 8; i++)
                 {
                     var side = Random.insideUnitCircle * 0.8f;
-                    Drop(at, new Vector3(side.x, Random.Range(3.5f, 8f) * power, side.y), Random.Range(0.05f, 0.13f));
+                    Drop(at, new Vector3(side.x, Random.Range(3.5f, 8f) * power, side.y), Random.Range(0.07f, 0.16f));
                 }
-                for (int i = 0; i < 4; i++) Spray(at, Vector3.up * (Random.Range(2.2f, 4.6f) * power), Random.Range(0.7f, 1.2f) * scale, 0.7f);
+                for (int i = 0; i < 2; i++) Spray(at, Vector3.up * (Random.Range(2.2f, 4.6f) * power), Random.Range(0.7f, 1.2f) * scale, 0.7f);
             }
             Sfx.Play(Sound.Water, Mathf.Lerp(0.2f, 0.7f, power));
         }
@@ -178,8 +184,9 @@ namespace BasePlus
             dripNext = 0f;
             ripple.Push(at, 0.35f * scale, 0.09f);
             if (rise < 3f) return;
-            Crown(at, Mathf.RoundToInt(28 * scale), 2.8f, 0.35f * scale);
-            Burst(at, 5, 2f, 0.8f * scale, 0.25f * scale);
+            Crown(at, Mathf.RoundToInt(10 * scale), 2.8f, 0.35f * scale);
+            Burst(at, 4, 2.4f, 0.65f * scale, 0.25f * scale);
+            Ring(at, 1.8f * scale, 0.8f);
             Sfx.Play(Sound.Water, 0.3f, 0.1f, 1.2f);
         }
 
@@ -191,25 +198,35 @@ namespace BasePlus
             bool moving = speed > 0.6f, swims = player.Swimming;
             var ahead = moving ? moved / distance : Vector3.zero;
             var side = new Vector3(ahead.z, 0f, -ahead.x);
-            // 몸이 수면을 계속 흔들고, 그 흔들림이 겹치며 둥근 물결과 뒤쪽 꼬리물결이 된다.
-            stir = Mathf.MoveTowards(stir, moving ? Mathf.Clamp(speed * 0.13f, 0.3f, 0.9f) : 0.1f, dt * (moving ? 3f : 0.9f));
-            phase += dt * Mathf.PI * 2f * (moving ? 3.4f : 2.2f);
-            ripple.Push(at + side * (foot * 0.16f * scale) - ahead * (swims ? 0.4f : 0f), 0.2f * scale, Mathf.Sin(phase) * stir * 1.5f * dt);
+            // 가만히 있으면 숨 쉬듯 한 번씩 크게 번지고, 움직이면 물결이 이어져 뒤쪽 꼬리물결이 된다.
+            stir = Mathf.MoveTowards(stir, moving ? Mathf.Clamp(speed * 0.13f, 0.3f, 0.9f) : 0f, dt * (moving ? 3f : 0.9f));
+            phase += dt * Mathf.PI * 2f * 2.2f;
+            if (stir > 0f) ripple.Push(at + side * (foot * 0.16f * scale) - ahead * (swims ? 0.4f : 0f), 0.27f * scale, Mathf.Sin(phase) * stir * 1.1f * dt);
+            beat -= dt;
+            if (moving) beat = 0.35f;
+            else if (beat <= 0f)
+            {
+                beat = RestBeat * Random.Range(0.85f, 1.2f);
+                var sway = Random.insideUnitCircle * 0.12f;
+                ripple.Push(at + new Vector3(sway.x, 0f, sway.y), 0.34f * scale, -0.14f);
+            }
             if (!moving) return;
             walked += distance;
             if (walked < StepLength * scale) return;
             walked = 0f;
             foot = -foot;
             ripple.Push(at + side * (foot * 0.2f * scale) + ahead * (swims ? -0.7f : 0.1f), 0.2f * scale, -0.06f);
+            var splash = at + ahead * (swims ? -1f : 0.2f);
+            Ring(splash + side * (foot * 0.2f * scale), Random.Range(0.8f, 1.25f) * scale, 0.7f);
             // 걸을 때는 앞 양옆으로, 헤엄칠 때는 발 뒤로 튄다.
-            int count = Mathf.RoundToInt((swims ? 12 : 16) * scale);
+            int count = Mathf.RoundToInt((swims ? 5 : 4) * scale);
             for (int i = 0; i < count; i++)
             {
                 float hand = i % 2 == 0 ? 1f : -1f;
                 var from = at + side * (hand * 0.25f * scale) + ahead * (swims ? -1f : 0.2f);
                 var way = side * (hand * Random.Range(0.6f, 1.7f)) + ahead * (swims ? Random.Range(-1.4f, -0.4f) : Random.Range(0.8f, 2.2f));
-                Drop(from, way + Vector3.up * Random.Range(0.8f, swims ? 3f : 2.5f), Random.Range(0.035f, 0.1f));
-                if (i < 2) Spray(from, way * 0.5f + Vector3.up * 0.9f, Random.Range(0.45f, 0.7f) * scale, 0.45f);
+                Drop(from, way + Vector3.up * Random.Range(0.8f, swims ? 3f : 2.5f), Random.Range(0.045f, 0.1f));
+                if (i < 2) Spray(from, way * 0.6f + Vector3.up * 1.7f, Random.Range(0.28f, 0.5f) * scale, 0.5f);
             }
             if (!swims) Sfx.Play(Sound.Water, 0.16f, 0.2f, 1.25f);
         }
@@ -232,11 +249,11 @@ namespace BasePlus
             {
                 float angle = (i + Random.value * 0.6f) / count * Mathf.PI * 2f;
                 var way = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
-                Drop(at + way * radius, way * (speed * Random.Range(0.35f, 0.65f)) + Vector3.up * (speed * Random.Range(0.7f, 1.15f)), Random.Range(0.04f, 0.13f));
+                Drop(at + way * radius, way * (speed * Random.Range(0.35f, 0.65f)) + Vector3.up * (speed * Random.Range(0.7f, 1.15f)), Random.Range(0.06f, 0.15f));
             }
         }
 
-        /// 둘레를 따라 물보라가 비스듬히 솟는다.
+        /// 둘레를 따라 물덩어리가 비스듬히 솟는다.
         void Burst(Vector3 at, int count, float speed, float size, float radius)
         {
             for (int i = 0; i < count; i++)
@@ -250,7 +267,13 @@ namespace BasePlus
         void Spray(Vector3 at, Vector3 velocity, float size, float life) => sprays.Emit(new ParticleSystem.EmitParams
         {
             position = new Vector3(at.x, Level + size * 0.2f, at.z), velocity = velocity, startSize = size, startLifetime = life, rotation = Random.value * 360f,
-            startColor = Water(0.75f)
+            startColor = Water(0.55f)
+        }, 1);
+
+        /// 수면에 납작하게 퍼지며 끊어지는 고리. size는 다 퍼졌을 때의 지름
+        void Ring(Vector3 at, float size, float life) => rings.Emit(new ParticleSystem.EmitParams
+        {
+            position = new Vector3(at.x, Level + 0.06f, at.z), velocity = Vector3.zero, startSize = size, startLifetime = life, startColor = Water(0.45f)
         }, 1);
 
         /// 물색에 흰빛을 섞은 색
@@ -261,7 +284,7 @@ namespace BasePlus
         void Emit(Vector3 at, Vector3 velocity, float size) => drops.Emit(new ParticleSystem.EmitParams
         {
             position = at, velocity = velocity, startSize = size, startLifetime = 1.6f,
-            startColor = Water(Random.Range(0.2f, 0.8f))
+            startColor = Water(Random.Range(0.35f, 0.7f))
         }, 1);
 
         /// 떨어진 물방울은 수면이나 땅에서 사라지고, 큰 방울은 수면에 작은 물결을 남긴다.
@@ -278,7 +301,11 @@ namespace BasePlus
                 if (p.y > (water ? Level : WorldLayout.Height(p.x, p.z))) continue;
                 falling[i].remainingLifetime = 0f;
                 changed = true;
-                if (water && falling[i].startSize > 0.07f) ripple.Push(p, 0.1f, -0.3f * falling[i].startSize);
+                if (water && falling[i].startSize > 0.07f) 
+                {
+                    ripple.Push(p, 0.14f, -0.3f * falling[i].startSize);
+                    if (falling[i].startSize > 0.1f) Ring(p, 0.45f, 0.45f);
+                }
             }
             if (changed) drops.SetParticles(falling, count);
         }

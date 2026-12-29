@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace TinyWorld
 {
-    public enum Skill { LavaPool, Sandstorm, Glare, Heal, Sting, Shell, Gather, Tailwind, Dash, Swing, Taunt, Slime }
+    public enum Skill { LavaPool, Sandstorm, Glare, Heal, Sting, Shell, Gather, Tailwind, Dash, Swing, Taunt, Slime, Snowball, Frost, Iceberg, Root, Spores, Wave, Drain }
     public enum Habitat { Grass, Flowers, WetSoil, Trees, Water, Sand, Rocks }
 
     [CreateAssetMenu(menuName = "TinyWorld/생물")]

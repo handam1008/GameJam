@@ -5,11 +5,10 @@ using UnityEngine;
 
 namespace BasePlus
 {
-    /// 거점에 놓인 비바리움의 모습. 멈춰 있는 땅과 물 위에서 달팽이만 숨을 쉰다.
+    /// 책상에 놓인 비바리움의 모습. 멈춰 있는 땅과 물 위에서 달팽이만 숨을 쉰다.
     public class JarView
     {
-        public const float Width = 1.7f;
-        const float Stand = 0.55f, ResidentScale = 0.72f;
+        const float Width = 1.18f, ResidentScale = 0.72f;
 
         public readonly Transform root;
         readonly Transform shell;
@@ -25,12 +24,9 @@ namespace BasePlus
             shell.SetParent(root, false);
             float scale = Width / sim.size;
             shell.localScale = Vector3.one * scale;
-            shell.localPosition = Vector3.up * (Stand + 0.5f * scale);
+            shell.localPosition = Vector3.up * (0.5f * scale);
 
             Object.Instantiate(tank.floor, shell);
-            var foot = Object.Instantiate(tank.floor, root);
-            foot.localPosition = Vector3.up * (Stand * 0.5f);
-            foot.localScale = new Vector3(Width * 0.62f, Stand, Width * 0.62f);
             foreach (var side in tank.sides) CopySide(side);
 
             var mesh = new TankMesh(shell, tank.terrainMaterial, tank.grassMaterial, tank.waterMaterial, tank.honeyMaterial);
@@ -77,13 +73,14 @@ namespace BasePlus
             holder.localScale = Vector3.one * (ResidentScale * 1.3f * c.Size * Plus.Book.Of(c).size);
             var model = MeshMerge.Copy(c.species.model, holder).transform;
             Tint.Apply(model, c);
+            Crowns.PutOn(model, c);
             snails.Add((model, Random.value * 6f));
         }
 
         public void MakeSolid()
         {
             var box = root.gameObject.AddComponent<BoxCollider>();
-            float height = Stand + (sim.wall + 0.5f) * Width / sim.size;
+            float height = (sim.wall + 0.5f) * Width / sim.size;
             box.center = Vector3.up * (height * 0.5f);
             box.size = new Vector3(Width, height, Width);
         }

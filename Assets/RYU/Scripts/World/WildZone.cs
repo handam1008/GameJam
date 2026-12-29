@@ -7,7 +7,6 @@ namespace TinyWorld
     {
         class Spot
         {
-            public SpeciesData species;
             public PropData prop;
             public Rank rank;
             public float readyAt;
@@ -28,6 +27,7 @@ namespace TinyWorld
         public int minLevel = 1;
         public int maxLevel = 3;
         public string alphaName;
+        [Tooltip("바다 밑바닥에 산다")] public bool undersea;
         public SpeciesData guardian;
         [System.NonSerialized] public string guardianName;
         public Transform guardianPoint;
@@ -41,12 +41,12 @@ namespace TinyWorld
         void Awake()
         {
             for (int i = 0; i < creatureCount; i++)
-                spots.Add(new Spot { species = species[i % species.Length], rank = string.IsNullOrEmpty(alphaName) ? Rank.Normal : Rank.Alpha });
+                spots.Add(new Spot { rank = string.IsNullOrEmpty(alphaName) ? Rank.Normal : Rank.Alpha });
             foreach (var prop in props)
                 for (int i = 0; i < prop.population; i++) spots.Add(new Spot { prop = prop });
             if (guardian != null) guardianName = $"{Quests.GuardianName(guardian.element)} {guardian.displayName}";
             GuardianDefeated = guardian != null && GameManager.Instance.Vivarium.Blessings.Contains(guardian.element);
-            if (guardian != null && !GuardianDefeated) spots.Add(new Spot { species = guardian, rank = Rank.Guardian });
+            if (guardian != null && !GuardianDefeated) spots.Add(new Spot { rank = Rank.Guardian });
         }
 
         void OnEnable() => All.Add(this);
@@ -99,7 +99,10 @@ namespace TinyWorld
                 return;
             }
             bool alpha = spot.rank == Rank.Alpha;
-            spot.live = Creature.SpawnWild(spot.species, Random.Range(minLevel, maxLevel + 1), spot.rank, alpha ? alphaName : spot.species.displayName,
+            var game = GameManager.Instance;
+            var kind = game.PickSpecies(species);
+            int level = alpha ? Random.Range(minLevel, maxLevel + 1) : game.PickLevel(kind, this);
+            spot.live = Creature.SpawnWild(kind, level, spot.rank, alpha ? alphaName : kind.displayName,
                 RandomPoint(radius), captured => Clear(spot, alpha ? respawnSeconds * 9f : respawnSeconds));
         }
 
@@ -117,7 +120,7 @@ namespace TinyWorld
                 Vector2 offset = Random.insideUnitCircle * range;
                 float x = transform.position.x + offset.x, z = transform.position.z + offset.y;
                 var surface = WorldLayout.SurfaceAt(x, z);
-                if (surface == Surface.Road || surface == Surface.Lava || !WorldLayout.CanStand(x, z)) continue;
+                if (surface == Surface.Road || surface == Surface.Lava || !(undersea ? WorldLayout.IsSeabed(x, z) : WorldLayout.CanStand(x, z))) continue;
                 return WorldLayout.OnGround(new Vector2(x, z), 0.05f);
             }
             return transform.position + Vector3.up * 0.05f;

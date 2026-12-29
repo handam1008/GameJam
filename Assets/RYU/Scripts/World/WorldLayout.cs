@@ -15,6 +15,7 @@ namespace TinyWorld
         public const float BaseRadius = 9f;
         public const float WaterLevel = -0.6f;
         public const float ShoreLimit = WaterLevel + 0.15f;
+        public const float SeabedLevel = WaterLevel - 5f;
         public const int ShoreLayer = 4;
         public const int Solid = ~(1 << ShoreLayer);
         const float StandSlope = 0.55f;
@@ -38,9 +39,11 @@ namespace TinyWorld
 
         static WorldLayout() => Load();
 
-        public static void Load()
+        public static void Load() => Load(Resources.Load<TextAsset>("WorldMap"));
+
+        public static void Load(TextAsset map)
         {
-            using (var reader = new BinaryReader(new MemoryStream(Resources.Load<TextAsset>("WorldMap").bytes)))
+            using (var reader = new BinaryReader(new MemoryStream(map.bytes)))
             {
                 Columns = reader.ReadInt32();
                 Rows = reader.ReadInt32();
@@ -106,9 +109,15 @@ namespace TinyWorld
 
         public static bool CanStand(float x, float z)
         {
+            return Height(x, z) > ShoreLimit + 0.1f && IsFlat(x, z);
+        }
+
+        public static bool IsSeabed(float x, float z) => Height(x, z) < SeabedLevel && IsFlat(x, z);
+
+        static bool IsFlat(float x, float z)
+        {
             float height = Height(x, z);
-            return height > ShoreLimit + 0.1f
-                && Mathf.Abs(Height(x + 1f, z) - height) < StandSlope && Mathf.Abs(Height(x - 1f, z) - height) < StandSlope
+            return Mathf.Abs(Height(x + 1f, z) - height) < StandSlope && Mathf.Abs(Height(x - 1f, z) - height) < StandSlope
                 && Mathf.Abs(Height(x, z + 1f) - height) < StandSlope && Mathf.Abs(Height(x, z - 1f) - height) < StandSlope;
         }
 

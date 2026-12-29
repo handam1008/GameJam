@@ -18,7 +18,7 @@ namespace BasePlus
         public GameUI Ui { get; private set; }
         public Transform Hud { get; private set; }
         public JarStore Jars { get; private set; }
-        public JarYard Yard { get; private set; }
+        public JarDesk Desk { get; private set; }
         public MapPins Pins { get; private set; }
         public Tutorial Tutorial { get; private set; }
         public Glow Glow { get; private set; }
@@ -32,6 +32,8 @@ namespace BasePlus
         SlotDrag slots;
         HitPrompt hits;
         TypeTags types;
+        Crowns crowns;
+        TankLens lens;
         CatchCircle circle;
         bool ready;
 
@@ -61,13 +63,15 @@ namespace BasePlus
             gameObject.AddComponent<WaterBefore>();
             gameObject.AddComponent<WaterAfter>();
             Jars = new JarStore(this, data);
-            Yard = new JarYard(this);
+            Desk = new JarDesk(this);
             Pins = new MapPins(this, data);
             Tutorial = new Tutorial(this, data);
             screen = new JarScreen(this);
             slots = new SlotDrag(this);
             hits = new HitPrompt(this);
             types = new TypeTags(this);
+            crowns = new Crowns(this);
+            lens = new TankLens(this);
             circle = new CatchCircle(this);
             Names = new SlotNames(this);
             Pick = new SnailPick(this);
@@ -83,7 +87,7 @@ namespace BasePlus
                 Prepare();
             }
             Tutorial.Update();
-            Yard.Update();
+            Desk.Update();
             Pick.Update();
             Harvest.Update();
             Jars.Tick(Time.deltaTime);
@@ -91,13 +95,15 @@ namespace BasePlus
 
         public void Late()
         {
+            lens.Late();
             hits.Late();
-            Yard.Late();
+            Desk.Late();
             screen.Late();
             slots.Late();
             Names.Late();
             Pick.Late();
             types.Late();
+            crowns.Late();
             circle.Late();
             Pins.Late();
             Tutorial.Late();

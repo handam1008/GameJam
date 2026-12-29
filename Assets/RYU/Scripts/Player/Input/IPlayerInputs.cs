@@ -13,6 +13,8 @@ namespace TinyWorld
         event Action<Vector2> Moved;
         event Action JumpPressed;
         event Action DodgePressed;
+        event Action<bool> RiseHeld;
+        event Action<bool> DiveHeld;
     }
 
     public interface IAttackInput

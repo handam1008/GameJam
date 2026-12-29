@@ -84,7 +84,7 @@ float2 TouchSlope(float2 p)
     const float2 d = float2(1.0 / 384, 0);
     float2 rise = float2(SAMPLE_TEXTURE2D_LOD(_WaterTouchMap, sampler_WaterTouchMap, uv + d.xy, 0).r - SAMPLE_TEXTURE2D_LOD(_WaterTouchMap, sampler_WaterTouchMap, uv - d.xy, 0).r,
                          SAMPLE_TEXTURE2D_LOD(_WaterTouchMap, sampler_WaterTouchMap, uv + d.yx, 0).r - SAMPLE_TEXTURE2D_LOD(_WaterTouchMap, sampler_WaterTouchMap, uv - d.yx, 0).r);
-    return clamp(rise * 14, -0.8, 0.8);
+    return clamp(rise * 30, -0.8, 0.8);
 }
 
 #ifdef SWAMP_WATER
@@ -144,10 +144,15 @@ half4 Frag(Varyings i) : SV_Target
     const half swamp = 0;
 #endif
 
+    // Ripples bend everything seen on and through the water, so the rings show as warped color, not as drawn lines.
+    // Uneven reading keeps the rings from looking like perfect circles.
+    float2 lap = float2(TinyNoise(p * 1.1 + t * 0.25), TinyNoise(p * 1.1 + 31.7 - t * 0.2)) - 0.5;
+    float2 touch = TouchSlope(p + lap * 0.7) * lerp(0.35, 1.25, TinyNoise(p * 0.7 + 5.3)), bent = p + touch * 1.1;
+
     // Two blended wave samples give the normal.
-    float3 broad = Wave(p, 19, float2(0.75, -0.66), 1), fine = Wave(p, 7.3, float2(0.34, 0.94), 1.3);
+    float3 broad = Wave(bent, 19, float2(0.75, -0.66), 1), fine = Wave(bent, 7.3, float2(0.34, 0.94), 1.3);
     float calm = lerp(1, 0.35, swamp);
-    float2 slope = (broad.xy * 0.7 + fine.xy * 0.4) * calm, touch = TouchSlope(p);
+    float2 slope = (broad.xy * 0.7 + fine.xy * 0.4) * calm;
     slope += touch;
     float3 normal = normalize(float3(-slope.x, 1, -slope.y));
 
@@ -155,7 +160,7 @@ half4 Frag(Varyings i) : SV_Target
     float2 screen = GetNormalizedScreenSpaceUV(i.positionCS);
     float eye = -TransformWorldToView(i.positionWS).z, drop = far / max(eye, 0.01) * saturate(view.y);
     float straight = max(LinearEyeDepth(SampleSceneDepth(screen), _ZBufferParams) - eye, 0);
-    float2 shifted = screen + slope * 0.06 * saturate(straight) / (1 + far * 0.04);
+    float2 shifted = screen + (slope + touch * 1.8) * 0.06 * saturate(straight) / (1 + far * 0.04);
     float behind = LinearEyeDepth(SampleSceneDepth(shifted), _ZBufferParams) - eye;
     if (behind < 0) { shifted = screen; behind = straight; }
     float under = behind * drop;
@@ -165,17 +170,17 @@ half4 Frag(Varyings i) : SV_Target
     float breath = 0.5 + 0.5 * sin(t * _FoamSpeed + TinyNoise(p * 0.09) * 9);
     float reach = _FoamReach * lerp(0.55, 1, breath);
     half still = (1 - smoothstep(45, 110, far)) * (1 - swamp);
-    half2 foam = Foam(p + touch * 0.25, rim, reach, still);
+    half2 foam = Foam(p + touch * 0.6, rim, reach, still);
 
     // The same foam throws a soft shadow on the bed, which is what makes it float.
-    float2 cast = p + _MainLightPosition.xz / max(_MainLightPosition.y, 0.35) * min(under, 1.2) * 0.45;
+    float2 cast = bent + _MainLightPosition.xz / max(_MainLightPosition.y, 0.35) * min(under, 1.2) * 0.45;
     half2 dark = Foam(cast, rim, reach, still);
 
     half shade = TinyShadow(i.positionWS) * TinyCloud(p);
     half bright = saturate(Luminance(_MainLightColor.rgb)) * lerp(0.78, 1, shade);
 
     // Shallow to deep color over the scene underneath.
-    float wobble = TinyFbm(p * 0.12 + t * 0.02) - 0.5;
+    float wobble = TinyFbm(bent * 0.12 + t * 0.02) - 0.5;
     float fade = exp(-under / _ClearDepth * 1.6);
     half3 tint = lerp(_DeepColor.rgb, _ShallowColor.rgb, fade);
 #ifdef SWAMP_WATER
@@ -210,10 +215,15 @@ half4 Frag(Varyings i) : SV_Target
     half horizon = pow(1 - saturate(dot(normalize(lerp(float3(0, 1, 0), normal, 0.4)), view)), 4);
     color = lerp(color, lerp(_ShallowColor.rgb * bright, _TWFogColor.rgb, 0.5), horizon * 0.55 * (1 - swamp * 0.5));
 
-    // Ripples: the side facing the viewer goes dark, the far side catches the sky.
+    // Soft bands of the water's own light and deep color along the ripples.
     float lean = dot(touch, normalize(view.xz + 0.0001));
-    color *= 1 - half3(0.42, 0.46, 0.44) * smoothstep(0.01, 0.22, -lean);
-    color = lerp(color, lerp(_FoamColor.rgb * bright, _TWFogColor.rgb, 0.4), smoothstep(0.015, 0.26, lean) * 0.4);
+#ifdef SWAMP_WATER
+    half3 low = _SwampColor.rgb, high = _SwampMiddle.rgb * 1.35;
+#else
+    half3 low = _DeepColor.rgb, high = _ShallowColor.rgb * 1.2;
+#endif
+    color = lerp(color, low * bright, smoothstep(0.02, 0.3, -lean) * 0.32);
+    color = lerp(color, high * bright, smoothstep(0.02, 0.3, lean) * 0.36);
 
     // Hard-edged sun glints.
     half gleam = pow(saturate(dot(normal, normalize(view + _MainLightPosition.xyz))), 260);

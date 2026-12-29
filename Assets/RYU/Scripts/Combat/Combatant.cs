@@ -28,6 +28,7 @@ namespace TinyWorld
         protected CharacterController Body => body != null ? body : body = GetComponent<CharacterController>();
         protected const float Gravity = 25f;
         const float SwimDepth = 0.7f;
+        protected const float SubmergedDepth = 1f;
         const float RecoverSeconds = 10f;
         protected float sinceHit;
         protected float fallSpeed;
@@ -49,6 +50,8 @@ namespace TinyWorld
         protected void ClearStatus() => slowUntil = stunUntil = blindUntil = hasteUntil = 0f;
 
         public bool Swimming { get; private set; }
+        public bool Submerged { get; private set; }
+        protected virtual bool Floats => true;
         float FloatHeight => WorldLayout.WaterLevel - Body.height * transform.localScale.y * SwimDepth;
 
         protected virtual void OnEnable() => All.Add(this);
@@ -105,14 +108,17 @@ namespace TinyWorld
         {
             var at = transform.position;
             float lift = FloatHeight - at.y;
-            Swimming = lift > -0.15f && fallSpeed < 4f && WorldLayout.Height(at.x, at.z) < FloatHeight;
-            if (Swimming) fallSpeed = Mathf.Lerp(fallSpeed, Mathf.Clamp(lift * 6f, -3f, 3f), 8f * Time.deltaTime);
+            Swimming = Floats && lift > -0.15f && fallSpeed < 4f && WorldLayout.Height(at.x, at.z) < FloatHeight;
+            Submerged = Swimming && lift > SubmergedDepth;
+            if (Swimming) fallSpeed = Mathf.Lerp(fallSpeed, SwimSpeed(lift), 8f * Time.deltaTime);
             else fallSpeed = Body.isGrounded && fallSpeed <= 0f ? -2f : fallSpeed - gravity * Time.deltaTime;
             velocity += push;
             push = Vector3.Lerp(push, Vector3.zero, 9f * Time.deltaTime);
             velocity.y = fallSpeed;
             Body.Move(velocity * Time.deltaTime);
         }
+
+        protected virtual float SwimSpeed(float lift) => Mathf.Clamp(lift * 6f, -3f, 3f);
 
         protected void Face(Vector3 direction, float speed = 12f)
         {
