@@ -1,0 +1,63 @@
+# 유니티 파일을 텍스트(LF)로 다루고, 씬·프리팹 충돌은 유니티 Smart Merge(UnityYAMLMerge)로 풀어요.
+# Smart Merge 설정 방법은 MERGE_SETUP.md를 보세요. 설정 안 한 사람은 평소처럼 git 기본 병합이 쓰여요.
+
+* text=auto
+
+# 유니티 YAML 파일: Smart Merge
+*.unity             text eol=lf merge=unityyamlmerge
+*.prefab            text eol=lf merge=unityyamlmerge
+*.asset             text eol=lf merge=unityyamlmerge
+*.mat               text eol=lf merge=unityyamlmerge
+*.anim              text eol=lf merge=unityyamlmerge
+*.controller        text eol=lf merge=unityyamlmerge
+*.overrideController text eol=lf merge=unityyamlmerge
+*.mask              text eol=lf merge=unityyamlmerge
+*.playable          text eol=lf merge=unityyamlmerge
+*.physicMaterial    text eol=lf merge=unityyamlmerge
+*.physicsMaterial2D text eol=lf merge=unityyamlmerge
+*.lighting          text eol=lf merge=unityyamlmerge
+*.signal            text eol=lf merge=unityyamlmerge
+*.spriteatlas       text eol=lf merge=unityyamlmerge
+*.spriteatlasv2     text eol=lf merge=unityyamlmerge
+*.terrainlayer      text eol=lf merge=unityyamlmerge
+*.mixer             text eol=lf merge=unityyamlmerge
+*.renderTexture     text eol=lf merge=unityyamlmerge
+*.cubemap           text eol=lf merge=unityyamlmerge
+*.flare             text eol=lf merge=unityyamlmerge
+*.guiskin           text eol=lf merge=unityyamlmerge
+*.meta              text eol=lf merge=unityyamlmerge
+ProjectSettings/XRSettings.asset text eol=lf -merge
+
+# 코드·텍스트
+*.cs     text eol=lf diff=csharp
+*.shader text eol=lf
+*.hlsl   text eol=lf
+*.cginc  text eol=lf
+*.asmdef text eol=lf
+*.asmref text eol=lf
+*.uss    text eol=lf
+*.uxml   text eol=lf
+*.json   text eol=lf
+*.md     text eol=lf
+
+# 바이너리: 줄바꿈 변환·텍스트 병합 안 함
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.psd  binary
+*.tga  binary
+*.tif  binary
+*.exr  binary
+*.hdr  binary
+*.fbx  binary
+*.blend binary
+*.obj  binary
+*.wav  binary
+*.mp3  binary
+*.ogg  binary
+*.ttf  binary
+*.otf  binary
+*.dll  binary
+*.zip  binary
+*.bytes binary
+*.tree binary
