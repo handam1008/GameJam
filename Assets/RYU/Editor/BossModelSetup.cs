@@ -15,6 +15,7 @@ namespace TinyWorld
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
             Give("Snail_CoralKing", PlaceholderModels.CoralKingSnail);
+            Give("Snail_ForgotKing", PlaceholderModels.ForgotKingSnail);
         }
 
         static void Give(string species, System.Func<GameObject> build)

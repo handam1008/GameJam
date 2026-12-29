@@ -82,7 +82,10 @@ namespace TinyWorld
         public static GameObject TurbanSnail() => Sculpted("TurbanSnail", "Tire");
 
         /// 산호 왕달팽이: LMY 폴더의 FBX(SanHooKing)를 한 덩어리로 합쳐 발밑 원점, 높이 1.6으로 맞춘다.
-        public static GameObject CoralKingSnail() => Sculpted("CoralKingSnail", null, 0f, "Assets/LMY/Snails/SanHooKing", 1.6f, 0f);
+        public static GameObject CoralKingSnail() => Sculpted("CoralKingSnail", null, 0f, "Assets/LMY/Snails/SanHooKing", 1.6f);
+
+        /// 잊혀진 왕 왕팽이: SDG의 ForgotKingBoss FBX, 높이 1.6.
+        public static GameObject ForgotKingSnail() => Sculpted("ForgotKingSnail", "ForGotKingBoss", 0f, null, 1.6f);
 
         public static GameObject Friend(string name) => AssetDatabase.LoadAssetAtPath<GameObject>($"{Root}/Models/Friends/{name}Snail.prefab");
 

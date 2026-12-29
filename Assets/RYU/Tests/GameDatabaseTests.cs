@@ -11,7 +11,7 @@ namespace TinyWorld
         [TestCase(Element.Wind, "바람 달팽이", "바다나비", "외도 팽이", "태풍팽이", "바람보스")]
         [TestCase(Element.Earth, "땅 달팽이", "화석 달팽이", "보석달팽이")]
         [TestCase(Element.Ice, "얼음 달팽이", "눈덩이달팽이", "빙산달팽이", "빙하달팽이")]
-        [TestCase(Element.Grass, "꽃 달팽이", "버섯달팽이", "거목달팽이", "수박팽이", "풀 달팽이")]
+        [TestCase(Element.Grass, "꽃 달팽이", "버섯달팽이", "거목달팽이", "잊혀진 왕 왕팽이", "수박팽이", "풀 달팽이")]
         [TestCase(Element.None, "민달팽이", "팽이달", "핑핑이", "살인달팽이", "터보 달팽이", "달", "태양팽이")]
         public void EachElement_HasItsSnails(Element element, params string[] names)
         {
