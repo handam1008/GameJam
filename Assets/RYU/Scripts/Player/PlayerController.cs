@@ -146,6 +146,7 @@ namespace TinyWorld
             Projectile.Launch(this, from, direction, speed, Attack, Element.None, target, game.database.cotton, range / speed);
 
         protected override float SwimSpeed(float lift) => movement.SwimSpeed(lift > SubmergedDepth, base.SwimSpeed(lift));
+        public bool Launched => movement.Launched;
         protected override bool Planted => base.Planted && !movement.OnSteep;
         protected override float FloatHeight => Surfing ? WorldLayout.WaterLevel - 0.08f : base.FloatHeight;
 

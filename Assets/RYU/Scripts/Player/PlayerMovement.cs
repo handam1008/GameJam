@@ -34,6 +34,8 @@ namespace TinyWorld
         float dodgeLeft, dodgeWait, airTime, airSpeed;
         bool rising, diving;
 
+        public bool Launched { get; private set; }
+
         public bool Dodging => dodgeLeft > 0f;
         bool Riding => rider.Mount != null;
         bool Gliding => rising && Riding && rider.Mount.Element == Element.Wind && !motor.Grounded && !motor.Swimming && motor.FallSpeed < 0f;
@@ -151,9 +153,10 @@ namespace TinyWorld
         {
             if (Climb(direction) || Stick(direction)) return;
             motor.Face(direction);
-            bool windy = motor.FallSpeed < 0f && WorldLayout.ElementAt(motor.transform.position) == Element.Wind;
+            if (motor.Grounded || motor.Swimming) Launched = false;
+            else if (GlideDeck.Holds(motor.transform.position)) Launched = true;
             bool gliding = Gliding;
-            motor.GravityScale = gliding ? 0f : windy ? 0.4f : 1f;
+            motor.GravityScale = gliding ? 0f : Launched && motor.FallSpeed < 0f ? 0.4f : 1f;
             if (gliding) Glide();
             float speed = (Riding ? rideSpeed : moveSpeed) * field.SpeedScale * motor.Pace * (motor.Swimming ? SwimScale : 1f);
             Vector3 velocity = direction * speed;

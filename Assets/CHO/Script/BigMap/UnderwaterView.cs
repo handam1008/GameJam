@@ -16,6 +16,8 @@ namespace TinyWorld
 
         [Tooltip("물속에서는 그리지 않는 먼 산")] public Renderer[] far = new Renderer[0];
 
+        const float DryRate = 6f, DryShare = 0.7f, DryDistance = 60f;
+
         Vector4 fogColor, fogParams, sky, side, ground;
         bool diving;
 
@@ -39,8 +41,8 @@ namespace TinyWorld
             Hide(true);
             fogColor = Shader.GetGlobalVector(FogColor); fogParams = Shader.GetGlobalVector(FogParams); sky = Shader.GetGlobalVector(Sky);
             side = Shader.GetGlobalVector(Side); ground = Shader.GetGlobalVector(Ground);
-            float t = Mathf.Clamp01(depth / 24f);
-            Set(context, Color.Lerp(shallowFog, deepFog, t).linear, new Vector4(range.x, range.y, 1f), Color.Lerp(light, dark, t * 0.8f).linear, Color.Lerp(light, dark, 0.35f + t * 0.5f).linear, Color.Lerp(light, dark, 0.6f + t * 0.4f).linear);
+            float t = Mathf.Clamp01(depth / 24f), dry = Mathf.Clamp01(AirDome.Depth(camera.transform.position) * DryRate) * DryShare;
+            Set(context, Color.Lerp(shallowFog, deepFog, t).linear, new Vector4(range.x + DryDistance * dry, range.y + DryDistance * dry, 1f), Vector4.Lerp(Color.Lerp(light, dark, t * 0.8f).linear, sky, dry), Vector4.Lerp(Color.Lerp(light, dark, 0.35f + t * 0.5f).linear, side, dry), Vector4.Lerp(Color.Lerp(light, dark, 0.6f + t * 0.4f).linear, ground, dry));
         }
 
         void End(ScriptableRenderContext context, Camera camera)

@@ -61,6 +61,18 @@ namespace TinyWorld
         }
 
         [Test]
+        public void AirDomes_HoldAirOnlyInside()
+        {
+            var palace = System.Array.Find(WorldLayout.Places, p => p.kind == "palace");
+            if (palace.kind == null) Assert.Ignore("큰 맵이 열려 있지 않습니다");
+            var center = new Vector3(palace.position.x, WorldLayout.Height(palace.position.x, palace.position.y), palace.position.y);
+            Assert.IsTrue(AirDome.Holds(center + Vector3.up));
+            Assert.IsTrue(AirDome.Holds(center + Vector3.right * 19f));
+            Assert.IsFalse(AirDome.Holds(center + Vector3.right * 22f));
+            Assert.IsFalse(AirDome.Holds(center + Vector3.up * 19f));
+        }
+
+        [Test]
         public void EveryNpc_CanTalk()
         {
             var content = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CHO/MapContent/Map Content.prefab");
