@@ -46,11 +46,11 @@ namespace TinyWorld
             Leaves("pen", "마른 잎", 4f, 0.3f, V(1.1f, -0.8f, 0.2f), leafy, "8E8494", "B9A6B8", "6F6672");
             Air("pen", "먼지", V(0, 1f, 0), V(60, 9, 60), Kit.Hex("D8CCDA").Alpha(0.5f), 12f, 0.16f, V(0.5f, 0.05f, 0.2f), dot, 8f);
             Air("mount", "눈", V(0, 9f, 0), V(64, 12, 64), Color.white, 130f, 0.17f, V(0.9f, -1.9f, 0.5f), dot, 9f, 0.7f);
-            Air("mount", "눈보라", V(0, 2f, 0), V(64, 5, 64), Color.white.Alpha(0.2f), 5f, 5f, V(3.2f, -0.2f, 1.4f), soft, 6f);
+            Air("mount", "눈보라", V(0, 2f, 0), V(64, 5, 64), Kit.Hex("E2ECFF").Alpha(0.2f), 5f, 5f, V(3.2f, -0.2f, 1.4f), soft, 6f);
             Air("fire", "불티", V(0, -2f, 0), V(60, 5, 60), Kit.Hex("FF8A34"), 24f, 0.13f, V(0.6f, 1.5f, 0.3f), hot, 6f, 1.1f);
             Air("fire", "재", V(0, 9f, 0), V(64, 10, 64), Kit.Hex("5E5560").Alpha(0.85f), 34f, 0.13f, V(0.8f, -0.9f, 0.4f), dot, 10f, 0.8f);
             Air("swamp", "반딧불", V(0, 0.5f, 0), V(56, 5, 56), Kit.Hex("C8FF6A"), 9f, 0.22f, V(0.1f, 0.12f, 0.05f), firefly, 8f, 1.2f);
-            Air("swamp", "늪 안개", V(0, -0.5f, 0), V(60, 3, 60), Kit.Hex("BFD8C4").Alpha(0.22f), 3.4f, 9f, V(0.5f, 0.02f, 0.2f), soft, 10f);
+            Air("swamp", "늪 안개", V(0, -0.5f, 0), V(60, 3, 60), Kit.Hex("93B070").Alpha(0.22f), 3.4f, 9f, V(0.5f, 0.02f, 0.2f), soft, 10f);
             Air("desert", "모래바람", V(0, 1.5f, 0), V(64, 6, 64), Kit.Hex("F4D79A").Alpha(0.6f), 40f, 0.13f, V(5.2f, 0.05f, 1.2f), dot, 5f, 0.6f);
             Air("desert", "모래 물결", V(0, 0f, 0), V(64, 3, 64), Kit.Hex("F0CE90").Alpha(0.14f), 3f, 6f, V(4.6f, 0.05f, 1f), soft, 6f);
             Air("wind", "민들레 홀씨", V(0, 2f, 0), V(60, 9, 60), Color.white, 13f, 0.2f, V(2.8f, 0.25f, 0.8f), dot, 8f, 1f);

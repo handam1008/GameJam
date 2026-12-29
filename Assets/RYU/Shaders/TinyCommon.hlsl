@@ -104,9 +104,9 @@ half3 TinyFog(half3 color, float3 positionWS)
     float d = length(way);
     float f = saturate((d - _TWFogParams.x) / max(0.001, _TWFogParams.y - _TWFogParams.x));
     f = f * (2 - f) * _TWFogParams.z;
-    f *= lerp(1, 0.72, smoothstep(20, 160, positionWS.y));
+    f *= lerp(1, 0.88, smoothstep(20, 160, positionWS.y));
     half toSun = pow(saturate(dot(way / max(d, 0.001), _MainLightPosition.xyz) * 0.5 + 0.5), 6);
-    half3 air = lerp(_TWFogColor.rgb, _TWFogColor.rgb * 0.55 + _MainLightColor.rgb * 0.5, toSun * 0.65);
+    half3 air = lerp(_TWFogColor.rgb, _TWFogColor.rgb * 0.7 + _MainLightColor.rgb * _TWFogColor.rgb * 0.42, toSun * 0.65);
     return lerp(color, air, f);
 }
 

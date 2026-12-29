@@ -84,12 +84,16 @@ namespace TinyWorld
         {
             var material = new Material(Shader.Find("TinyWorld/" + shader));
             setup(material);
+            // 풀처럼 한꺼번에 그리는 데 쓰던 재질이면 그 설정을 잇는다
+            var before = AssetDatabase.LoadAssetAtPath<Material>($"{Mats}/{name}.mat");
+            if (before != null && before.enableInstancing) material.enableInstancing = true;
             return material;
         });
 
-        public static GameObject Prefab(string name, Action<Transform> build)
+        public static GameObject Prefab(string name, Action<Transform> build) => PrefabAt($"{Assets}/Prefabs/{name}.prefab", build);
+
+        public static GameObject PrefabAt(string path, Action<Transform> build)
         {
-            string path = $"{Assets}/Prefabs/{name}.prefab";
             if (!written.Add(path)) return AssetDatabase.LoadAssetAtPath<GameObject>(path);
             if (AssetDatabase.LoadAssetAtPath<GameObject>(path) != null)
             {
@@ -102,7 +106,7 @@ namespace TinyWorld
                 PrefabUtility.UnloadPrefabContents(old);
                 return kept;
             }
-            var go = new GameObject(name);
+            var go = new GameObject(Path.GetFileNameWithoutExtension(path));
             build(go.transform);
             var prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
             Object.DestroyImmediate(go);

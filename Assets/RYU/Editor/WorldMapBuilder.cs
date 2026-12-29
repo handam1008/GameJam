@@ -367,24 +367,15 @@ namespace TinyWorld
         static void Camp(Transform t)
         {
             FaceHome(t);
-            var cloth = Toon("TentCloth", Color.Lerp(Palette.Danger, Palette.Path, 0.35f), Palette.Cream, 0.35f, 0f, 0f, new Vector2(0.2f, 0.5f));
-            foreach (int s in new[] { -1, 1 })
-            {
-                Part("Box", t, V(1.05f * s, 1.35f, -3.6f), V(0.12f, 3.4f, 4f), cloth, V(0, 0, 36 * s));
-                foreach (int e in new[] { -1, 1 }) Part("Rod", t, V(0.95f * s, 1.4f, -3.6f + 2.05f * e), V(0.16f, 3.6f, 0.16f), WoodDark, V(0, 0, 36 * s));
-            }
-            Part("Rod", t, V(0, 2.66f, -3.6f), V(0.16f, 4.6f, 0.16f), WoodDark, V(90, 0, 0));
+            Place(MeadowProps.Tent(), t, V(0, 0, -3.6f), 1f, 0f);
             Box(t, V(0, 1.2f, -3.6f), V(2.8f, 2.4f, 4f));
-            for (int i = 0; i < 8; i++) Part("Rock", t, Seat(t, Quaternion.Euler(0, i * 45, 0) * V(0, 0.08f, 0.95f) + V(0, 0, 0.8f), 0.2f), V(0.5f, 0.4f, 0.5f), Stone, V(0, i * 70, 0));
-            for (int i = 0; i < 3; i++) Part("Rod", t, V(0, 0.22f, 0.8f), V(0.2f, 1.3f, 0.2f), WoodDark, V(74, i * 60, 0));
-            var flame = Part("Drop", t, V(0, 0.2f, 0.8f), V(0.75f, 1.15f, 0.75f), M.Flame);
-            Wobble(flame, 9f, default, default, V(0.08f, 0.16f, 0.08f));
+            Place(MeadowProps.Campfire(), t, V(0, 0, 0.8f), 1f, 0f);
             Lamp(t, V(0, 1.2f, 0.8f), Palette.Gold, 12f, 7f);
             Ambient(t, V(0, 1.4f, 0.8f), V(0.4f, 0.4f, 0.4f), Palette.StoneDark.Alpha(0.4f), 3f, 2.2f, V(0.3f, 1.3f, 0.1f), Glow("Smoke", 4, 1f, Color.white, 0.5f), 5f);
-            Part("Rod", t, Seat(t, V(-2.6f, 0.3f, 1.4f), 0.9f), V(0.7f, 2.6f, 0.7f), Wood, V(90, 20, 0));
-            Part("Rod", t, Seat(t, V(1.6f, 0.3f, 3f), 0.9f), V(0.7f, 2.4f, 0.7f), Wood, V(90, 70, 0));
-            Part("Box", t, Seat(t, V(3f, 0.4f, -2.4f)), V(0.9f, 0.9f, 0.9f), Wood, V(0, 18, 0));
-            Part("Box", t, Seat(t, V(3.2f, 0.35f, -3.7f)), V(0.8f, 0.8f, 0.8f), WoodDark, V(0, 40, 0));
+            Place(MeadowProps.Seat(), t, Seat(t, V(-2.6f, 0, 1.4f), 0.9f), 1f, 20f);
+            Place(MeadowProps.Seat(), t, Seat(t, V(1.6f, 0, 3f), 0.9f), 1f, 70f);
+            Place(MeadowProps.Crate(), t, Seat(t, V(3f, 0.44f, -2.4f)), 1f, 18f);
+            Place(MeadowProps.Crate(), t, Seat(t, V(3.2f, 0.36f, -3.75f)), 0.85f, 40f);
             Lamppost(t, V(-3.6f, 0, -1.6f));
             Treasure(t, V(3f, 0, 0.4f));
         }
@@ -591,30 +582,17 @@ namespace TinyWorld
         {
             t.localRotation = Quaternion.LookRotation(V(t.position.x, 0, t.position.z));
             const float top = 8.6f;
-            Part("Rod", t, V(0, 0.2f, 0), V(5.4f, 1.8f, 5.4f), MossStone);
-            Part("Rod", t, V(0, 4f, 0.1f), V(3.5f, 8.4f, 3.5f), Stone);
-            for (int i = 0; i < 3; i++) Part("Torus", t, V(0, 2.2f + i * 2.5f, 0.1f), V(3.7f, 3f, 3.7f), WoodDark);
-            Part("Box", t, V(0, top - 0.2f, 0.55f), V(4.8f, 0.4f, 3.9f), Wood);
-            foreach (int s in new[] { -1, 1 })
-            {
-                Part("Rod", t, V(0.42f * s, 4.6f, -1.72f), V(0.13f, 10.2f, 0.13f), WoodDark);
-                Part("Rod", t, V(2.2f * s, top + 1.7f, -1.6f), V(0.2f, 3.4f, 0.2f), WoodDark);
-                Part("Rod", t, V(2.2f * s, top + 1.7f, 2.3f), V(0.2f, 3.4f, 0.2f), WoodDark);
-                Part("Rod", t, V(2.2f * s, top + 0.9f, 0.35f), V(0.13f, 4f, 0.13f), Wood, V(90, 0, 0));
-                Box(t, V(2.35f * s, top + 0.6f, 0.35f), V(0.2f, 1.2f, 4.3f));
-            }
-            Part("Rod", t, V(0, top + 0.9f, 2.3f), V(0.13f, 4.4f, 0.13f), Wood, V(0, 0, 90));
+            Place(MeadowProps.Tower(), t, Vector3.zero, 1f, 0f);
+            foreach (int s in new[] { -1, 1 }) Box(t, V(2.35f * s, top + 0.6f, 0.35f), V(0.2f, 1.2f, 4.3f));
             Box(t, V(0, top + 0.6f, 2.45f), V(4.8f, 1.2f, 0.2f));
-            for (int i = 0; i < 19; i++) Part("Rod", t, V(0, 0.4f + i * 0.5f, -1.72f), V(0.1f, 0.84f, 0.1f), Wood, V(0, 0, 90));
-            Part("Cone", t, V(0, top + 3.2f, 0.35f), V(6.4f, 2.6f, 6.4f), Toon("TowerRoof", Palette.Danger, Palette.Gold, 0.4f));
             Box(t, V(0, 3.8f, 0.1f), V(3.4f, 9.2f, 3.4f));
             Box(t, V(0, top - 0.25f, 0.55f), V(4.8f, 0.5f, 3.9f));
             var ladder = Group("Ladder", t, V(0, -0.3f, -1.75f)).gameObject.AddComponent<Ladder>();
             ladder.height = top + 1f;
             var unlit = Beside(t, "Unlit");
             var lit = Beside(t, "Lit");
-            Part("Ball", unlit.transform, V(0, top + 0.42f, 1.3f), 0.9f, DarkStone);
-            Part("Ball", lit.transform, V(0, top + 0.42f, 1.3f), 0.9f, M.Flame);
+            Place(MeadowProps.TowerUnlit(), unlit.transform, V(0, top + 0.42f, 1.3f), 1f, 0f);
+            Place(MeadowProps.TowerLit(), lit.transform, V(0, top + 0.42f, 1.3f), 1f, 0f);
             Lamp(lit.transform, V(0, top + 1.6f, 0.6f), Palette.Gold, 16f, 7f);
             Mark(t, LandmarkKind.Tower, V(0, top + 0.1f, 0.35f), 1.9f, unlit, lit);
         }
@@ -659,9 +637,7 @@ namespace TinyWorld
 
         static void Nest(Transform t)
         {
-            Part("Ball", t, V(0, 0.05f, 0), V(3.8f, 0.6f, 3.8f), Toon("NestStraw", Color.Lerp(Palette.Gold, Palette.Path, 0.5f)));
-            Part("Torus", t, V(0, 0.12f, 0), V(4.4f, 3f, 4.4f), Wood);
-            Part("Torus", t, V(0, 0.45f, 0), V(5f, 2.4f, 5f), WoodDark, V(0, 40, 0));
+            Place(MeadowProps.Nest(), t, Vector3.zero, 1f, 0f);
             var egg = Beside(t, "Egg");
             Place(M.Egg(), egg.transform, V(0, 0.18f, 0), 1.5f);
             Mark(t, LandmarkKind.Nest, V(0, 0.6f, 0), 4f, egg, null);
@@ -670,13 +646,12 @@ namespace TinyWorld
         static void Statue(Transform t, string region)
         {
             FaceHome(t);
-            Part("Rod", t, V(0, 0.4f, 0), V(3f, 1f, 3f), Stone);
-            Part("SnailBody", t, V(0, 0.9f, 0), 1.5f, MossStone);
+            Place(MeadowProps.Statue(), t, Vector3.zero, 1f, 0f);
             Solid(t, V(0, 1.2f, 0), 1.5f, 4f);
             var element = WorldLayout.ElementOf(region);
             GameObject asleep = Beside(t, "Asleep"), awake = Beside(t, "Awake");
-            Part("Ball", asleep.transform, V(0, 2.1f, -0.35f), V(1.7f, 1.9f, 1.7f), Stone);
-            Part("Ball", awake.transform, V(0, 2.1f, -0.35f), V(1.7f, 1.9f, 1.7f), M.Bright(element));
+            Place(MeadowProps.StatueAsleep(), asleep.transform, V(0, 2.1f, -0.35f), 1f, 0f);
+            Place(MeadowProps.StatueAwake(element.ToString(), ElementChart.Color(element)), awake.transform, V(0, 2.1f, -0.35f), 1f, 0f);
             Lamp(awake.transform, V(0, 3.4f, 0), ElementChart.Color(element), 10f, 6f);
             Mark(t, LandmarkKind.Statue, V(0, 0.2f, 3f), 4f, asleep, awake);
         }

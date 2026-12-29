@@ -75,10 +75,16 @@ namespace TinyWorld
 
         static Material Bark(string look) => Stone("Bark_" + look, "Bark", Hex(Barks[look].color), Hex("6c9640").Alpha(Barks[look].moss), 0.35f);
 
+        // 큰 바위는 사방이 막힌 작은 바위 스캔을 겹쳐 만든 더미라 그 스캔의 그림을 입는다
+        static readonly Dictionary<string, string> Skins = new Dictionary<string, string>
+        {
+            { "namaqualand_cliff_02", "namaqualand_boulder_03" }, { "rock_face_01", "rock_moss_set_01" }, { "rock_face_02", "rock_moss_set_01" }
+        };
+
         public static Material Rock(string picture, string look)
         {
             var (color, cap, amount, edge) = Stones[look];
-            return Stone(picture + "_" + look, "Scan_" + picture, Hex(color), Hex(cap).Alpha(amount), edge);
+            return Stone(picture + "_" + look, "Scan_" + (Skins.TryGetValue(picture, out var skin) ? skin : picture), Hex(color), Hex(cap).Alpha(amount), edge);
         }
 
         public static void Boulder(string model, string look, Transform parent, Vector3 center, Vector3 size, Vector3 euler = default)
@@ -101,7 +107,7 @@ namespace TinyWorld
         public static WorldFlora.Kind KindOf(string name)
         {
             if (name == "Lantern") return Built(name, 0.3f, M.Lantern, t => { });
-            if (name == "Fence") return Built(name, 1.3f, null, Fence);
+            if (name == "Fence") return Built(name, 1.3f, null, MeadowProps.Fence);
             string model = name.Split('/')[0], look = name.Split('/')[1], family = model.Split('_')[0];
             Mesh mesh = Tree(model), far = Tree(model + "_Far");
             switch (family)
@@ -137,29 +143,41 @@ namespace TinyWorld
             return kind;
         }
 
-        static void Fence(Transform t)
-        {
-            for (int i = -1; i <= 1; i++) Part("Rod", t, V(i * 1.7f, 0.45f, 0), V(0.24f, 1.5f, 0.24f), M.WoodDark, V(0, i * 40, i * 3));
-            foreach (float y in new[] { 0.5f, 0.95f }) Part("Box", t, V(0, y, 0.1f), V(4.1f, 0.18f, 0.1f), M.Wood, V(0, 0, y < 0.6f ? 1.5f : -1f));
-        }
-
         static WorldFlora.Kind Built(string name, float foot, GameObject prefab, System.Action<Transform> build)
         {
             var root = prefab != null ? Object.Instantiate(prefab) : new GameObject(name);
             build(root.transform);
             MeshMerge.Merge(root.transform);
             var renderers = root.GetComponentsInChildren<MeshRenderer>();
-            var materials = renderers.Select(r => r.sharedMaterial).Distinct().ToArray();
-            var mesh = Mesh("Set_" + name, () =>
+            var pieces = renderers.SelectMany(r => r.sharedMaterials.Select((material, part) => (r, material, part))).ToArray();
+            var materials = pieces.Select(q => q.material).Distinct().ToArray();
+            var mesh = Mesh("Meadow_" + name, () =>
             {
-                var parts = materials.Select(material =>
+                // 재질마다 한 묶음으로 모은다
+                var points = new List<Vector3>(); var normals = new List<Vector3>(); var tones = new List<Color>(); var smooth = new List<Vector4>();
+                var faces = materials.Select(m => new List<int>()).ToArray();
+                foreach (var (r, material, part) in pieces)
                 {
-                    var part = new Mesh { indexFormat = IndexFormat.UInt32 };
-                    part.CombineMeshes(renderers.Where(r => r.sharedMaterial == material).Select(r => new CombineInstance { mesh = r.GetComponent<MeshFilter>().sharedMesh, transform = r.localToWorldMatrix }).ToArray(), true);
-                    return new CombineInstance { mesh = part };
-                }).ToArray();
-                var whole = new Mesh { indexFormat = IndexFormat.UInt32 };
-                whole.CombineMeshes(parts, false, false);
+                    var from = r.GetComponent<MeshFilter>().sharedMesh;
+                    var place = r.transform.localToWorldMatrix; var turn = place.inverse.transpose;
+                    int start = points.Count;
+                    var ns = from.normals; var cs = from.colors; var outline = new List<Vector4>(); from.GetUVs(3, outline);
+                    points.AddRange(from.vertices.Select(v => place.MultiplyPoint3x4(v)));
+                    normals.AddRange(ns.Select(n => turn.MultiplyVector(n).normalized));
+                    tones.AddRange(cs.Length > 0 ? cs : Enumerable.Repeat(Color.white, ns.Length));
+                    smooth.AddRange((outline.Count == ns.Length ? outline.Select(o => (Vector3)o) : ns).Select(n => (Vector4)turn.MultiplyVector(n).normalized));
+                    faces[System.Array.IndexOf(materials, material)].AddRange(from.GetTriangles(part).Select(k => start + k));
+                }
+                // 쓰는 점만 남긴다
+                var kept = new Dictionary<int, int>(); var order = new List<int>();
+                foreach (var list in faces) for (int k = 0; k < list.Count; k++) { if (!kept.TryGetValue(list[k], out int at)) { at = kept[list[k]] = order.Count; order.Add(list[k]); } list[k] = at; }
+                var whole = new Mesh { indexFormat = order.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16, subMeshCount = materials.Length };
+                whole.SetVertices(order.Select(k => points[k]).ToList());
+                whole.SetNormals(order.Select(k => normals[k]).ToList());
+                whole.SetColors(order.Select(k => tones[k]).ToList());
+                whole.SetUVs(3, order.Select(k => smooth[k]).ToList());
+                for (int k = 0; k < faces.Length; k++) whole.SetTriangles(faces[k], k);
+                whole.RecalculateBounds();
                 return whole;
             });
             Object.DestroyImmediate(root);

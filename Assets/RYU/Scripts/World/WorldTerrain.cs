@@ -26,8 +26,9 @@ namespace TinyWorld
             {
                 var child = transform.GetChild(i).gameObject;
                 var mesh = child.GetComponent<MeshCollider>().sharedMesh;
-                if (Application.isPlaying) { Destroy(mesh); Destroy(child); }
-                else { DestroyImmediate(mesh); DestroyImmediate(child); }
+                var face = child.TryGetComponent<MeshFilter>(out var filter) && filter.sharedMesh != mesh ? filter.sharedMesh : null;
+                if (Application.isPlaying) { Destroy(mesh); Destroy(face); Destroy(child); }
+                else { DestroyImmediate(mesh); DestroyImmediate(face); DestroyImmediate(child); }
             }
         }
 
@@ -61,7 +62,7 @@ namespace TinyWorld
                 }
             var mesh = new Mesh { vertices = vertices, normals = normals, triangles = triangles };
             var go = Child("Ground", mesh);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshFilter>().sharedMesh = CliffFace.Build(x0, z0, nx, nz, normals) ?? mesh;
             go.AddComponent<MeshRenderer>().sharedMaterial = material;
         }
 
