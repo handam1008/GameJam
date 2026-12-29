@@ -72,20 +72,20 @@ namespace TinyWorld
             Zone("plain", -21, 153, 6, 5, 8);
             Zone("plain", -55, -141, 6, 7, 10);
 
-            Zone("lake", 93, 207, 6, 11, 13);
-            Zone("lake", 411, 487, 6, 12, 15);
-            Zone("lake", 517, 577, 6, 13, 16);
-            Zone("sea", 204, 705, 6, 13, 16).undersea = true;
-            Zone("sea", 310, 740, 6, 14, 17).undersea = true;
-            Zone("sea", 453, 721, 6, 15, 18).undersea = true;
-            Zone("sea", 335, 875, 6, 17, 20).undersea = true;
-            Zone("sea", 401, 855, 6, 17, 20).undersea = true;
+            Zone("lake", 93, 207, 6, 31, 33);
+            Zone("lake", 411, 487, 6, 32, 35);
+            Zone("lake", 517, 577, 6, 33, 36);
+            Zone("sea", 204, 705, 6, 33, 36).undersea = true;
+            Zone("sea", 310, 740, 6, 34, 37).undersea = true;
+            Zone("sea", 453, 721, 6, 35, 38).undersea = true;
+            Zone("sea", 335, 875, 6, 37, 40).undersea = true;
+            Zone("sea", 401, 855, 6, 37, 40).undersea = true;
 
-            Guardian(Zone("coral", 191, 476, 4, 65, 68, 12f), "Apple", Element.Water, 473, 846, 0.8f);
-            Zone("coral", 131, 277, 6, 61, 64);
-            Zone("coral", 305, 305, 7, 62, 65);
-            Zone("coral", 411, 435, 7, 66, 69);
-            Zone("coral", 529, 347, 7, 67, 70);
+            Guardian(Zone("coral", 191, 476, 4, 25, 28, 12f), "Apple", Element.Water, 473, 846, 0.8f);
+            Zone("coral", 131, 277, 6, 21, 24);
+            Zone("coral", 305, 305, 7, 22, 25);
+            Zone("coral", 411, 435, 7, 26, 29);
+            Zone("coral", 529, 347, 7, 27, 30);
 
             Guardian(Zone("fire", -457, 397, 6, 75, 78), "Volcano", Element.Fire, -427, 490);
             Zone("fire", -407, 201, 6, 71, 74);
@@ -94,33 +94,33 @@ namespace TinyWorld
             Zone("fire", -321, 509, 6, 76, 79);
             Zone("fire", -513, 457, 5, 77, 80);
 
-            Guardian(Zone("wind", -271, 35, 7, 21, 24), "WindBoss", Element.Wind, -520, 115);
-            Zone("wind", -387, 25, 6, 22, 25);
-            Zone("wind", -285, 135, 6, 23, 26);
-            Zone("wind", -345, 215, 6, 25, 28);
-            Zone("wind", -451, 133, 6, 27, 30);
+            Guardian(Zone("wind", -271, 35, 7, 61, 64), "WindBoss", Element.Wind, -520, 115);
+            Zone("wind", -387, 25, 6, 62, 65);
+            Zone("wind", -285, 135, 6, 63, 66);
+            Zone("wind", -345, 215, 6, 65, 68);
+            Zone("wind", -451, 133, 6, 67, 70);
 
-            Guardian(Zone("earth", 411, -195, 7, 47, 50), "Fossil", Element.Earth, 468, -226);
-            Zone("earth", 215, 109, 6, 41, 44);
-            Zone("earth", 293, -133, 6, 41, 44);
-            Zone("earth", 333, 43, 6, 42, 45);
-            Zone("earth", 303, 207, 6, 44, 47);
-            Zone("earth", 437, 133, 6, 45, 48);
-            Zone("earth", 545, 25, 6, 46, 49);
-            Zone("earth", 533, -125, 6, 47, 50);
+            Guardian(Zone("earth", 411, -195, 7, 17, 20), "Fossil", Element.Earth, 468, -226);
+            Zone("earth", 215, 109, 6, 11, 14);
+            Zone("earth", 293, -133, 6, 11, 14);
+            Zone("earth", 333, 43, 6, 12, 15);
+            Zone("earth", 303, 207, 6, 14, 17);
+            Zone("earth", 437, 133, 6, 15, 18);
+            Zone("earth", 545, 25, 6, 16, 19);
+            Zone("earth", 533, -125, 6, 17, 20);
 
-            Zone("swamp", 59, -241, 6, 32, 35);
-            Zone("swamp", 71, -389, 6, 36, 39);
-            Zone("swamp", -151, -199, 6, 31, 34);
-            Zone("swamp", -167, -369, 6, 34, 37);
-            Zone("swamp", -291, -327, 6, 37, 40);
+            Zone("swamp", 59, -241, 6, 52, 55);
+            Zone("swamp", 71, -389, 6, 56, 59);
+            Zone("swamp", -151, -199, 6, 51, 54);
+            Zone("swamp", -167, -369, 6, 54, 57);
+            Zone("swamp", -291, -327, 6, 57, 60);
 
-            Zone("desert", -1, 303, 6, 51, 54);
-            Zone("desert", -127, 337, 6, 52, 55);
-            Zone("desert", -217, 239, 6, 52, 55);
-            Zone("desert", 77, 479, 6, 54, 57);
-            Zone("desert", 77, 611, 6, 56, 59);
-            Zone("desert", -49, 519, 6, 57, 60);
+            Zone("desert", -1, 303, 6, 41, 44);
+            Zone("desert", -127, 337, 6, 42, 45);
+            Zone("desert", -217, 239, 6, 42, 45);
+            Zone("desert", 77, 479, 6, 44, 47);
+            Zone("desert", 77, 611, 6, 46, 49);
+            Zone("desert", -49, 519, 6, 47, 50);
 
             Zone("pen", 125, -407, 6, 82, 85);
             Zone("pen", 325, -271, 6, 81, 84);
@@ -139,9 +139,9 @@ namespace TinyWorld
 
         static void BuildAlphas()
         {
-            Alpha("늪의 버섯달팽이", "Mushroom", -259, -95, 42);
-            Alpha("잠든 화석 달팽이", "Fossil", 53, 545, 62);
-            Alpha("산호섬 서핑팽이", "Surf", 191, 476, 72);
+            Alpha("늪의 버섯달팽이", "Mushroom", -259, -95, 62);
+            Alpha("잠든 화석 달팽이", "Fossil", 53, 545, 52);
+            Alpha("산호섬 서핑팽이", "Surf", 191, 476, 32);
             Alpha("이끼 거목달팽이", "GreatTree", 161, -345, 92);
             Alpha("용암 화산달팽이", "Volcano", -636, 510, 82);
             Alpha("소라산 빙하달팽이", "Glacier", -370, -311, 99);

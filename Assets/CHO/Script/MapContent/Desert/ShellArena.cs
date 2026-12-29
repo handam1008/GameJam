@@ -14,7 +14,7 @@ namespace TinyWorld
         public class Wave
         {
             public SpeciesData[] species;
-            public int count = 3, level = 55;
+            public int count = 3, level = 45;
             [Tooltip("무리를 이끄는 우두머리. 없으면 비운다")] public SpeciesData chief;
             public string chiefName;
             public int chiefLevel;

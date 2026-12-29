@@ -9,7 +9,7 @@ namespace TinyWorld
 
         public SpeciesData species;
         public string title;
-        public int level = 48;
+        public int level = 18;
         public Rank rank = Rank.Alpha;
         public float respawnSeconds = 300f;
 

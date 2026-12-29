@@ -7,7 +7,7 @@ namespace TinyWorld
     {
         static readonly (Element element, string place, int level)[] Guardians =
         {
-            (Element.Water, "바다", 22), (Element.Wind, "언덕", 32), (Element.Earth, "숲", 52), (Element.Fire, "화산", 82)
+            (Element.Earth, "숲", 22), (Element.Water, "바다", 42), (Element.Wind, "언덕", 72), (Element.Fire, "화산", 82)
         };
 
         public static Element NextGuardian(ICollection<Element> beaten) =>
