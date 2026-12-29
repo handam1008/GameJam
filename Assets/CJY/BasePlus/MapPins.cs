@@ -130,8 +130,7 @@ namespace BasePlus
             }
         }
 
-        /// 이름 있는 곳은 아이콘이 지도를 가려서, 아이콘을 눌러도 그 자리에 핑이 찍히게 한다.
-        /// 눌러서 이동하는 곳(깨운 석상, 집)은 왼쪽 버튼이 이동이라 우클릭으로 찍는다.
+        /// 이름 있는 곳은 아이콘이 지도를 가려서, 아이콘 위에서 우클릭해도 핑이 찍히게 한다.
         void ReadyIcons()
         {
             var icons = big.GetComponentsInChildren<MapIcon>(true).Where(i => i != big.iconTemplate).ToList();

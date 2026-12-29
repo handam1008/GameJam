@@ -13,7 +13,6 @@ namespace BasePlus
         public readonly Transform root;
         readonly Transform shell;
         readonly TankSim sim;
-        readonly List<Oval> taken = new List<Oval>();
         readonly List<(Transform model, float phase)> snails = new List<(Transform, float)>();
 
         public JarView(VivariumTank tank, float[][] snapshot, IEnumerable<PlacedProp> props, IEnumerable<CreatureInstance> residents)
@@ -60,30 +59,18 @@ namespace BasePlus
         void AddSnail(CreatureInstance c)
         {
             float reach = sim.size * 0.5f - 0.9f;
-            float size = ResidentScale * 1.3f * c.Size * Plus.Book.Of(c).size;
-            var foot = Foot.Of(c.species);
-            var best = default(Oval);
             var at = Vector3.zero;
-            var turn = Quaternion.identity;
-            float least = float.MaxValue;
-            // 물과 뭍을 가리면서, 먼저 놓인 달팽이와 가장 덜 겹치는 자리를 고른다.
-            for (int i = 0; i < 80 && least > 0f; i++)
+            for (int i = 0; i < 30; i++)
             {
-                var spot = new Vector3(Random.Range(-reach, reach), 0f, Random.Range(-reach, reach));
-                var facing = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
-                var oval = new Oval(foot, spot, facing, size);
-                float bad = c.species.swims == sim.WaterDepth(spot.x, spot.z) > 0.3f ? 0f : 10f;
-                foreach (var other in taken) bad += Oval.Depth(oval, other, out _);
-                if (bad >= least) continue;
-                (least, best, at, turn) = (bad, oval, spot, facing);
+                at = new Vector3(Random.Range(-reach, reach), 0f, Random.Range(-reach, reach));
+                if (c.species.swims == sim.WaterDepth(at.x, at.z) > 0.3f) break;
             }
-            taken.Add(best);
             at.y = Mathf.Max(sim.Ground(at.x, at.z), sim.Surface(at.x, at.z) - 0.2f);
             var holder = new GameObject("Snail").transform;
             holder.SetParent(shell, false);
             holder.localPosition = at;
-            holder.localRotation = turn;
-            holder.localScale = Vector3.one * size;
+            holder.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+            holder.localScale = Vector3.one * (ResidentScale * 1.3f * c.Size * Plus.Book.Of(c).size);
             var model = MeshMerge.Copy(c.species.model, holder).transform;
             Tint.Apply(model, c);
             Crowns.PutOn(model, c);

@@ -10,9 +10,9 @@ namespace BasePlus
     public class HeroRig : MonoBehaviour
     {
         const float BlinkSeconds = 0.13f, StrideSpeed = 11f, Cadence = StrideSpeed * 1.08f, UsualHips = 0.84f, FlickerSeconds = 0.12f;
-        const float GripUp = 0.2f, GunRaise = 0.4f, Rump = 0.1f, SkimHeight = 0.38f;
+        const float GripUp = 0.2f, GunRaise = 0.4f, Rump = 0.1f;
         // 물에 뜬 몸이 원래 높이보다 잠기는 깊이. 제자리에서는 어깨까지, 헤엄칠 때는 등까지 잠긴다.
-        const float TreadDepth = 0.75f, SwimDepth = 0.44f, StrokeSeconds = 1.15f, SwimFlat = 12f, RollSeconds = 0.44f;
+        const float TreadDepth = 0.75f, SwimDepth = 0.44f, StrokeSeconds = 1.15f, SwimFlat = 12f;
         // 평영에서 손이 어깨를 중심으로 지나는 자리. x는 바깥쪽, y는 머리 쪽, z는 배 쪽이다.
         static readonly Vector3[] Breast =
         {
@@ -62,11 +62,7 @@ namespace BasePlus
         [Tooltip("등에 메는 테라리움 자리")] public Vector3 back = new Vector3(0f, 0.58f, -0.45f);
         [Tooltip("등에 멘 테라리움의 크기")] public float packScale = 1f;
 
-        [Tooltip("플레이어의 크기. 충돌 범위와 등짐도 함께 바뀐다")] public float bodyScale = 0.8f;
-
         PlayerController player;
-        // wide는 세계에서 잰 몸의 크기, showcase는 시작 화면에서 등짐을 원래 크기로 보여 주는 정도
-        float wide, showcase = 1f;
         Transform net, model, offset, pack;
         Vector3 offsetHome, hipHome, chestHome;
         readonly Step stepL = new Step(), stepR = new Step();
@@ -84,23 +80,18 @@ namespace BasePlus
         Quaternion twistRest, gripFrame;
         Vector3 gripSpot;
         bool grips;
-        float sit, air, swim, afloat, sunk, stroke, deep, nose, straight, surge = 1f, paceHome, gait, offGround, seat = 1.5f, saddle = 1f, tall, size, point, blinkLeft = 2f, flash, hp;
+        float sit, air, swim, afloat, sunk, stroke, deep, nose, straight, surge = 1f, paceHome, gait, offGround, seat = 1.5f, saddle = 1f, tall, size, blinkLeft = 2f, flash, hp;
 
         // 몸이 겪는 움직임: 속도, 가속, 방향 전환, 착지
         PlayerMovement pace;
         Creature tidied;
         Vector3 lastSpot, velocity, tilt, tiltSpeed;
         float lastYaw, turning, dip, dipSpeed;
-        bool started, wasOff, diving, wasDodging;
-        // 구르기: rolled는 지난 정도(0~1, 구르지 않으면 음수), ball은 몸을 만 정도
-        float rolled = -1f, ball;
-        // 점프: 솟는 정도, 꼭대기에 머무는 정도, 떨어지는 정도, 착지한 여운. lead는 달리다 뛸 때 앞으로 내미는 다리(왼쪽 -1, 오른쪽 1)
-        float launch, crest, plunge, landed, lead = -1f;
+        bool started, wasOff, diving;
 
         void Awake()
         {
             player = GetComponentInParent<PlayerController>();
-            if (player != null) player.transform.localScale = Vector3.one * bodyScale;
             // 이동 속도는 밖에서 바꿀 수 없게 되어 있어, 실행 중에만 직접 찾아 쓴다. 찾지 못하면 속도는 그대로 둔다.
             if (player != null) pace = typeof(PlayerController).GetField("movement", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.GetValue(player) as PlayerMovement;
             if (pace != null) paceHome = pace.moveSpeed;
@@ -142,7 +133,6 @@ namespace BasePlus
             hipHome = transform.InverseTransformPoint(hips.at.position);
             tall = Mathf.Max(0f, hipHome.y - UsualHips);
             size = hipHome.y / UsualHips;
-            wide = size * bodyScale;
             grips = Fingers("R", handR.at, right, true);
             Fingers("L", handL.at, left, false);
             twistR = Find("twist_forearm_R");
@@ -257,13 +247,11 @@ namespace BasePlus
         {
             swims &= !riding;
             // 내리막에서는 땅에 닿은 판정이 한두 프레임씩 끊긴다. 그때마다 점프 자세가 섞이지 않게 잠깐 기다린다.
-            Tumble(riding || swims, dt);
-            offGround = riding || swims || grounded || rolled >= 0f || Skims() ? 0f : offGround + dt;
-            // 힘껏 뛰어오를 때는 기다릴 것 없이 바로 뜬 것으로 본다.
-            bool off = offGround > FlickerSeconds || offGround > 0f && ((IMotor)player).FallSpeed > 3f;
+            offGround = riding || swims || grounded ? 0f : offGround + dt;
+            bool off = offGround > FlickerSeconds;
             bool surfing = riding && player.Surfing;
             sit = Mathf.MoveTowards(sit, riding && !surfing ? 1f : 0f, 6f * dt);
-            air = Mathf.Lerp(air, off ? 1f : 0f, 1f - Mathf.Exp(-(off ? 22f : 15f) * dt));
+            air = Mathf.Lerp(air, off ? 1f : 0f, 1f - Mathf.Exp(-12f * dt));
             bool under = swims && (diving || player.Submerged);
             float going = under ? Mathf.Clamp01(velocity.magnitude / 2.5f) : 0f;
             swim = Mathf.MoveTowards(swim, swims ? Mathf.Max(Mathf.Clamp01(run * 2f), going) : 0f, 4f * dt);
@@ -272,71 +260,13 @@ namespace BasePlus
             Sink(swims, dt);
             gait = Mathf.Lerp(gait, run, 1f - Mathf.Exp(-14f * dt));
             Feel(dt, off);
-            Leap(time, off, dt);
             Plunge(under, going, dt);
             Surge(swims && run > 0.05f);
-            float walk = gait * (1f - sit) * (1f - air) * (1f - swim) * (1f - ball);
+            float walk = gait * (1f - sit) * (1f - air) * (1f - swim);
             Carry(time, walk, run, riding);
             Pose(time, surfing ? 0f : walk, dt, surfing);
-            Touch();
             Sway(dt);
             if (shadow != null) shadow.Cast(stepL.spot, stepR.spot, stepL.floor, stepR.floor, (1f - air) * (1f - afloat) * (1f - sit));
-        }
-
-        /// 구르기가 시작되면 몸을 말고 앞으로 한 바퀴 돈 뒤, 무릎을 굽힌 채 일어난다.
-        void Tumble(bool wet, float dt)
-        {
-            bool dodging = pace != null && pace.Dodging;
-            if (dodging && !wasDodging && !wet) rolled = 0f;
-            wasDodging = dodging;
-            if (rolled >= 0f && (rolled += dt / RollSeconds) >= 1f) { rolled = -1f; dipSpeed += 0.9f; }
-            if (wet) rolled = -1f;
-            ball = rolled < 0f ? 0f : Mathf.SmoothStep(0f, 1f, rolled / 0.2f) * (1f - Mathf.SmoothStep(0f, 1f, (rolled - 0.72f) / 0.28f));
-        }
-
-        /// 내리막을 달리면 몸이 땅에 붙지 못하고 스치듯 내려간다. 바로 아래가 땅이면 떠 있는 것으로 치지 않는다.
-        bool Skims()
-        {
-            if (((IMotor)player).FallSpeed > 0f) return false;
-            int count = Physics.RaycastNonAlloc(player.transform.position + Vector3.up * 0.5f, Vector3.down, hits, 0.5f + SkimHeight, WorldLayout.Solid, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < count; i++)
-                if (hits[i].collider.GetComponentInParent<Combatant>() == null) return true;
-            return false;
-        }
-
-        /// 오르내리는 빠르기로 점프의 어느 대목인지 정한다. 낮게 뛰든 높은 곳에서 떨어지든 자세가 끊기지 않는다.
-        void Leap(float time, bool off, float dt)
-        {
-            if (off && air < 0.3f) lead = Mathf.Sin(time * Cadence) < 0f ? -1f : 1f;
-            float ease = 1f - Mathf.Exp(-20f * dt);
-            launch = Mathf.Lerp(launch, off ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2.5f, 7f, velocity.y)) : 0f, ease);
-            plunge = Mathf.Lerp(plunge, off ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-2f, -7f, velocity.y)) : 0f, ease);
-            crest = Mathf.Max(0f, 1f - launch - plunge);
-            landed = Mathf.MoveTowards(landed, 0f, dt / 0.38f);
-        }
-
-        /// 점프의 세 대목(도약, 꼭대기, 낙하)에 맞춘 값을 섞는다.
-        float Phase(float rise, float top, float fall) => rise * launch + top * crest + fall * plunge;
-
-        float RollAngle()
-        {
-            float t = Mathf.Clamp01((rolled - 0.05f) / 0.83f);
-            return 360f * Mathf.Lerp(t, Mathf.SmoothStep(0f, 1f, t), 0.5f);
-        }
-
-        /// 구르는 동안 몸의 가장 낮은 곳이 늘 바닥에 닿아 있게 한다.
-        void Touch()
-        {
-            if (ball <= 0f || offset == null) return;
-            float low = float.MaxValue;
-            void Low(Vector3 at, float radius) => low = Mathf.Min(low, at.y - radius * wide);
-            Low(head.at.position + head.at.rotation * Quaternion.Inverse(head.rest) * Vector3.up * (0.2f * wide), 0.27f);
-            Low(chest.at.position, 0.2f); Low(hips.at.position, 0.2f);
-            Low(shinL.at.position, 0.1f); Low(shinR.at.position, 0.1f);
-            Low(footL.at.position, 0.09f); Low(footR.at.position, 0.09f);
-            if (pack != null)
-                for (int i = 0; i < 4; i++) Low(pack.TransformPoint((i & 1) * 0.8f - 0.4f, (i >> 1) * 0.45f, -0.85f), 0.02f);
-            offset.position += Vector3.up * ((player.transform.position.y - 0.08f - low) * ball);
         }
 
         void OnEnable()
@@ -400,7 +330,7 @@ namespace BasePlus
             if (swims)
             {
                 var at = player.transform.position;
-                float room = Mathf.Max(0f, at.y - WorldLayout.Height(at.x, at.z)) / bodyScale;
+                float room = Mathf.Max(0f, at.y - WorldLayout.Height(at.x, at.z));
                 goal = Mathf.Min(Mathf.Lerp(TreadDepth, SwimDepth, swim), room);
             }
             sunk = Mathf.Lerp(sunk, goal, 1f - Mathf.Exp(-6f * dt));
@@ -427,14 +357,10 @@ namespace BasePlus
             Spring(ref tilt, ref tiltSpeed, Vector3.ClampMagnitude(new Vector3(push.x * 0.06f, 0f, push.z * 0.16f), 8f), 130f, 14f, dt);
             turning = Mathf.Lerp(turning, Mathf.Clamp(Mathf.DeltaAngle(lastYaw, yaw) / dt, -400f, 400f), 1f - Mathf.Exp(-9f * dt));
             lastYaw = yaw;
-            if (wasOff && !off)
-            {
-                dipSpeed += Mathf.Clamp(-before.y, 2f, 14f) * 0.3f;
-                landed = Mathf.InverseLerp(1f, 8f, -before.y);
-            }
+            if (wasOff && !off) dipSpeed += Mathf.Clamp(-before.y, 2f, 14f) * 0.16f;
             wasOff = off;
             dipSpeed += (-190f * dip - 17f * dipSpeed) * dt;
-            dip = Mathf.Clamp(dip + dipSpeed * dt, -0.03f, 0.27f);
+            dip = Mathf.Clamp(dip + dipSpeed * dt, -0.03f, 0.16f);
         }
 
         static void Spring(ref Vector3 value, ref Vector3 speed, Vector3 target, float pull, float drag, float dt)
@@ -456,12 +382,10 @@ namespace BasePlus
             // 좌우로 통째로 기우뚱하는 대신 골반과 어깨가 따로 기운다.
             // 헤엄칠 때는 몸을 수면과 나란하게 마저 눕힌다.
             var roll = Quaternion.Euler(SwimFlat * swim * (1f - sit), 0f, wave * -4f * run);
-            // 기존 게임은 선 채로 몸을 통째로 돌린다. 구르는 동안에는 그 회전 대신 우리 박자로 돈다.
-            var lean = rolled >= 0f ? Quaternion.Euler(run * 11f + RollAngle(), 0f, 0f) : model.localRotation * roll;
+            var lean = model.localRotation * roll;
             // 구르거나 헤엄칠 때 키 큰 몸은 더 높은 허리를 중심으로 돈다.
             shift += (up - lean * up) * tall;
             var spot = model.localPosition + lean * offsetHome + shift;
-            if (ball > 0f) spot = Vector3.Lerp(spot, up * (0.6f * size) - lean * new Vector3(0f, hipHome.y + 0.18f * size, 0.12f * size), ball);
             if (deep > 0f)
             {
                 // 물속에서는 허리를 중심으로 돌고, 바닥에 닿을 만큼 낮으면 그만큼 떠오른다.
@@ -469,7 +393,7 @@ namespace BasePlus
                 // 도는 쪽으로 몸을 기울인다.
                 var aim = Quaternion.Euler(0f, 0f, Mathf.Clamp(turning * -0.16f, -38f, 38f) * swim) * Quaternion.Euler(nose, 0f, 0f);
                 var at = player.transform.position;
-                float low = 0.95f * size * Mathf.Abs(Mathf.Cos(nose * Mathf.Deg2Rad)) + 0.2f, room = (at.y - WorldLayout.Height(at.x, at.z)) / bodyScale + model.parent.localPosition.y;
+                float low = 0.95f * size * Mathf.Abs(Mathf.Cos(nose * Mathf.Deg2Rad)) + 0.2f, room = at.y - WorldLayout.Height(at.x, at.z) + model.parent.localPosition.y;
                 spot = Vector3.Lerp(spot, aim * up * (hipHome.y * -1.1f) + up * (Mathf.Max(0f, low - room) + Mathf.Sin(time * 1.7f) * 0.06f), turned);
                 lean = Quaternion.Slerp(lean, aim, turned);
             }
@@ -491,7 +415,7 @@ namespace BasePlus
             if (sit <= 0f) return;
             // 달팽이가 꿈틀거리며 나아가는 박자에 맞춰 몸이 눌렸다 뜬다.
             float bounce = Mathf.Sin(time * 13f) * run * -0.045f;
-            var hip = Mounted(0f, seat + Rump * wide + bounce, -0.02f * saddle);
+            var hip = Mounted(0f, seat + Rump * size + bounce, -0.02f * saddle);
             offset.position = Vector3.Lerp(offset.position, offset.position + hip - transform.TransformPoint(hipHome), Mathf.SmoothStep(0f, 1f, sit));
         }
 
@@ -534,30 +458,12 @@ namespace BasePlus
             float gazeX = (Mathf.PerlinNoise(time * 0.37f, 3.7f) - 0.5f) * 30f * still, gazeY = (Mathf.PerlinNoise(8.1f, time * 0.31f) - 0.5f) * 14f * still;
             var gaze = Quaternion.Euler(gazeY - walk * (4f - beatLate * 2f) - swim * 56f - pull * 12f - tread * 6f + fall * 12f - breath * still + tilt.z * -0.3f + strike * 4f, gazeX + late * -1.5f * walk + Mathf.Clamp(turning * 0.045f, -14f, 14f) + swing.y * 0.4f, step * -1.5f * walk + shift * -2f + bank * 0.35f);
 
-            // 솟을 때 가슴을 펴고, 꼭대기에서 몸을 모으고, 떨어질 때 바닥을 본다. 착지하면 상체가 앞으로 접혔다 펴진다.
-            float crouch = landed * landed;
-            low *= Quaternion.Euler(Phase(-5f, 9f, 7f) * air + crouch * 11f, 0f, 0f);
-            high *= Quaternion.Euler(Phase(-11f, 15f, 12f) * air + crouch * 20f, lead * Phase(8f, 10f, 4f) * gait * air, 0f);
-            gaze *= Quaternion.Euler(Phase(-12f, 2f, 12f) * air + crouch * 8f, 0f, 0f);
-
-            if (ball > 0f)
-            {
-                // 턱을 당기고 등을 둥글게 만다.
-                hipTurn = Quaternion.Slerp(hipTurn, Quaternion.Euler(-12f, 0f, 0f), ball);
-                low = Quaternion.Slerp(low, Quaternion.Euler(24f, 0f, 0f), ball);
-                high = Quaternion.Slerp(high, Quaternion.Euler(58f, 0f, 0f), ball);
-                gaze = Quaternion.Slerp(gaze, Quaternion.Euler(88f, 0f, 0f), ball);
-            }
-
             // 비탈에서는 낮은 쪽 발이 닿을 만큼 골반이 내려간다.
-            float planted = (1f - air) * (1f - afloat) * (1f - sit) * (1f - ball);
-            hipMove.y += Mathf.Min(0f, stepL.lift, stepR.lift) * planted / bodyScale;
-            point = Phase(38f, 14f, -10f) * air;
-            // 제자리에서는 두 무릎을 가슴으로 당기고, 달릴 때는 한 다리를 앞으로 내밀며 크게 벌린다.
-            float Kick(float side) => Mathf.Lerp(side < 0f ? Phase(8f, -72f, -30f) : Phase(3f, -50f, -18f), side == lead ? Phase(-64f, -70f, -40f) : Phase(30f, 38f, 4f), gait);
-            float Crook(float side) => Mathf.Lerp(side < 0f ? Phase(6f, 96f, 34f) : Phase(10f, 84f, 26f), side == lead ? Phase(82f, 46f, 20f) : Phase(14f, 68f, 46f), gait);
-            Leg(root, stepL, planted, dt, thighL, shinL, footL, toeL, hipTurn, hipMove, -1f, Mathf.Lerp(Thigh(wave, walk) + Kick(-1f) * air - fold * 54f - tread * (24f + Mathf.Sin(paddle) * 20f) + Mathf.Sin(beatWater) * 17f * wet, -112f, ball), Mathf.Lerp((1f + Mathf.Cos(beatWater)) * 12f * wet + Knee(phase, walk) + Crook(-1f) * air + fold * 66f + tread * (44f + Mathf.Cos(paddle) * 26f), 128f, ball), fold * 32f + tread * 10f);
-            Leg(root, stepR, planted, dt, thighR, shinR, footR, toeR, hipTurn, hipMove, 1f, Mathf.Lerp(Thigh(-wave, walk) + Kick(1f) * air - fold * 54f - tread * (24f - Mathf.Sin(paddle) * 20f) - Mathf.Sin(beatWater) * 17f * wet, -112f, ball), Mathf.Lerp((1f - Mathf.Cos(beatWater)) * 12f * wet + Knee(phase + Mathf.PI, walk) + Crook(1f) * air + fold * 66f + tread * (44f - Mathf.Cos(paddle) * 26f), 128f, ball), fold * 32f + tread * 10f);
+            float planted = (1f - air) * (1f - afloat) * (1f - sit);
+            hipMove.y += Mathf.Min(0f, stepL.lift, stepR.lift) * planted;
+            float tuck = Mathf.Clamp(velocity.y / 9f, 0f, 1f) * air;
+            Leg(root, stepL, planted, dt, thighL, shinL, footL, toeL, hipTurn, hipMove, -1f, Thigh(wave, walk) - air * 20f - tuck * 22f - fold * 54f - tread * (24f + Mathf.Sin(paddle) * 20f) + Mathf.Sin(beatWater) * 17f * wet, (1f + Mathf.Cos(beatWater)) * 12f * wet + Knee(phase, walk) + tuck * 26f + fold * 66f + tread * (44f + Mathf.Cos(paddle) * 26f), fold * 32f + tread * 10f);
+            Leg(root, stepR, planted, dt, thighR, shinR, footR, toeR, hipTurn, hipMove, 1f, Thigh(-wave, walk) + air * 10f - fold * 54f - tread * (24f - Mathf.Sin(paddle) * 20f) - Mathf.Sin(beatWater) * 17f * wet, (1f - Mathf.Cos(beatWater)) * 12f * wet + Knee(phase + Mathf.PI, walk) + tuck * 12f + fold * 66f + tread * (44f - Mathf.Cos(paddle) * 26f), fold * 32f + tread * 10f);
 
             if (surfing)
             {
@@ -584,16 +490,13 @@ namespace BasePlus
             float drift = Mathf.Sin(time * 2.4f - 0.8f) * 2.5f * still, flick = Mathf.Sin(phase - 1.1f) * walk;
             // 팔은 어깨에서 흔들리고, 팔꿈치는 앞으로 나올 때 굽었다가 뒤로 가며 펴진다.
             float ahead = 0.5f + 0.5f * Mathf.Sin(phase - 0.8f), behind = 1f - ahead;
-            // 왼팔은 도약과 함께 위로 휘둘렀다가 옆으로 벌려 균형을 잡는다. 달릴 때는 내민 다리의 반대쪽으로 나간다.
-            float throwUp = Mathf.Lerp(Phase(-62f, -40f, -14f), lead < 0f ? Phase(42f, 34f, 10f) : Phase(-92f, -70f, -26f), gait * 0.85f) * air;
-            float spread = Mathf.Lerp(Phase(44f, 46f, 74f), Phase(14f, 36f, 62f), gait) * air;
-            Arm(root, high, armL, foreL, handL, -1f, (late * -34f + 2f) * walk - walk * 6f - sit * 40f + drift + strike * 26f + tilt.z * 1.4f + throwUp - crouch * 22f,
-                70f - surf * 48f + walk * 4f - spread - crouch * 26f + drift - Mathf.Abs(bank) - strike * 14f, 14f + walk * (22f + ahead * ahead * 34f) + breath * 3f * still + Phase(16f, 34f, 22f) * air + crouch * 16f + sit * 20f, 6f + flick * 14f);
+            Arm(root, high, armL, foreL, handL, -1f, (late * -34f + 2f) * walk - walk * 6f - sit * 40f + drift + strike * 26f + tilt.z * 1.4f,
+                70f - surf * 48f + walk * 4f - air * 34f - fall * 26f + drift - Mathf.Abs(bank) - strike * 14f, 14f + walk * (22f + ahead * ahead * 34f) + breath * 3f * still + air * 14f + sit * 20f, 6f + flick * 14f);
             Arm(root, high, armR, foreR, handR, 1f, late * 30f * walk - sit * 40f, 70f - surf * 48f - air * 20f, 14f + walk * (2f + behind * behind * 46f), 0f);
             var chestTurn = root * high;
             if (afloat > 0.001f)
             {
-                var reach = Vector3.Lerp(new Vector3(0.44f + Mathf.Sin(paddle * 0.8f) * 0.16f, -0.34f, 0.3f + Mathf.Cos(paddle * 0.8f) * 0.12f), Reach(), swim) * (wide * 0.5f);
+                var reach = Vector3.Lerp(new Vector3(0.44f + Mathf.Sin(paddle * 0.8f) * 0.16f, -0.34f, 0.3f + Mathf.Cos(paddle * 0.8f) * 0.12f), Reach(), swim) * (size * 0.5f);
                 reach.x = -reach.x;
                 var spot = Vector3.Lerp(handL.at.position, armL.at.position + chestTurn * reach, afloat * (1f - sit));
                 Bend(armL.at, foreL.at, handL.at, spot, chestTurn * new Vector3(-1f, -0.35f, -0.35f));
@@ -602,16 +505,9 @@ namespace BasePlus
             if (sit > 0f)
             {
                 // 왼손은 왼쪽 무릎 위에 가볍게 얹는다.
-                var knee = Vector3.Lerp(thighL.at.position, shinL.at.position, 0.8f) + player.transform.rotation * new Vector3(-0.09f, 0.12f, -0.03f) * wide;
+                var knee = Vector3.Lerp(thighL.at.position, shinL.at.position, 0.8f) + player.transform.rotation * new Vector3(-0.09f, 0.12f, -0.03f) * size;
                 Bend(armL.at, foreL.at, handL.at, Vector3.Lerp(handL.at.position, knee, sit), chestTurn * new Vector3(-0.45f, -0.6f, -0.9f));
                 handL.at.rotation = Quaternion.Slerp(handL.at.rotation, foreL.at.rotation * Quaternion.Inverse(foreL.rest) * handL.rest, sit);
-            }
-            if (ball > 0f)
-            {
-                // 왼손은 정강이를 감싼다.
-                var shin = Vector3.Lerp(shinL.at.position, footL.at.position, 0.45f) + root * new Vector3(-0.08f, 0f, 0.1f) * wide;
-                Bend(armL.at, foreL.at, handL.at, Vector3.Lerp(handL.at.position, shin, ball), root * new Vector3(-1f, 0.2f, 0.2f));
-                handL.at.rotation = Quaternion.Slerp(handL.at.rotation, foreL.at.rotation * Quaternion.Inverse(foreL.rest) * handL.rest, ball);
             }
             foreach (var k in left) k.Curl(k.loose * (1f + walk * 0.9f + sit * 0.5f - swim * 0.8f - air * 0.5f) + drift);
             Hold(root, high, late * walk, strike);
@@ -642,12 +538,6 @@ namespace BasePlus
         void Wear(Quaternion high)
         {
             pack.localRotation = high;
-            // 등짐은 구르는 동안 눌려서 바닥에 덜 걸린다.
-            // 시작 화면의 카메라는 등짐이 원래 크기일 때에 맞춰져 있다. 이어하기를 누르면 카메라가 물러나는 동안 제 크기가 된다.
-            bool title = GameManager.Instance != null && GameManager.Instance.InTitle;
-            showcase = title ? 1f : Mathf.MoveTowards(showcase, 0f, Time.unscaledDeltaTime / 1.8f);
-            float shown = Mathf.Lerp(1f, 1f / bodyScale, Mathf.SmoothStep(0f, 1f, showcase));
-            pack.localScale = Vector3.one * (packScale * shown * (1f - 0.4f * ball));
             pack.localPosition = transform.InverseTransformPoint(chest.at.position) + high * (back - chestHome);
         }
 
@@ -688,7 +578,7 @@ namespace BasePlus
         /// 골반이 흔들려도 발은 제자리를 디딘다. 골반이 바로 선 자세로 발 자리를 정한 뒤 다리를 다시 맞춘다.
         void Leg(Quaternion root, Step step, float planted, float dt, Bone thigh, Bone shin, Bone foot, Bone toe, Quaternion hipTurn, Vector3 hipMove, float side, float pitch, float knee, float splay)
         {
-            float bend = knee + sit * 78f + swim * 6f, raise = pitch - sit * 66f;
+            float bend = knee + sit * 78f + air * 34f + swim * 6f, raise = pitch - sit * 66f;
             bool surfing = player != null && player.Surfing;
             if (surfing) { raise = -14f; bend = 28f; splay = 12f; }
             var upper = Quaternion.Euler(raise, side * 12f * sit, side * splay);
@@ -707,12 +597,12 @@ namespace BasePlus
             if (sit > 0f)
             {
                 // 두 다리를 벌려 껍데기를 감싸고, 발은 양옆 등자 자리로 늘어뜨린다. 등이 낮은 달팽이면 무릎을 더 굽힌다.
-                float drop = Mathf.Max(seat - 0.42f * wide, 0.17f * wide);
-                Bend(thigh.at, shin.at, foot.at, Vector3.Lerp(foot.at.position, Mounted(side * (0.15f * wide + 0.2f * saddle), drop, 0.25f * wide), sit), Quaternion.Slerp(root * upper, player.transform.rotation, sit) * new Vector3(side * 0.12f * sit, 0.5f * sit, 1f));
+                float drop = Mathf.Max(seat - 0.42f * size, 0.17f * size);
+                Bend(thigh.at, shin.at, foot.at, Vector3.Lerp(foot.at.position, Mounted(side * (0.15f * size + 0.2f * saddle), drop, 0.25f * size), sit), Quaternion.Slerp(root * upper, player.transform.rotation, sit) * new Vector3(side * 0.12f * sit, 0.5f * sit, 1f));
             }
             step.spot = foot.at.position;
             // 발은 정강이를 절반만 따라가 디딜 때 바닥과 나란해지고, 밀어낼 때 발끝이 꺾인다.
-            float tread = (raise + bend) * Mathf.Lerp(Mathf.Lerp(0.55f, 0.85f, air), 1f, swim) * (1f - sit) + point;
+            float tread = (raise + bend) * Mathf.Lerp(0.55f, 1f, swim) * (1f - sit);
             root = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(Vector3.up, step.normal), planted * 0.85f) * root;
             foot.Turn(root, Quaternion.Euler(tread, side * 8f * sit, 0f));
             if (toe.at != null) toe.Turn(root, Quaternion.Euler(tread - Mathf.Clamp(tread, 0f, 28f) * (1f - swim), 0f, 0f));
@@ -753,29 +643,19 @@ namespace BasePlus
             var middle = transform.InverseTransformPoint(spine.at.position);
             float free = 1f - strike;
             var home = net.localPosition + (stock != null ? Vector3.up * GunRaise : Vector3.zero);
-            net.localPosition = middle + body * (home - waistHome) + new Vector3(0f, Mathf.Abs(pump) * 0.06f - gait * (1f - sit) * (1f - afloat) * 0.12f, pump * -0.24f * size * 0.5f) * free
-                + new Vector3(Phase(0.02f, 0.06f, 0.14f), Phase(0.2f, 0.08f, 0.16f), Phase(0.12f, 0.1f, 0.02f)) * (air * free);
-            net.localRotation = Quaternion.Slerp(Quaternion.identity, body, 0.6f) * Quaternion.Euler((pump * 9f + Phase(16f, 4f, -12f) * air + landed * landed * 14f) * free, 0f, Phase(0f, -6f, -16f) * air * free) * net.localRotation;
+            net.localPosition = middle + body * (home - waistHome) + new Vector3(0f, Mathf.Abs(pump) * 0.06f - gait * (1f - sit) * (1f - afloat) * 0.12f, pump * -0.24f * size * 0.5f) * free;
+            net.localRotation = Quaternion.Slerp(Quaternion.identity, body, 0.6f) * Quaternion.Euler(pump * 9f * free, 0f, 0f) * net.localRotation;
             float paddling = swim * free;
             if (paddling > 0.001f)
             {
                 // 헤엄칠 때는 무기를 앞으로 눕혀 쥔 채 오른팔도 함께 물을 젓는다.
-                var path = Reach() * (wide * 0.5f);
+                var path = Reach() * (size * 0.5f);
                 var trunk = root * body;
                 var lying = trunk * Quaternion.FromToRotation(Vector3.up, new Vector3(0.3f + Mathf.Max(0f, path.x) * 0.5f, 1f, -0.02f));
                 if (stock != null) lying *= Quaternion.Inverse(stock.localRotation) * Quaternion.Euler(-90f, 0f, 0f);
                 net.rotation = Quaternion.Slerp(net.rotation, lying, paddling);
                 var held = stock != null ? stock.position : net.TransformPoint(0f, GripUp, 0f);
                 net.position += (armR.at.position + trunk * path - held) * paddling;
-            }
-            if (ball > 0f)
-            {
-                // 구를 때는 무기를 바퀴 축처럼 옆으로 뉘어 바닥에 찍히지 않게 한다.
-                var axle = root * Quaternion.FromToRotation(Vector3.up, new Vector3(1f, 0.08f, 0f));
-                if (stock != null) axle *= Quaternion.Inverse(stock.localRotation) * Quaternion.Euler(-90f, 0f, 0f);
-                net.rotation = Quaternion.Slerp(net.rotation, axle, ball);
-                var held = stock != null ? stock.position : net.TransformPoint(0f, GripUp, 0f);
-                net.position += (Vector3.Lerp(shinR.at.position, footR.at.position, 0.35f) + root * new Vector3(0.12f, 0f, 0.14f) * wide - held) * ball;
             }
             var spot = stock != null ? stock.position : net.TransformPoint(0f, GripUp, 0f);
             var handle = stock != null ? stock.up : net.up;

@@ -13,16 +13,12 @@ namespace BasePlus
     {
         const float SummonCooldown = 2f;
         const float TapSeconds = 0.25f, WheelGap = 0.07f;
-        const float Picked = 1.3f, Unpicked = 0.9f, OutScale = 1.25f, PickedInside = 1.28f;
-        // 커진 칸이 화면 아래로 넘치거나 옆 칸을 덮지 않게 칸을 띄우고 밀어내는 정도
-        const float BottomGap = 8f, PushAside = 0.6f;
+        const float Picked = 1.4f, Unpicked = 0.88f, OutScale = 1.25f, PickedInside = 1.28f;
 
         readonly Host host;
         readonly NumberKeys numbers = new NumberKeys();
         readonly VivariumPanel panel;
         readonly float[] sizes, inside;
-        readonly Vector2[] pushed, placed;
-        readonly CrispText[][] fieldTexts, insideTexts;
         readonly RectTransform tag;
         readonly Text tagText, callText;
         float pressedAt = -1f, wheelAt, readyAt;
@@ -43,16 +39,10 @@ namespace BasePlus
             panel = host.Ui.vivarium;
             sizes = new float[Slots.Length];
             inside = new float[Slots.Length];
-            pushed = new Vector2[Slots.Length];
-            placed = new Vector2[Slots.Length];
-            fieldTexts = Array.ConvertAll(host.Ui.slots, s => CrispText.Under(s.transform));
-            insideTexts = Array.ConvertAll(panel.residents, r => CrispText.Under(r.transform));
-            // 기술 키가 칸 밖으로 나가 옆 칸의 레벨과 겹치던 것을 안으로 들인다.
-            foreach (var s in host.Ui.slots) s.skill.rectTransform.anchoredPosition = new Vector2(-2f, -14f);
             Array.Fill(sizes, 1f);
             Array.Fill(inside, 1f);
-            tag = PlusUi.Rect("PickTag", host.Ui.slots[0].transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(160f, 26f));
-            tagText = PlusUi.Label("Text", tag, Vector2.one * 0.5f, Vector2.zero, new Vector2(160f, 26f), 24, TextAnchor.MiddleCenter);
+            tag = PlusUi.Rect("PickTag", host.Ui.slots[0].transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(160f, 22f));
+            tagText = PlusUi.Label("Text", tag, Vector2.one * 0.5f, Vector2.zero, new Vector2(160f, 22f), 16, TextAnchor.MiddleCenter);
             tagText.color = Palette.Gold;
             callText = panel.callButton.GetComponentInChildren<Text>(true);
             foreach (var cell in panel.residents) cell.gameObject.AddComponent<WheelCell>().turned = StepInside;
@@ -195,26 +185,12 @@ namespace BasePlus
                 sizes[i] = Grow(sizes[i], Snail == null ? 1f : i == Selected ? picked : Unpicked);
                 slots[i].transform.localScale *= sizes[i];
             }
-            // 모든 칸의 바닥을 맞추고, 고른 칸이 넓어진 만큼 양옆이 비켜 선다.
-            float wider = Mathf.Max(0f, slots[Selected].transform.localScale.x - 1f);
-            for (int i = 0; i < slots.Length; i++)
-            {
-                var box = (RectTransform)slots[i].transform;
-                float aside = Math.Sign(i - Selected) * wider * box.rect.width * 0.5f * PushAside;
-                // 칸의 원래 자리는 화면 배치가 정한다. 기억해 두지 않고, 우리가 민 만큼만 빼서 매번 다시 구한다.
-                var home = box.anchoredPosition == placed[i] ? box.anchoredPosition - pushed[i] : box.anchoredPosition;
-                pushed[i] = new Vector2(aside, (box.localScale.y - 1f) * box.rect.height * 0.5f + BottomGap);
-                box.anchoredPosition = home + pushed[i];
-                placed[i] = box.anchoredPosition;
-                foreach (var text in fieldTexts[i]) text.Fit(box.localScale.x);
-            }
             tag.gameObject.SetActive(Snail != null && Free);
             if (!tag.gameObject.activeSelf) return;
             tagText.text = Snail.Fainted ? "기절" : Game.Vivarium.Out == Snail ? "E 넣기" : Wait > 0f ? $"대기 {Wait:0.0}" : "E 꺼내기";
             // 고른 칸의 바로 위에 붙인다.
             var slot = slots[Selected].transform;
             if (tag.parent != slot) tag.SetParent(slot, false);
-            tag.localScale = Vector3.one / slot.localScale.x;
         }
 
         void ShowInside()
@@ -230,7 +206,6 @@ namespace BasePlus
             {
                 inside[i] = Grow(inside[i], i == Selected && Snail != null ? PickedInside : 1f);
                 panel.residents[i].transform.localScale = Vector3.one * inside[i];
-                foreach (var text in insideTexts[i]) text.Fit(inside[i]);
             }
 
             if (Wait > 0f && Snail != null && Game.Vivarium.Out != Snail)
