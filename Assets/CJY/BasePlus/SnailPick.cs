@@ -35,7 +35,7 @@ namespace BasePlus
         CreatureInstance[] Slots => Game.Vivarium.Slots;
         public CreatureInstance Snail => Slots[Selected];
         float Wait => Mathf.Max(0f, readyAt - Time.time);
-        bool Free => Game.CanControl && !host.Yard.Placing && host.Yard.Near == null && Game.NearLandmark == null;
+        bool Free => Game.CanControl && !host.Desk.Near && Game.NearLandmark == null;
 
         public SnailPick(Host host)
         {
@@ -142,7 +142,7 @@ namespace BasePlus
 
             if (number >= 0) Choose(number);
             float wheel = mouse.scroll.ReadValue().y;
-            if (wheel != 0f && !host.Yard.Placing) Step(wheel > 0f ? -1 : 1);
+            if (wheel != 0f) Step(wheel > 0f ? -1 : 1);
 
             if (keyboard.eKey.wasPressedThisFrame && Free && Snail != null && !swallow)
             {

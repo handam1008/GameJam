@@ -68,7 +68,7 @@ namespace BasePlus
             var creature = Of(cell);
             if (creature == null) return;
             held = cell;
-            ghost.texture = Portraits.Of(creature.species.model);
+            ghost.texture = Crowns.Portrait(creature);
             ghost.color = creature.tint.Alpha(0.85f);
             ghost.transform.SetAsLastSibling();
             ghost.transform.position = cell.transform.position;

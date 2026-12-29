@@ -10,6 +10,9 @@ namespace BasePlus
 
         readonly Host host;
         readonly Renderer circle;
+        readonly BodyMask mask;
+
+        public BodyMask Mask => mask;
 
         public CatchCircle(Host host)
         {
@@ -18,6 +21,7 @@ namespace BasePlus
             if (marker == null) return;
             circle = marker.capturable;
             circle.sharedMaterial = new Material(Resources.Load<Shader>("ClearCircle"));
+            mask = new BodyMask(host);
         }
 
         public void Late()
@@ -34,6 +38,7 @@ namespace BasePlus
                 WorldLayout.Height(at.x, at.z - Step) - WorldLayout.Height(at.x, at.z + Step)).normalized;
             at.y = (onGround ? Mathf.Max(at.y, height) : at.y) + Lift;
             circle.transform.SetPositionAndRotation(at, Quaternion.FromToRotation(Vector3.up, normal) * Quaternion.Euler(90f, 0f, 0f));
+            mask.Draw((Component)target);
         }
     }
 }

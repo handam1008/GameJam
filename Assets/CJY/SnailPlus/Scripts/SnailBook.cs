@@ -14,6 +14,9 @@ namespace SnailPlus
         public string nickname = "";
         public float size = 1f;
         public float food = 75f, clean = 75f, mood = 65f, love;
+        /// 0 아직 모름, 1 없음, 2 왕관을 쓴 수호신이었음
+        public int crown;
+        public Nature nature;
 
         public static readonly float[] LoveSteps = { 10f, 30f, 70f, 130f, 220f };
 
@@ -54,9 +57,13 @@ namespace SnailPlus
                 if (id == 0) continue;
                 last = Mathf.Max(last, id);
                 records[id] = saved.Find(r => r.id == id) ?? new SnailRecord { id = id, size = config.RollSize(new System.Random(id)) };
+                // 성격이 생기기 전에 저장된 달팽이
+                if (records[id].nature == Nature.None) records[id].nature = RollNature(random);
             }
             Register(null);
         }
+
+        static Nature RollNature(System.Random random) => (Nature)random.Next((int)Nature.Timid, (int)Nature.Mature + 1);
 
         static List<SnailRecord> Read()
         {
@@ -75,7 +82,7 @@ namespace SnailPlus
         void Add(CreatureInstance c, float size)
         {
             c.traits = (Trait)((int)c.traits & ((1 << IdShift) - 1) | ++last << IdShift);
-            records[last] = new SnailRecord { id = last, size = size };
+            records[last] = new SnailRecord { id = last, size = size, nature = RollNature(random) };
             int min = config.RuleOf(c.species).minLevel;
             if (c.Level < min) c.growth = CreatureInstance.NewGrowth(min);
             Touch();
@@ -96,6 +103,8 @@ namespace SnailPlus
             string nickname = Of(c).nickname;
             return string.IsNullOrEmpty(nickname) ? c.species.displayName : nickname;
         }
+
+        public string NatureOf(CreatureInstance c) => config.lines.NameOf(Of(c).nature);
 
         public string LabelOf(CreatureInstance c) => $"{NameOf(c)} Lv.{c.Level}";
 

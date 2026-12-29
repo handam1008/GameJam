@@ -13,9 +13,8 @@ namespace BasePlus
         public class JarRecord
         {
             public string name;
-            public bool active, placed;
-            public Vector3 position;
-            public float yaw;
+            public bool active;
+            public int seat = -1;
             public SaveData.CreatureRecord[] slots = new SaveData.CreatureRecord[0];
             public SnailRecord[] notes = new SnailRecord[0];
             public SaveData.EggRecord[] eggs = new SaveData.EggRecord[0];
@@ -24,6 +23,7 @@ namespace BasePlus
             public int backdrop, lamp;
         }
 
+        /// 예전 저장에만 있다. 만들고 아직 놓지 않은 비바리움 수
         public int kits;
         public JarRecord[] jars = new JarRecord[0];
         public Vector3[] pins = new Vector3[0];

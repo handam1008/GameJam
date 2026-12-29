@@ -51,7 +51,7 @@ namespace SnailPlus
         float top, chat;
         string chatter;
         float yaw, time, actTime, actLength, petted, petHold, wantLeft, playLeft, sayLeft, splash;
-        string said;
+        string said, wish;
         Act act;
         Want want;
         Transform item;
@@ -77,7 +77,7 @@ namespace SnailPlus
             title = PlusUi.Label("Name", root, corner, new Vector2(64f, -56f), new Vector2(600f, 56f), 42, TextAnchor.MiddleLeft);
             hearts = Enumerable.Range(0, SnailRecord.LoveSteps.Length)
                 .Select(i => PlusUi.Picture($"Heart{i + 1}", root, corner, new Vector2(64f + i * 42f, -124f), Vector2.one * 36f, config.heart, Color.white)).ToArray();
-            loveText = PlusUi.Label("Love", root, corner, new Vector2(286f, -124f), new Vector2(300f, 36f), 22, TextAnchor.MiddleLeft);
+            loveText = PlusUi.Label("Love", root, corner, new Vector2(286f, -124f), new Vector2(420f, 36f), 22, TextAnchor.MiddleLeft);
             food = MakeGauge("배부름", config.leaf, 0);
             clean = MakeGauge("깨끗함", config.drop, 1);
             mood = MakeGauge("기분", config.smile, 2);
@@ -156,7 +156,7 @@ namespace SnailPlus
             root.gameObject.SetActive(true);
             want = Want.None;
             wantLeft = 2.5f;
-            if (record.food < 35f) { Say("배고파…"); chat = Plus.Config.lines.restSeconds; }
+            if (record.food < 35f) { Say(Line(Moment.Hungry)); chat = Plus.Config.lines.restSeconds; }
             else Chat();
             Sfx.Play(Sound.Page, 0.5f, 0f, 1.4f);
         }
@@ -289,7 +289,7 @@ namespace SnailPlus
 
         void Feed(bool sweet)
         {
-            if (record.food >= Full) { Refuse("배불러!"); return; }
+            if (record.food >= Full) { Refuse(Line(Moment.Full)); return; }
             if (sweet) game.Workshop.Use(Craft.Cake); else Home.Give(Mat.Fiber, -1f);
             Begin(Act.Eat, 2.2f);
             var weed = game.database.PropNamed("Nature_Weed");
@@ -299,7 +299,7 @@ namespace SnailPlus
 
         void Wash()
         {
-            if (record.clean >= Full) { Refuse("이미 깨끗해!"); return; }
+            if (record.clean >= Full) { Refuse(Line(Moment.Clean)); return; }
             Home.Give(Mat.Water, -1f);
             Begin(Act.Wash, 2.2f);
             Sfx.Play(Sound.Water, 0.5f);
@@ -307,8 +307,8 @@ namespace SnailPlus
 
         void Play()
         {
-            if (snail.Fainted) { Refuse("기운이 없어…"); return; }
-            if (record.food < 15f) { Refuse("배고파서 못 놀겠어"); return; }
+            if (snail.Fainted) { Refuse(Line(Moment.Weak)); return; }
+            if (record.food < 15f) { Refuse(Line(Moment.TooHungry)); return; }
             Begin(Act.Play, 3f);
             playLeft = PlayRest + actLength;
             item = GameObject.CreatePrimitive(PrimitiveType.Sphere).transform;
@@ -352,7 +352,7 @@ namespace SnailPlus
                     snail.HpRatio += sweet ? 0.5f : 0.1f;
                     Love(sweet ? 5f : 2f, Want.Food);
                     Pop(sweet ? 6 : 3);
-                    Say(sweet ? "최고야!" : "냠냠!");
+                    Say(Line(sweet ? Moment.Cake : Moment.Ate));
                     break;
                 case Act.Wash:
                     record.clean = 100f;
@@ -360,7 +360,7 @@ namespace SnailPlus
                     Love(2f, Want.Wash);
                     Pop(3);
                     Fx.Burst(World(Center), Palette.Cream, 18, 2.4f);
-                    Say("반짝반짝!");
+                    Say(Line(Moment.Washed));
                     break;
                 case Act.Play:
                     record.mood = Mathf.Min(100f, record.mood + 28f);
@@ -368,7 +368,7 @@ namespace SnailPlus
                     record.clean = Mathf.Max(0f, record.clean - 6f);
                     Love(3f, Want.Play);
                     Pop(5);
-                    Say("또 하자!");
+                    Say(Line(Moment.Played));
                     break;
             }
             Plus.Book.Touch();
@@ -465,12 +465,13 @@ namespace SnailPlus
             if (want != Want.None || act != Act.None || (wantLeft -= dt) > 0f) return;
             want = record.food < Low ? Want.Food : record.clean < Low ? Want.Wash : record.mood < Low ? Want.Play
                 : UnityEngine.Random.value < 0.6f ? Want.Pet : playLeft <= 0f ? Want.Play : Want.Pet;
+            wish = Ask(want);
         }
 
-        /// 아기나 성체에 맞는 말을 아무거나 하나 한다.
+        /// 성격과 나이에 맞는 말을 아무거나 하나 한다.
         void Chat()
         {
-            chatter = Plus.Config.lines.Pick(snail, chatter);
+            chatter = Plus.Config.lines.Pick(snail, record.nature, chatter);
             if (chatter != "") Say(chatter, 3f);
             chat = Plus.Config.lines.restSeconds;
         }
@@ -481,14 +482,16 @@ namespace SnailPlus
             sayLeft = seconds;
         }
 
-        static string Ask(Want want)
+        string Line(Moment moment) => Plus.Config.lines.Say(record.nature, moment);
+
+        string Ask(Want want)
         {
             switch (want)
             {
-                case Want.Pet: return "쓰다듬어 줘";
-                case Want.Food: return "배고파…";
-                case Want.Wash: return "씻고 싶어";
-                case Want.Play: return "놀아 줘!";
+                case Want.Pet: return Line(Moment.WantPet);
+                case Want.Food: return Line(Moment.Hungry);
+                case Want.Wash: return Line(Moment.WantWash);
+                case Want.Play: return Line(Moment.WantPlay);
                 default: return "";
             }
         }
@@ -503,6 +506,7 @@ namespace SnailPlus
             for (int i = 0; i < hearts.Length; i++)
                 hearts[i].color = i < full ? Palette.Danger : i == full ? Color.Lerp(Palette.Ink.Alpha(0.55f), Palette.Danger, record.NextLove * 0.75f) : Palette.Ink.Alpha(0.55f);
             loveText.text = full >= hearts.Length ? "둘도 없는 단짝" : full >= 3 ? "아주 친함" : full >= 1 ? "친해지는 중" : "낯가리는 중";
+            loveText.text += $"   성격 {Plus.Book.NatureOf(snail)}";
             Fill(food, record.food, dt);
             Fill(clean, record.clean, dt);
             Fill(mood, record.mood, dt);
@@ -515,7 +519,7 @@ namespace SnailPlus
             Offer(wash, $"물 {water}", free && water > 0, want == Want.Wash);
             Offer(play, playLeft > 0f ? $"{Mathf.CeilToInt(playLeft)}초 쉬기" : "공놀이", free && playLeft <= 0f, want == Want.Play);
 
-            string line = sayLeft > 0f ? said : act == Act.None ? Ask(want) : "";
+            string line = sayLeft > 0f ? said : act == Act.None && want != Want.None ? wish : "";
             bool speaking = line != "" && camera.Settled;
             if (speaking)
             {
