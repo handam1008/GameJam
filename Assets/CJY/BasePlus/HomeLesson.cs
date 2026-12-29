@@ -1,4 +1,7 @@
+using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using SnailPlus;
 using TinyWorld;
 using UnityEngine;
@@ -10,9 +13,12 @@ namespace BasePlus
     /// 원래 화면과 단추를 그대로 쓰고, 안내 글과 누를 곳의 테두리만 얹는다.
     public class HomeLesson
     {
-        const float SeeSeconds = 0.8f, LookSeconds = 0.8f, WalkPace = 1.1f, EatSeconds = 1.8f, EnoughGrass = 0.4f, FrameGap = 6f, FrameWidth = 4f;
+        const float SeeSeconds = 0.8f, LookSeconds = 0.8f, WalkPace = 0.95f, LongestWalk = 5f, TurnSpeed = 200f, EatSeconds = 1.8f, EnoughGrass = 0.4f, FrameGap = 6f, FrameWidth = 4f;
         const float FoodGain = 5f, MoodGain = 25f;
         const int Handful = 3;
+        /// 길을 찾을 때 나누는 칸의 크기와, 물이나 돌처럼 지나기 싫은 칸의 값
+        const float PathCell = 0.2f, Rough = 25f;
+        const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
 
         readonly Host host;
         readonly RectTransform root, frame, bar, careRoot;
@@ -20,8 +26,11 @@ namespace BasePlus
         readonly Text title, help, value;
         readonly Image fill;
         CreatureInstance snail;
-        Vector3 from, stop, dish, bare;
-        float fiber, spread, sown, clock = -1f, walkSeconds, moodFrom, foodFrom, shown, love, careFood;
+        Vector3 at, dish, bare;
+        readonly List<Vector3> path = new List<Vector3>();
+        float yaw, speed, pace, walked, eating;
+        bool there;
+        float fiber, spread, sown, clock = -1f, moodFrom, foodFrom, shown, love, careFood;
         int bites;
         bool wasOpen, wasCaring, petted, fed, cared;
 
@@ -34,6 +43,7 @@ namespace BasePlus
         public bool Planted { get; private set; }
         /// 돌보기까지 해 보고 비바리움을 닫았다.
         public bool Done { get; private set; }
+        public bool Showing => root.gameObject.activeSelf;
 
         public HomeLesson(Host host)
         {
@@ -190,9 +200,14 @@ namespace BasePlus
         {
             clock = 0f;
             bites = 0;
-            from = Tank.ViewOf(snail).localPosition;
-            stop = Near(dish);
-            walkSeconds = Mathf.Clamp(Flat(stop - from).magnitude / WalkPace, 0.6f, 3.5f);
+            var view = Tank.ViewOf(snail);
+            at = Flat(view.localPosition);
+            yaw = view.localEulerAngles.y;
+            speed = walked = eating = 0f;
+            there = false;
+            FindPath(dish);
+            // 멀리 있으면 기다리기 지루하지 않게 조금 서두른다.
+            pace = Mathf.Max(WalkPace, Length() / LongestWalk);
             var record = Plus.Book.Of(snail);
             (moodFrom, foodFrom, shown) = (record.mood, record.food, record.mood);
             Tank.Editor.Focus(snail);
@@ -201,24 +216,102 @@ namespace BasePlus
 
         static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
 
-        /// 풀 바로 앞에서 달팽이가 설 수 있는 자리. 헤엄치는 달팽이는 가장 가까운 물가까지만 간다.
-        Vector3 Near(Vector3 wish)
+        bool Fits(float x, float z)
         {
-            bool swims = snail.species.swims;
-            var best = from;
-            float nearest = float.MaxValue;
-            for (float x = -Tank.Inner; x <= Tank.Inner; x += 0.3f)
-                for (float z = -Tank.Inner; z <= Tank.Inner; z += 0.3f)
-                {
-                    float depth = Tank.Sim.WaterDepth(x, z), away = Flat(new Vector3(x, 0f, z) - wish).magnitude;
-                    if (away < 0.7f || (swims ? depth < 0.4f : depth > 0.1f) || Tank.Sim.Sample(Tank.Sim.rock, x, z) > 0.25f) continue;
-                    // 같은 거리면 지금 있는 쪽에서 다가간다.
-                    float cost = away + Flat(new Vector3(x, 0f, z) - from).magnitude * 0.15f;
-                    if (cost >= nearest) continue;
-                    nearest = cost;
-                    best = new Vector3(x, 0f, z);
-                }
-            return best;
+            var sim = Tank.Sim;
+            if (Mathf.Abs(x) > Tank.Inner || Mathf.Abs(z) > Tank.Inner || sim.Sample(sim.rock, x, z) > 0.25f) return false;
+            float depth = sim.WaterDepth(x, z);
+            if (snail.species.swims ? depth < 0.4f : depth > 0.1f || sim.Sample(sim.honey, x, z) > 0.2f) return false;
+            foreach (var p in Game.Vivarium.Props)
+                if (Obstacle.InTank(p.data).Length > 0 && new Vector2(p.x - x, p.z - z).sqrMagnitude < 0.56f) return false;
+            return true;
+        }
+
+        /// 물과 돌을 돌아 풀 바로 앞까지 가는 길. 헤엄치는 달팽이는 가장 가까운 물가까지만 간다.
+        void FindPath(Vector3 wish)
+        {
+            int side = Mathf.FloorToInt(Tank.Inner * 2f / PathCell) + 1, count = side * side;
+            Vector3 Spot(int i) => new Vector3(i % side * PathCell - Tank.Inner, 0f, i / side * PathCell - Tank.Inner);
+            int Cell(float v) => Mathf.Clamp(Mathf.RoundToInt((v + Tank.Inner) / PathCell), 0, side - 1);
+            var fits = new bool[count];
+            var cost = new float[count];
+            var back = new int[count];
+            for (int i = 0; i < count; i++)
+            {
+                var p = Spot(i);
+                (fits[i], cost[i], back[i]) = (Fits(p.x, p.z), float.MaxValue, -1);
+            }
+            int start = Cell(at.z) * side + Cell(at.x);
+            cost[start] = 0f;
+            var open = new Queue<int>();
+            open.Enqueue(start);
+            while (open.Count > 0)
+            {
+                int i = open.Dequeue(), x = i % side, z = i / side;
+                for (int dz = -1; dz <= 1; dz++)
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        if (dx == 0 && dz == 0 || x + dx < 0 || x + dx >= side || z + dz < 0 || z + dz >= side) continue;
+                        int next = (z + dz) * side + x + dx;
+                        float sum = cost[i] + PathCell * (dx != 0 && dz != 0 ? 1.414f : 1f) * (fits[next] ? 1f : Rough);
+                        if (sum >= cost[next] - 0.0001f) continue;
+                        (cost[next], back[next]) = (sum, i);
+                        open.Enqueue(next);
+                    }
+            }
+
+            int best = start;
+            float least = float.MaxValue;
+            for (int i = 0; i < count; i++)
+            {
+                float away = (Spot(i) - Flat(wish)).magnitude;
+                if (!fits[i] || away < 0.7f) continue;
+                // 같은 거리면 지금 있는 쪽에서 다가간다.
+                float worth = away + cost[i] * 0.15f;
+                if (worth >= least) continue;
+                (least, best) = (worth, i);
+            }
+
+            var steps = new List<Vector3>();
+            for (int i = best; i >= 0; i = back[i]) steps.Add(Spot(i));
+            steps.Reverse();
+            steps[0] = at;
+            // 칸을 따라 꺾이지 않게, 곧장 갈 수 있는 데까지는 이어서 간다.
+            path.Clear();
+            for (int i = 0; i < steps.Count - 1;)
+            {
+                int far = steps.Count - 1;
+                while (far > i + 1 && !Clear(steps[i], steps[far])) far--;
+                path.Add(steps[far]);
+                i = far;
+            }
+        }
+
+        bool Clear(Vector3 a, Vector3 b)
+        {
+            int parts = Mathf.CeilToInt((b - a).magnitude / (PathCell * 0.5f));
+            for (int i = 1; i <= parts; i++)
+            {
+                var p = Vector3.Lerp(a, b, i / (float)parts);
+                if (!Fits(p.x, p.z)) return false;
+            }
+            return true;
+        }
+
+        float Length()
+        {
+            float sum = 0f;
+            for (int i = 0; i < path.Count; i++) sum += (path[i] - (i == 0 ? at : path[i - 1])).magnitude;
+            return sum;
+        }
+
+        /// 원래의 산책도 같은 곳을 바라보게 한다. 따로 두면 서로 다른 쪽으로 몸을 돌리려고 다툰다.
+        void Stroll(Vector3 goal, float wait)
+        {
+            var resident = (typeof(VivariumTank).GetField("residents", Hidden)?.GetValue(Tank) as IDictionary)?[snail];
+            if (resident == null) return;
+            resident.GetType().GetField("goal", Hidden)?.SetValue(resident, goal);
+            resident.GetType().GetField("wait", Hidden)?.SetValue(resident, wait);
         }
 
         void Walk(float dt)
@@ -227,14 +320,27 @@ namespace BasePlus
             // 기다리지 않고 바로 돌보기로 들어가면 먹은 것으로 친다.
             if (view == null || Caring) { Settle(); return; }
             clock += dt;
-            float walk = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(LookSeconds, LookSeconds + walkSeconds, clock)), eating = (clock - LookSeconds - walkSeconds) / EatSeconds;
+            // 먼저 갈 쪽으로 몸을 돌리고, 바라보는 쪽으로만 기어간다.
+            var next = path.Count > 0 ? path[0] : Flat(dish);
+            float facing = Mathf.Atan2(next.x - at.x, next.z - at.z) * Mathf.Rad2Deg, off = Mathf.Abs(Mathf.DeltaAngle(yaw, facing));
+            yaw = Mathf.MoveTowardsAngle(yaw, facing, Mathf.Min(TurnSpeed, off * 5f + 10f) * dt);
+            if (path.Count > 0)
+            {
+                walked += dt;
+                float slow = path.Count > 1 ? 1f : Mathf.Clamp((next - at).magnitude / 0.6f, 0.3f, 1f);
+                float wanted = clock < LookSeconds ? 0f : pace * slow * Mathf.InverseLerp(50f, 10f, off);
+                speed = Mathf.MoveTowards(speed, wanted, 2.5f * dt);
+                at = Vector3.MoveTowards(at, next, speed * Mathf.InverseLerp(35f, 12f, off) * dt);
+                if ((next - at).magnitude < (path.Count > 1 ? 0.15f : 0.01f)) path.RemoveAt(0);
+                if (walked > LongestWalk * 3f) path.Clear();
+            }
+            else there |= clock >= LookSeconds && off < 8f;
             // 높이와 꿈틀거림은 원래 움직임을 그대로 쓰고 자리와 방향만 정한다.
-            var at = Vector3.Lerp(Flat(from), Flat(stop), walk);
-            at.y = view.localPosition.y;
-            view.localPosition = at;
-            var way = Flat((walk < 0.98f ? stop : dish) - at);
-            if (way.sqrMagnitude > 0.001f) view.localRotation = Quaternion.Slerp(view.localRotation, Quaternion.LookRotation(way), 1f - Mathf.Exp(-7f * dt));
-            if (eating <= 0f) return;
+            view.localPosition = new Vector3(at.x, view.localPosition.y, at.z);
+            view.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            Stroll(speed > 0.05f && path.Count > 0 ? at + Quaternion.Euler(0f, yaw, 0f) * Vector3.forward : at, 2f);
+            if (!there) return;
+            eating += dt / EatSeconds;
             view.GetChild(0).localRotation *= Quaternion.Euler(Mathf.Abs(Mathf.Sin(Mathf.Clamp01(eating) * Mathf.PI * 3f)) * 14f, 0f, 0f);
             while (bites < 3 && eating * 3f > bites) Bite();
             if (eating >= 1.4f) Settle();

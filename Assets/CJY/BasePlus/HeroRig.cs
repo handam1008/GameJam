@@ -7,7 +7,7 @@ namespace BasePlus
     /// 뼈대로 움직이는 플레이어 모델. 기존 게임이 몸 전체를 띄우고 기울이는 동안
     /// 골반에서 손끝, 머리카락까지의 움직임과 표정, 무기를 쥔 손을 맡는다.
     [DefaultExecutionOrder(200)]
-    public class HeroRig : MonoBehaviour
+    public partial class HeroRig : MonoBehaviour
     {
         const float BlinkSeconds = 0.13f, StrideSpeed = 11f, Cadence = StrideSpeed * 1.08f, UsualHips = 0.84f, FlickerSeconds = 0.12f;
         const float GripUp = 0.2f, GunRaise = 0.4f, Rump = 0.1f, SkimHeight = 0.38f, LieHeight = 0.07f;
@@ -52,6 +52,11 @@ namespace BasePlus
             public float height, flail, spin;
             /// 머리카락에 부는 바람
             public float wind;
+            /// 선 자리에서 앞으로 엎어진다. 누운 몸이 그만큼 앞에 놓인다.
+            public bool topple;
+            /// 쓰러지거나(rising이면 일어나는) 동작이 지나온 정도(0~1). 음수면 쓰지 않는다. 켜져 있으면 weight도 여기서 정한다.
+            public float act = -1f;
+            public bool rising;
             /// 눈을 감은 정도
             public float shut;
             /// 눈을 크게 뜨고 입을 벌려 놀란 정도
@@ -134,6 +139,7 @@ namespace BasePlus
         Quaternion netRest;
         float chop = -1f, wind, slam, lastSwing;
         // 사다리: 매달린 정도, 가만히 있는 정도, 사다리 위에서의 높이
+        const float ScenePace = 7f, RunPace = 11.55f;
         const float RungHeld = 0.6f, LadderPace = 0.39f;
         Ladder ladder;
         float climbHome, climb, resting, rung, rungFrom, rungGap = 0.5f;
@@ -148,6 +154,8 @@ namespace BasePlus
             if (player != null) player.transform.localScale = Vector3.one * bodyScale;
             // 이동 속도는 밖에서 바꿀 수 없게 되어 있어, 실행 중에만 직접 찾아 쓴다. 찾지 못하면 속도는 그대로 둔다.
             if (player != null) pace = typeof(PlayerController).GetField("movement", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.GetValue(player) as PlayerMovement;
+            // 씬을 고치지 않고도 어느 씬에서나 같은 빠르기로 뛴다. 씬에서 따로 정한 값이 있으면 그 값을 따른다.
+            if (pace != null && Mathf.Approximately(pace.moveSpeed, ScenePace)) pace.moveSpeed = RunPace;
             if (pace != null) (paceHome, climbHome) = (pace.moveSpeed, pace.climbSpeed);
             net = transform.Find("Net");
             if (net != null) netRest = net.localRotation;
@@ -311,6 +319,7 @@ namespace BasePlus
         void Advance(float time, float dt, float run, bool riding, bool swims, bool grounded)
         {
             swims &= !riding;
+            March(dt, riding || swims || !grounded);
             Grab(riding || swims, grounded, dt);
             Chop(dt);
             run *= 1f - climb;
@@ -326,7 +335,7 @@ namespace BasePlus
             float going = under ? Mathf.Clamp01(velocity.magnitude / 2.5f) : 0f;
             swim = Mathf.MoveTowards(swim, swims ? Mathf.Max(Mathf.Clamp01(run * 2f), going) : 0f, 4f * dt);
             afloat = Mathf.MoveTowards(afloat, swims ? 1f : 0f, 3f * dt);
-            stroke = Mathf.Repeat(stroke + dt * Beat(stroke) / (StrokeSeconds * (1f + deep * 0.2f)), 1f);
+            stroke = Mathf.Repeat(stroke + dt * (player.Hasted ? 1.4f : 1f) * Beat(stroke) / (StrokeSeconds * (1f + deep * 0.2f)), 1f);
             Sink(swims, dt);
             gait = Mathf.Lerp(gait, run, 1f - Mathf.Exp(-14f * dt));
             Feel(dt, off);
@@ -339,10 +348,23 @@ namespace BasePlus
             Touch();
             if (chop >= 0f) arc.Raised(player.transform);
             // 연출이 끝나 faint가 사라진 뒤에도 잠자리채가 원래 크기로 돌아와야 한다.
-            if (net != null) net.localScale = netSize * (faint != null ? 1f - faint.weight : 1f);
-            if (faint != null) Lie(time);
+            if (faint != null && faint.act >= 0f) Act(time);
+            else if (faint != null) Lie(time, faint.weight);
+            if (net != null) net.localScale = netSize * (faint == null ? 1f : faint.act >= 0f ? Armed : 1f - faint.weight);
             Sway(dt);
             if (shadow != null) shadow.Cast(stepL.spot, stepR.spot, stepL.floor, stepR.floor, (1f - air) * (1f - afloat) * (1f - sit) * (1f - climb) * (faint != null ? 1f - faint.weight : 1f));
+        }
+
+        /// 산들바람처럼 발이 빨라지는 효과를 받으면 기본 이동 속도보다 빨라진 비율만큼 걸음도 빨라진다. 기본 속도에서는 1배다.
+        void March(float dt, bool off)
+        {
+            float pacing = 1f;
+            if (off || rolled >= 0f) pacing = brisk;
+            else if (paceHome > 0f) pacing = Mathf.Clamp(new Vector2(velocity.x, velocity.z).magnitude / paceHome, 1f, Briskest);
+            // 비탈이나 벽에 스칠 때의 작은 흔들림은 무시한다.
+            if (pacing < 1.06f) pacing = 1f;
+            brisk = Mathf.Lerp(brisk, pacing, 1f - Mathf.Exp(-10f * dt));
+            march = Mathf.Repeat(march + dt * Cadence * brisk, Mathf.PI * 2f);
         }
 
         /// 휘두르기 시작하면 머리 뒤로 젖혔다가 정면으로 곧게 내리치고, 잠깐 눌렀다가 든다. 손으로 떠 담을 때는 젖히지 않고 바로 내린다.
@@ -435,7 +457,7 @@ namespace BasePlus
         /// 오르내리는 빠르기로 점프의 어느 대목인지 정한다. 낮게 뛰든 높은 곳에서 떨어지든 자세가 끊기지 않는다.
         void Leap(float time, bool off, float dt)
         {
-            if (off && air < 0.3f) lead = Mathf.Sin(time * Cadence) < 0f ? -1f : 1f;
+            if (off && air < 0.3f) lead = Mathf.Sin(march) < 0f ? -1f : 1f;
             float ease = 1f - Mathf.Exp(-20f * dt);
             launch = Mathf.Lerp(launch, off ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2.5f, 7f, velocity.y)) : 0f, ease);
             plunge = Mathf.Lerp(plunge, off ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-2f, -7f, velocity.y)) : 0f, ease);
@@ -575,7 +597,7 @@ namespace BasePlus
         void Carry(float time, float walk, float run, bool riding)
         {
             if (model == null) return;
-            float wave = Mathf.Sin(time * StrideSpeed), stride = Mathf.Sin(time * Cadence);
+            float wave = Mathf.Sin(time * StrideSpeed), stride = Mathf.Sin(march);
             // 바닥에서 꺾이던 통통거림을 없애고, 발로 딛을 때 낮아졌다가 다리가 벌어질 때 가볍게 떠오르게 한다.
             float bob = -Mathf.Abs(wave) * (riding ? 0.07f : 0.13f) * run;
             bob += riding ? wave * wave * 0.07f * run : (0.14f * stride * stride - 0.015f) * tall * walk;
@@ -656,7 +678,7 @@ namespace BasePlus
         void Pose(float time, float walk, float dt, bool surfing)
         {
             var root = transform.rotation;
-            float phase = time * Cadence, wave = Mathf.Sin(phase), step = Mathf.Cos(phase);
+            float phase = march, wave = Mathf.Sin(phase), step = Mathf.Cos(phase);
             float beatWater = time * 10f, wet = deep * swim;
             float fold = Fold(stroke) * swim * (1f - deep), pull = Pull(stroke) * swim * (1f - straight), tread = afloat * (1f - swim) * (1f - sit), paddle = time * 4.2f;
             float late = Mathf.Sin(phase - 0.35f), beat = Mathf.Cos(phase * 2f), beatLate = Mathf.Cos(phase * 2f - 0.9f);
@@ -1015,9 +1037,9 @@ namespace BasePlus
         }
 
         /// 배를 깔고 엎어져 얼굴을 왼쪽으로 돌린다. 선 자세에서 이 자세까지 weight만큼 옮긴다.
-        void Lie(float time)
+        void Lie(float time, float w)
         {
-            float w = faint.weight, flail = faint.flail;
+            float flail = faint.flail;
             if (w <= 0f || offset == null) return;
             // 서 있을 때의 숨쉬기는 모델 전체를 위아래로 늘였다 줄인다. 누운 몸에는 찌그러짐으로 보여서 끈다.
             if (model != null) model.localScale = Vector3.Lerp(model.localScale, Vector3.one, w);
@@ -1029,6 +1051,7 @@ namespace BasePlus
             Set(hips, Quaternion.Euler(-4f, 0f, 3f));
             var body = player.transform.position + Vector3.up * (LieHeight * wide + faint.height);
             offset.position += (body - hips.at.position) * w;
+            if (faint.topple) offset.position += faint.heading * ((faint.rising ? WakeBehind : LieAhead) * wide * w);
             if (waist.at != null) { waist.at.position = hips.at.position; Set(waist, Quaternion.identity); }
             var low = Quaternion.Euler(-2f - flail * 10f, -4f, -3f);
             var high = Quaternion.Euler(-1f + breath * 0.7f - flail * 18f, -8f, -4f);
@@ -1123,6 +1146,9 @@ namespace BasePlus
         }
 
         float shocked;
+        // 걸음 박자가 지나온 만큼과, 평소보다 빨라진 정도
+        float march, brisk = 1f;
+        const float Briskest = 2.2f;
 
         void Blink(float dt)
         {

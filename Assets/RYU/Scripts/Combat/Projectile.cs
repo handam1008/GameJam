@@ -83,7 +83,7 @@ namespace TinyWorld
 
             foreach (var c in Combatant.All)
             {
-                if (c.Team != targetTeam || !c.Targetable) continue;
+                if (c == null || c.Team != targetTeam || !c.Targetable) continue;
                 if (DistanceToSegment(c.Center, from, from + step) > c.Radius + HitRadius) continue;
                 transform.position = from + step;
                 Hit(c);

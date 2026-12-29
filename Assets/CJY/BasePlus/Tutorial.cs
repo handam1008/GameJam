@@ -179,6 +179,9 @@ namespace BasePlus
             heldFiber = heldWood = 0f;
         }
 
+        /// 비바리움 안에서 풀 놓기나 돌보기를 알려 주는 중이다.
+        public bool Teaching => lesson.Showing;
+
         public void Dispose() => controls.Dispose();
 
         public void Save(BaseSave data)
