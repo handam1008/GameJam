@@ -18,6 +18,7 @@ namespace TinyWorld
         {
             ["Snail_WindBoss"] = typeof(WindGuardian),
             ["Snail_Fossil"] = typeof(EarthGuardian),
+            ["Snail_Volcano"] = typeof(VolcanoGuardian),
         };
 
         /// 이 종에 맞는 패턴이 있으면 붙인다. 없으면 null.
