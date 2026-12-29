@@ -6,7 +6,7 @@ namespace BasePlus
     /// 담을 수 있는 것 밑의 마법진을 땅 기울기에 맞춰 눕히고, 풀이나 언덕에 가려도 보이게 한다.
     public class CatchCircle
     {
-        const float Lift = 0.12f, Step = 0.8f;
+        const float Lift = 0.12f, Step = 0.8f, Range = 20f;
 
         readonly Host host;
         readonly Renderer circle;
@@ -21,7 +21,7 @@ namespace BasePlus
             if (marker == null) return;
             circle = marker.capturable;
             circle.sharedMaterial = new Material(Resources.Load<Shader>("ClearCircle"));
-            mask = new BodyMask(host);
+            mask = new BodyMask(BodyMask.Circle, 3009);
         }
 
         public void Late()
@@ -38,7 +38,17 @@ namespace BasePlus
                 WorldLayout.Height(at.x, at.z - Step) - WorldLayout.Height(at.x, at.z + Step)).normalized;
             at.y = (onGround ? Mathf.Max(at.y, height) : at.y) + Lift;
             circle.transform.SetPositionAndRotation(at, Quaternion.FromToRotation(Vector3.up, normal) * Quaternion.Euler(90f, 0f, 0f));
-            mask.Draw((Component)target);
+            Cover((Component)target);
+        }
+
+        void Cover(Component target)
+        {
+            mask.Clear();
+            var player = host.Game.player;
+            mask.Add(player);
+            foreach (var body in Combatant.All)
+                if (body != player && body != target && (body.transform.position - player.transform.position).sqrMagnitude < Range * Range) mask.Add(body);
+            if (target != player) mask.Add(target);
         }
     }
 }

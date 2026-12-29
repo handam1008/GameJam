@@ -76,6 +76,14 @@ namespace TinyWorld
 
         void ShowBody(float reach, bool riding)
         {
+            if (riding && rider.Mount.OnBoard)
+            {
+                float leanSide = Mathf.Sin(Time.time * 3f) * RunBlend;
+                model.localPosition = Vector3.up * rider.Mount.DeckHeight;
+                model.localRotation = Quaternion.Euler(5f + RunBlend * 4f, 55f, leanSide * 5f);
+                model.localScale = Vector3.one;
+                return;
+            }
             if (supplies.Weapon.shoots) reach *= -0.6f;
             float cycle = Time.time * 11f;
             float breathe = Mathf.Sin(Time.time * 2.4f) * 0.02f * (1f - RunBlend);

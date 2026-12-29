@@ -1,7 +1,7 @@
 Shader "WaterTouch/Piece"
 {
-    // 튀는 물: 물방울(0), 서로 붙은 물덩어리(1), 수면에 퍼지는 고리(2). 물 셰이더(2950)보다 나중에 그려서 물의 깊이 계산에 끼어들지 않는다.
-    Properties { [Enum(Drop,0,Splash,1,Ring,2)] _Kind("Kind", Float) = 0 }
+    // 튀는 물: 물방울(0), 서로 붙은 물덩어리(1). 물 셰이더(2950)보다 나중에 그려서 물의 깊이 계산에 끼어들지 않는다.
+    Properties { [Enum(Drop,0,Splash,1)] _Kind("Kind", Float) = 0 }
     SubShader
     {
         Tags { "RenderPipeline" = "UniversalPipeline" "RenderType" = "Transparent" "Queue" = "Transparent-30" }
@@ -64,30 +64,10 @@ Shader "WaterTouch/Piece"
                 return half4(water * lerp(0.93, 1, smoothstep(-0.5, 0.3, p.y)), Edge(min(field - 1, (0.97 - length(p)) * 8)) * 0.95);
             }
 
-            // One uneven circle: thick on one side, broken where it runs thin.
-            float Circle(float2 p, float radius, float width, float seed, float age)
-            {
-                float l = length(p);
-                float2 way = p / max(l, 0.001);
-                float wave = Noise(way * 1.3 + seed * 37) - 0.5, turn = seed * 6.2832;
-                float side = 0.5 + 0.5 * dot(way, float2(cos(turn), sin(turn)));
-                float torn = smoothstep(age * 1.1 - 0.35, age * 1.1 + 0.1, Noise(way * 2.4 + seed * 61) * 0.7 + side * 0.45);
-                return width * lerp(0.25, 1, side * side) * torn - abs(l - radius * (1 + wave * 0.12)) - 0.002;
-            }
-
-            half4 Ring(float2 p, float seed, half life, half3 water)
-            {
-                float age = 1 - life, grown = 1 - life * life, width = lerp(0.075, 0.018, grown);
-                float outer = Circle(p, lerp(0.16, 0.88, grown), width, seed, age);
-                float2 off = float2(cos(seed * 40), sin(seed * 40)) * 0.1;
-                float inner = Circle(p - off * grown, lerp(0.06, 0.52, grown), width * 0.6, frac(seed * 7.7), age * 1.15);
-                return half4(water, Edge(max(outer, inner)) * smoothstep(0, 0.2, life) * 0.92);
-            }
-
             half4 Frag(Varyings i) : SV_Target
             {
                 float2 p = i.uv.xy * 2 - 1;
-                half4 c = _Kind < 0.5 ? Drop(p, i.color.rgb) : _Kind < 1.5 ? Splash(p, i.uv.z, i.color.a, i.color.rgb) : Ring(p, i.uv.z, i.color.a, i.color.rgb);
+                half4 c = _Kind < 0.5 ? Drop(p, i.color.rgb) : Splash(p, i.uv.z, i.color.a, i.color.rgb);
                 c.rgb *= lerp(0.35, 1, saturate(dot(_MainLightColor.rgb, half3(0.21, 0.72, 0.07))));
                 return c;
             }

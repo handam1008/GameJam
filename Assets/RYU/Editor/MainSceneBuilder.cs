@@ -21,7 +21,7 @@ namespace TinyWorld
             ["plain"] = (new[] { "Ground", "Wind", "Apple", "Flower", "Grass" }, new[] { "덤불", "데이지", "튤립", "참나무" }),
             ["lake"] = (new[] { "Water", "Ground", "Apple", "Turban", "PingPing" }, new[] { "버드나무", "부들", "연잎", "조개" }),
             ["sea"] = (new[] { "Water", "Apple", "DeepSea" }, new string[0]),
-            ["coral"] = (new[] { "Water", "Wind", "Turban", "Beach", "SeaButterfly", "PingPing" }, new[] { "산호", "조개" }),
+            ["coral"] = (new[] { "Water", "Wind", "Turban", "Beach", "Surf", "SeaButterfly", "PingPing" }, new[] { "산호", "조개" }),
             ["fire"] = (new[] { "Fire", "Ground", "Volcano", "Obsidian" }, new[] { "바위", "수정" }),
             ["desert"] = (new[] { "Fire", "Ground", "Fossil", "Jam", "Sun" }, new[] { "선인장", "바위", "바위 아치" }),
             ["wind"] = (new[] { "Wind", "SeaButterfly", "Flower", "Cheating", "Turbo" }, new[] { "데이지", "튤립", "덤불" }),
