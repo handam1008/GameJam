@@ -15,6 +15,7 @@ namespace TinyWorld
         public float MaxHp { get; protected set; }
         public float Hp { get; protected set; }
         public string Label { get; protected set; }
+        public int Level { get; protected set; } = 1;
 
         public bool IsDown => Hp <= 0f;
         public float HpRatio => MaxHp > 0f ? Hp / MaxHp : 0f;
@@ -64,7 +65,7 @@ namespace TinyWorld
             sinceHit = 0f;
             LastHit = Time.time;
             float multiplier = ElementChart.Multiplier(element, Element);
-            float damage = amount * multiplier;
+            float damage = amount * multiplier * EdgeOf(source);
             Hp = Mathf.Max(0f, Hp - damage);
             ShowHit(element, multiplier);
             if (source != null) Push(transform.position - source.transform.position, multiplier > 1f ? 7f : 3f);
@@ -72,6 +73,8 @@ namespace TinyWorld
             Fx.DamageText(Center + Vector3.up, damage, multiplier);
             if (IsDown) OnDown();
         }
+
+        protected float EdgeOf(Combatant source) => source != null ? CreatureInstance.Edge(source.Level, Level) : 1f;
 
         protected bool Neglected()
         {

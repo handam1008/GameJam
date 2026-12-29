@@ -10,8 +10,6 @@ namespace SnailPlus
     [DefaultExecutionOrder(-200)]
     public class Plus : MonoBehaviour
     {
-        const float EasyZone = 2f, HardZone = 12f;
-
         public SnailPlusConfig config;
 
         public static SnailPlusConfig Config { get; private set; }
@@ -82,17 +80,12 @@ namespace SnailPlus
 
         int PickLevel(SpeciesData species, WildZone zone)
         {
-            var (min, max) = Levels(config.RuleOf(species), (zone.minLevel + zone.maxLevel) * 0.5f);
+            var (min, max) = Levels(config.RuleOf(species), zone.minLevel, zone.maxLevel);
             return Random.Range(min, max + 1);
         }
 
-        /// 등급의 최소~최대 안에서, 어려운 지역일수록 높은 쪽을 쓴다.
-        public static (int min, int max) Levels(SnailPlusConfig.RarityRule rule, float zoneLevel)
-        {
-            float middle = Mathf.Lerp(rule.minLevel, rule.maxLevel, Mathf.InverseLerp(EasyZone, HardZone, zoneLevel));
-            float reach = Mathf.Max(1f, (rule.maxLevel - rule.minLevel) * 0.2f);
-            return (Mathf.Max(rule.minLevel, Mathf.RoundToInt(middle - reach)), Mathf.Min(rule.maxLevel, Mathf.RoundToInt(middle + reach)));
-        }
+        public static (int min, int max) Levels(SnailPlusConfig.RarityRule rule, int zoneMin, int zoneMax) =>
+            (Mathf.RoundToInt(Mathf.Lerp(zoneMin, zoneMax, rule.low)), Mathf.RoundToInt(Mathf.Lerp(zoneMin, zoneMax, rule.high)));
 
         void Start()
         {

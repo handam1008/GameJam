@@ -638,7 +638,7 @@ namespace TinyWorld
         {
             if (creature.Rank == Rank.Alpha) Achievements.Add(Feats.Alpha);
             float scale = creature.Rank == Rank.Guardian ? 5f : creature.Rank == Rank.Alpha ? 2.5f : 1f;
-            int exp = Mathf.RoundToInt((6 + creature.Level * 2) * scale);
+            int exp = Mathf.RoundToInt((12 + creature.Level * 4) * scale);
             Fx.WorldText(creature.Center + Vector3.up, $"경험치 +{exp}", Palette.Gold, 0.13f);
             Fx.Orbs(creature.Center, Mathf.Min(5 + exp / 6, 14), () => GainExp(exp));
         }

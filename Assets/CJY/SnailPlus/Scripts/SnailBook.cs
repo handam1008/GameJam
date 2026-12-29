@@ -83,8 +83,6 @@ namespace SnailPlus
         {
             c.traits = (Trait)((int)c.traits & ((1 << IdShift) - 1) | ++last << IdShift);
             records[last] = new SnailRecord { id = last, size = size, nature = RollNature(random) };
-            int min = config.RuleOf(c.species).minLevel;
-            if (c.Level < min) c.growth = CreatureInstance.NewGrowth(min);
             Touch();
         }
 

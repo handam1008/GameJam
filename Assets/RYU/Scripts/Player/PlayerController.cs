@@ -104,6 +104,7 @@ namespace TinyWorld
         public void Restore(int level, int exp)
         {
             Growth = new Growth(level, Growth.Max, exp);
+            Level = level;
             MaxHp = Hp = maxHp + hpPerLevel * (level - 1);
         }
 
@@ -111,6 +112,7 @@ namespace TinyWorld
         {
             int levels = Growth.Gain(amount);
             if (levels == 0) return false;
+            Level = Growth.Level;
             MaxHp += hpPerLevel * levels;
             if (!IsDown) HealFull();
             return true;
