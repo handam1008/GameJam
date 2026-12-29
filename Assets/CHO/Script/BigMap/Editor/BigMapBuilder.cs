@@ -34,7 +34,7 @@ namespace TinyWorld
 
         static (string name, Action build)[] Parts => new (string, Action)[]
         {
-            ("Land", Land), ("Water", Water), ("Green", Green), ("Sky", Sky), ("Ways", Ways), ("Home", HomeBase), ("Mushroom Village", MushroomVillage), ("Fire Village", FireVillage), ("Lantern Village", LanternVillage),
+            ("Land", Land), ("Water", Water), ("Lava", Lava), ("Swamp Water", SwampWater), ("Volcano", Volcano), ("Green", Green), ("Sky", Sky), ("Ways", Ways), ("Home", HomeBase), ("Mushroom Village", MushroomVillage), ("Fire Village", FireVillage), ("Lantern Village", LanternVillage),
             ("Shell City", ShellCity), ("Shell Mountain", () => ShellMountain(places)), ("Summit", Summit), ("Marks", Marks), ("Lands", Lands), ("Sea", SeaPlaces), ("Undersea", Undersea), ("Weather", Weather), ("Map Picture", MapPicture)
         };
 
@@ -91,11 +91,13 @@ namespace TinyWorld
                 m.SetTexture("_SplatMap", Big.Map("BigSplat", false));
                 m.SetTexture("_BiomeMap", Big.Map("BigBiome", false));
                 m.SetTexture("_FeatureMap", Big.Map("BigFeature", false));
+                m.SetTexture("_ShoreMap", Big.Map("BigShore", false));
+                m.SetTexture("_FoamMap", Big.Picture("SeaFoam"));
                 m.SetTexture("_DetailMap", Big.Picture("GroundColor"));
                 m.SetTexture("_DetailNormal", Big.Picture("GroundNormal"));
                 m.SetVector("_MapRect", Rect);
                 m.SetColor("_RockColor", new Color(1.1f, 1.05f, 1f, 0.18f));
-                m.SetColor("_LavaColor", Palette.Gold.Bright(1.1f));
+                m.SetColor("_LavaColor", new Color(1.5f, 0.3f, 0.03f));
                 m.SetVector("_City", new Vector4(city.x, city.y, 38f));
                 m.SetFloat("_WaterLevel", WorldLayout.WaterLevel);
             });
@@ -110,9 +112,10 @@ namespace TinyWorld
 
         static void Water()
         {
-            var sea = Decal(places, new Vector3(Middle.x, WorldLayout.WaterLevel, Middle.y), 4400f, Big.Material("BigSea", "Sea", m =>
+            var sea = Decal(places, new Vector3(Middle.x, WorldLayout.WaterLevel, Middle.y), 4400f, Big.Material("BigSea", "BigSea", m =>
             {
                 m.SetTexture("_DepthMap", Big.Map("BigDepth", false));
+                m.SetTexture("_ShoreMap", Big.Map("BigShore", false));
                 m.SetTexture("_WaveMap", Big.Picture("SeaWaves"));
                 m.SetTexture("_FoamMap", Big.Picture("SeaFoam"));
                 m.SetVector("_MapRect", Rect);
