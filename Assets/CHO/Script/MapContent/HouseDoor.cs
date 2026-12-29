@@ -30,12 +30,13 @@ namespace TinyWorld
         public override bool Use()
         {
             StartCoroutine(built == null ? Enter() : Leave());
+            // 소리는 마지막에 낸다. 소리가 고장 나도 문은 열려야 한다
+            Sfx.Play(Sound.Gate, 0.35f, 0.05f, 1.7f);
             return true;
         }
 
         IEnumerator Enter()
         {
-            Sfx.Play(Sound.Gate, 0.35f, 0.05f, 1.7f);
             friend = Game.Vivarium.Out;
             var place = new Pose(transform.position + Vector3.up * Lift, Quaternion.Euler(0f, Yaw, 0f));
             yield return Game.TravelTo(place.position + place.rotation * room.arrive.localPosition, Yaw + 180f, () => Open(place));
@@ -43,7 +44,6 @@ namespace TinyWorld
 
         IEnumerator Leave()
         {
-            Sfx.Play(Sound.Gate, 0.35f, 0.05f, 1.7f);
             yield return Game.TravelTo(Step, Yaw, () => { Close(); Turn(Yaw); });
             // 들어갈 때 불러들인 달팽이를 다시 꺼낸다
             if (friend != null && Game.Ally == null && !friend.Fainted && Game.Vivarium.Slots.Contains(friend)) Game.Summon(friend);
