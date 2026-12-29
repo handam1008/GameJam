@@ -40,6 +40,7 @@ namespace TinyWorld
         public bool Dodging => dodgeLeft > 0f;
         public bool Safe => safeLeft > 0f;
         bool Riding => rider.Mount != null;
+        public float TopSpeed => Riding ? rideSpeed : moveSpeed;
         bool Gliding => rising && Riding && rider.Mount.Element == Element.Wind && !motor.Grounded && !motor.Swimming && motor.FallSpeed < 0f;
         public bool OnSteep => !motor.Swimming && motor.Grounded && slope.y < WalkableSlope && !Footing;
         bool Footing => Physics.Raycast(motor.transform.position + Vector3.up * 0.5f, Vector3.down, out var ground, 0.95f, WorldLayout.Solid, QueryTriggerInteraction.Ignore) && ground.normal.y >= WalkableSlope;
@@ -175,7 +176,7 @@ namespace TinyWorld
             bool gliding = Gliding;
             motor.GravityScale = gliding ? 0f : Launched && motor.FallSpeed < 0f ? 0.4f : 1f;
             if (gliding) Glide();
-            float speed = (Riding ? rideSpeed : moveSpeed) * field.SpeedScale * motor.Pace * (motor.Swimming ? SwimScale : 1f);
+            float speed = TopSpeed * field.SpeedScale * motor.Pace * (motor.Swimming ? SwimScale : 1f);
             Vector3 velocity = direction * speed;
             if (OnSteep) velocity = Slide(velocity);
             bool swam = motor.Swimming;

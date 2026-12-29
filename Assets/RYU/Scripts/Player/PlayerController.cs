@@ -159,6 +159,7 @@ namespace TinyWorld
             && transform.position.y - WorldLayout.Height(transform.position.x, transform.position.z) > HopHeight;
 
         public override bool Evading => movement.Safe || !game.CanTakeDamage;
+        protected override float LeadSpeed => movement.TopSpeed;
 
         public override void TakeDamage(float amount, Element element, Combatant source)
         {

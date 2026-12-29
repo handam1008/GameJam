@@ -112,7 +112,7 @@ namespace TinyWorld
             }
             if ((gap -= Time.deltaTime) > 0f) return false;
             int count = Patterns + (Angry ? 1 : 0);
-            int pick = Angry && turn % 2 == 1 ? Patterns : turn % Patterns;
+            int pick = !Angry ? turn % Patterns : turn % 2 == 1 ? Patterns : turn / 2 % Patterns;
             turn++;
             StartCoroutine(Run(Mathf.Min(pick, count - 1)));
             return true;

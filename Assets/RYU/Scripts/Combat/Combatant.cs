@@ -41,7 +41,7 @@ namespace TinyWorld
         protected const float SubmergedDepth = 1f;
         const float RecoverSeconds = 10f;
         const float DrawnEdge = 0.94f;
-        const float LeadSpeed = 7f;
+        protected virtual float LeadSpeed => 7f;
         protected float sinceHit;
         protected float fallSpeed;
         protected float gravity = Gravity;

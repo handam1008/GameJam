@@ -5,10 +5,9 @@ using UnityEngine;
 
 namespace BasePlus
 {
-    /// 원래 게임의 판정(0) 앞뒤에 붙어 규칙만 바꾼다. 탄 달팽이가 지형 피해를 대신 받고, 보스와 야생 달팽이가 더 일찍 포기한다.
+    /// 원래 게임의 판정(0) 앞뒤에 붙어 규칙만 바꾼다. 탄 달팽이가 지형 피해를 대신 받고, 야생 달팽이가 더 일찍 포기한다.
     public class Rules
     {
-        const float ArenaRatio = 0.8f;
         // 야생 달팽이가 제자리에서 이만큼 벗어나면 쫓기를 그만둔다. FixedLeash는 원래 게임에 박혀 있는 거리
         const float FixedLeash = 24f, Leash = 12f, Care = 24f;
         const float Tick = 0.35f;
@@ -36,8 +35,6 @@ namespace BasePlus
         {
             this.host = host;
             (heat, poison, lava, drown) = (Hazards.heatPerSecond, Hazards.poisonPerSecond, Hazards.lavaPerSecond, Hazards.drownPerSecond);
-            // 들어설 때와 벗어날 때가 같은 거리여야 경계에서 싸움이 켜졌다 꺼졌다 하지 않는다.
-            if (Game.boss != null) Game.boss.arenaRadius *= ArenaRatio;
         }
 
         static bool Breathes(Creature c) => SnailTypes.Of(c.Species) != SnailType.Water;
@@ -131,7 +128,7 @@ namespace BasePlus
             var player = Game.player.transform.position;
             foreach (var c in Combatant.All)
             {
-                if (!(c is Creature wild) || wild.Team != Team.Wild || Tempers.Runs(wild)) continue;
+                if (!(c is Creature wild) || wild.Team != Team.Wild || wild.Rank != Rank.Normal || Tempers.Runs(wild)) continue;
                 var at = wild.transform.position;
                 if (!wild.IsAggressive && (at - player).sqrMagnitude > Care * Care) continue;
                 var home = (Vector3)Home.GetValue(wild);
