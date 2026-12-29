@@ -229,12 +229,7 @@ namespace TinyWorld
             var gate = P(328f + 47f * Mathf.Cos(-72f * Mathf.Deg2Rad), 398f + 47f * Mathf.Sin(-72f * Mathf.Deg2Rad));
             var posts = Group("분화구 문", places, V(gate.x, WorldLayout.Height(gate.x, gate.y), gate.y), V(0f, 18f, 0f));
             var kit = new Kit();
-            foreach (int s in new[] { -1, 1 })
-            {
-                for (int i = 0; i < 7; i++) kit.Use("stone").Tint(i % 2 == 0 ? "4B3E49" : "5C4C57").Box(V(s * (4.4f - i * 0.12f), 0.3f + i * 1.15f, 0f), V(2.1f - i * 0.12f, 1.2f, 2.1f - i * 0.12f), V(0f, i * 3f * s, 0f), 0.12f);
-                kit.Use("rock").Tint("2E262F").Tube(new[] { V(s * 3.7f, 8.2f, 0f), V(s * 4.1f, 10.4f, 0f), V(s * 3f, 12.6f, 0f), V(s * 1.2f, 13.8f, 0f) }, q => Mathf.Lerp(0.85f, 0.06f, q), 9);
-                Brazier(kit, V(s * 6.3f, 0f, 2.6f), 1.5f);
-            }
+            CraterPosts(kit);
             kit.Put("Crater Gate", posts, true);
             foreach (int s in new[] { -1, 1 }) Lamp(posts, V(s * 6.3f, 3.4f, 2.8f), Big.Hex("FF8A2E"), 13f, 9f);
         }

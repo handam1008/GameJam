@@ -466,9 +466,9 @@ namespace TinyWorld
             arena.glows = turns.Select(a => { var g = Group("Glow", t, Quaternion.Euler(0, a, 0) * V(0, 0, R - 0.62f) + V(0, 1.7f, 0), V(0, a + 180f, 0)); Set(glow, g, Vector3.zero); return g.gameObject; }).ToArray();
             arena.waves = new[]
             {
-                new ShellArena.Wave { species = new[] { Species("Ground"), Species("Jam") }, count = 3, level = 8 },
-                new ShellArena.Wave { species = new[] { Species("Fire"), Species("Fossil") }, count = 4, level = 9 },
-                new ShellArena.Wave { species = new[] { Species("Fossil") }, count = 2, level = 9, chief = Species("Sun"), chiefName = "껍데기 지킴이", chiefLevel = 12 }
+                new ShellArena.Wave { species = new[] { Species("Ground"), Species("Jam") }, count = 3, level = 55 },
+                new ShellArena.Wave { species = new[] { Species("Fire"), Species("Fossil") }, count = 4, level = 57 },
+                new ShellArena.Wave { species = new[] { Species("Fossil") }, count = 2, level = 59, chief = Species("Sun"), chiefName = "껍데기 지킴이", chiefLevel = 62 }
             };
             arena.again = Costs((Mat.Glow, 3), (Mat.Stone, 6), (Mat.Honey, 3));
 

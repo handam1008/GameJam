@@ -34,20 +34,13 @@ namespace TinyWorld
 
         static void Brazier(Kit kit, Vector3 at, float size = 1f)
         {
-            kit.Use("stone").Tint("5A4C62").Drum(at + V(0, -0.3f, 0), 0.4f * size, 0.5f, 10, 0.05f, 0.3f * size);
-            kit.Use("paint").Tint("3A2E40").Rod(at + V(0, 0.1f, 0), at + V(0, 0.95f * size, 0), 0.12f * size, 0.1f * size, 8);
-            kit.Lathe(at + V(0, 0.9f * size, 0), 14, new[] { Kit.P(0, 0), Kit.P(0.26f * size, 0.02f), Kit.P(0.5f * size, 0.38f * size), Kit.P(0.44f * size, 0.4f * size), Kit.P(0, 0.26f * size) });
+            kit.Use("paint").Tint("5A4C62").Drum(at + V(0, -0.3f, 0), 0.4f * size, 0.5f, 28, 0.06f, 0.3f * size);
+            kit.Use("paint").Tint("3A2E40").Rod(at + V(0, 0.1f, 0), at + V(0, 0.95f * size, 0), 0.12f * size, 0.1f * size, 18);
+            kit.Lathe(at + V(0, 0.9f * size, 0), 32, new[] { Kit.P(0, 0), Kit.P(0.26f * size, 0.02f), Kit.P(0.5f * size, 0.38f * size), Kit.P(0.44f * size, 0.4f * size), Kit.P(0, 0.26f * size) });
             Flame(kit, at + V(0, 1.18f * size, 0), 0.62f * size);
         }
 
-        static void Flame(Kit kit, Vector3 at, float size)
-        {
-            for (int i = 0; i < 5; i++)
-            {
-                float a = i * 72f * Mathf.Deg2Rad, r = i == 0 ? 0f : 0.42f * size, h = i == 0 ? 1.7f * size : (1f + 0.25f * (i % 2)) * size;
-                kit.Use(i == 0 ? "bright#FFC24A" : "bright#FF7A2A").Lathe(at + V(Mathf.Cos(a) * r, -0.1f * size, Mathf.Sin(a) * r), 9, new[] { Kit.P(0, 0), Kit.P(0.34f * size, h * 0.16f), Kit.P(0.38f * size, h * 0.34f), Kit.P(0.2f * size, h * 0.68f), Kit.P(0, h) });
-            }
-        }
+        static void Flame(Kit kit, Vector3 at, float size) => kit.Fire(at - V(0, 0.22f * size, 0), size, Mathf.RoundToInt(at.x * 3f + at.z * 5f));
 
         static void Steps(Transform root, string name, (float x, float low, float high)[] list)
         {

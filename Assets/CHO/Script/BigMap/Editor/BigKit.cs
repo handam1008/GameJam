@@ -492,6 +492,7 @@ namespace TinyWorld
                 case "plain": return Big.Toon("PaintPlain", "FFFFFF", null, 0f, 0f);
                 case "soft": return Big.Toon("PaintSoft_" + hex, hex, null, 0f, 0.22f);
                 case "glow": return Big.Shine("Glow_" + hex, hex, 0.35f, 0.95f);
+                case "gem": return Big.Material("Gem_" + hex, "Toon", m => { m.SetColor("_BaseColor", Color.white); m.SetColor("_EmissionColor", (Hex(hex).linear * 0.3f).Alpha(1f)); m.SetFloat("_Smooth", 0.94f); });
                 case "lit": return Big.Shine("Lit_" + hex, hex, 1f, 0.42f, true);
                 case "bright": return Big.Shine("Bright_" + hex, hex, 0.3f, 1.7f);
                 case "glass": return PlaceholderModels.Glass;

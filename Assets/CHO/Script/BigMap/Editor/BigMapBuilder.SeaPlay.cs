@@ -16,7 +16,7 @@ namespace TinyWorld
         static void MapContent()
         {
             Big.Begin();
-            Big.Prefab("Map Content", t => { SeaPlay(Group("거울 바다", t)); SwampPlay(Group("안개 늪", t)); CoralPlay(Group("산호 군도", t)); ForestPlay(Group("거목 숲", t)); PeninsulaPlay(Group("잊힌 반도", t)); DesertPlay(Group("껍데기 사막", t)); });
+            Big.Prefab("Map Content", t => { SeaPlay(Group("거울 바다", t)); SwampPlay(Group("안개 늪", t)); CoralPlay(Group("산호 군도", t)); ForestPlay(Group("거목 숲", t)); PeninsulaPlay(Group("잊힌 반도", t)); DesertPlay(Group("껍데기 사막", t)); FirePlay(Group("잿불 분지", t)); WindPlay(Group("바람개비 언덕", t)); MountPlay(Group("소라산", t)); });
             AssetDatabase.SaveAssets();
         }
 

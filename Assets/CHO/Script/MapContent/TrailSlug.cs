@@ -11,7 +11,7 @@ namespace TinyWorld
         const float Notice = 9f, Catch = 2.6f, Far = 70f, Step = 1.2f, Speed = 6f, HomeSpeed = 3f, LostSeconds = 3f, AwaySeconds = 90f;
 
         public SpeciesData species;
-        public int level = 5;
+        public int level = 36;
         public Transform model;
         [Tooltip("쫓기는 동안 자국이 빛난다")] public ParticleSystem prints;
 
