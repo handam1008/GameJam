@@ -66,8 +66,40 @@ half3 TinyDetailSides(float3 p, half3 normalWS, float layer)
     return TinyDetail(p.zy, layer) * side.x + TinyDetail(p.xz, layer) * side.y + TinyDetail(p.xy, layer) * side.z;
 }
 
+// 잊힌 반도의 잿빛. PaleLand가 값을 넣을 때만 바뀌고, 다른 곳에서는 아무 일도 없다.
+TEXTURE2D(_TWPaleMap);
+float4 _TWPaleRect;     // 왼쪽 아래 xz, 1/크기
+float4 _TWPaleHeart;    // 색이 돌아온 가운데 xz, 반지름, 잿빛 세기
+float4 _TWPaleSpots[4]; // 잠깐 색이 튀는 자리 xyz, 반지름
+
+// x: 잿빛인 만큼, y: 색이 돌아온 만큼
+half2 TinyPaleShare(float3 positionWS)
+{
+    float2 uv = (positionWS.xz - _TWPaleRect.xy) * _TWPaleRect.zw;
+    [branch] if (_TWPaleHeart.w <= 0 || any(uv != saturate(uv))) return 0;
+    half land = SAMPLE_TEXTURE2D_LOD(_TWPaleMap, sampler_LinearClamp, uv, 0).r;
+    half back = smoothstep(4, -4, distance(positionWS.xz, _TWPaleHeart.xy) + (TinyNoise(positionWS.xz * 0.13) - 0.5) * 11 - _TWPaleHeart.z);
+    return half2(land * (1 - back), land * back);
+}
+
+half3 TinyPale(half3 color, float3 positionWS)
+{
+    half pale = TinyPaleShare(positionWS).x * _TWPaleHeart.w;
+    [branch] if (pale <= 0) return color;
+    for (int i = 0; i < 4; i++) pale *= smoothstep(_TWPaleSpots[i].w * 0.7, _TWPaleSpots[i].w + 0.01, distance(positionWS, _TWPaleSpots[i].xyz));
+    return lerp(color, Luminance(color) * half3(0.92, 0.95, 1.04), pale);
+}
+
+// 색이 돌아온 땅은 풀빛으로 물든다
+half3 TinyAlive(half3 ground, float3 positionWS)
+{
+    half alive = TinyPaleShare(positionWS).y;
+    return lerp(ground, half3(0.13, 0.3, 0.055) * (0.55 + 2.2 * Luminance(ground)), alive * 0.8);
+}
+
 half3 TinyFog(half3 color, float3 positionWS)
 {
+    color = TinyPale(color, positionWS);
     float3 way = positionWS - _WorldSpaceCameraPos;
     float d = length(way);
     float f = saturate((d - _TWFogParams.x) / max(0.001, _TWFogParams.y - _TWFogParams.x));

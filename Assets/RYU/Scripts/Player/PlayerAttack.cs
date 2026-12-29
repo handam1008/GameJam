@@ -72,6 +72,7 @@ namespace TinyWorld
             var weapon = supplies.Weapon;
             Vector3 forward = motor.transform.forward;
             Fx.Slash(motor.Center, forward, weapon.reach);
+            Hittable.Swing(motor.transform.position, forward, weapon.reach, weapon.halfAngle);
             for (int i = Combatant.All.Count - 1; i >= 0; i--)
             {
                 var c = Combatant.All[i];

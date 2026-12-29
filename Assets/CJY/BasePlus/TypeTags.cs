@@ -161,7 +161,7 @@ namespace BasePlus
                     float gap = (at - bar.anchoredPosition).sqrMagnitude;
                     if (gap < nearest) (nearest, owner) = (gap, creature);
                 }
-                if (owner != null) Tag(bar.Find("Name").GetComponent<Text>(), SnailTypes.Of(owner.Species));
+                if (owner != null && !PaleLand.Hides(owner)) Tag(bar.Find("Name").GetComponent<Text>(), SnailTypes.Of(owner.Species));
             }
         }
 
@@ -172,7 +172,7 @@ namespace BasePlus
             var shown = Combatant.All.OfType<Creature>().FirstOrDefault(c => bar.label.text.EndsWith(c.Label));
             if (shown == null) return;
             bar.label.text = shown.Label;
-            Tag(bar.label, SnailTypes.Of(shown.Species));
+            if (!PaleLand.Hides(shown)) Tag(bar.label, SnailTypes.Of(shown.Species));
         }
 
         // ---------- 비바리움 ----------
