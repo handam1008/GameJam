@@ -36,7 +36,7 @@ namespace TinyWorld
                 var zone = BossHazard.Open(Me, Ground + way * (Me.Radius + 1.5f), 2.2f, 5.5f, Power(0.55f), Element.Wind);
                 zone.velocity = way * 5f;
                 zone.follow = Foe;
-                zone.speed = Angry ? 5.5f : 4.5f;
+                zone.speed = Angry ? 8.5f : 7.5f;
                 zone.followTurn = 1.1f;
                 zone.pull = 3.5f;
                 zone.paint = Twister;
@@ -51,7 +51,9 @@ namespace TinyWorld
 
         IEnumerator Gust()
         {
-            var forward = Facing;
+            var forward = FoeAt - Ground;
+            forward.y = 0f;
+            forward.Normalize();
             float reach = 15f, width = 75f;
             Fx.WarnCone(Ground, forward, reach, width, Tempo(1.1f), Palette.Wind);
             Sfx.Play(Sound.Warning, 0.8f);

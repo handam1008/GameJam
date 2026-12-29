@@ -25,6 +25,12 @@ namespace TinyWorld
         protected virtual bool OverGround => false;
         public float LastHit { get; protected set; } = float.NegativeInfinity;
         public bool InFight => Time.time - LastHit < RecoverSeconds;
+        public Vector3 Ahead(float seconds)
+        {
+            var way = Body.velocity;
+            way.y = 0f;
+            return transform.position + Vector3.ClampMagnitude(way, LeadSpeed) * seconds;
+        }
         public float Radius => Body.radius * transform.localScale.x;
         public Vector3 Center => transform.position + Vector3.up * (Body.height * 0.5f * transform.localScale.y);
 
@@ -35,6 +41,7 @@ namespace TinyWorld
         protected const float SubmergedDepth = 1f;
         const float RecoverSeconds = 10f;
         const float DrawnEdge = 0.94f;
+        const float LeadSpeed = 7f;
         protected float sinceHit;
         protected float fallSpeed;
         protected float gravity = Gravity;

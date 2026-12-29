@@ -29,7 +29,7 @@ namespace TinyWorld
 
         IEnumerator Clouds()
         {
-            var foe = FoeAt;
+            var foe = FoeIn(1.5f);
             var spots = new[] { foe, Around(foe, 5f), Around(foe, 5f) };
             foreach (var s in spots) Fx.Warn(s, 3f, Tempo(0.9f), Spore);
             Sfx.Play(Sound.Warning, 0.6f);
@@ -75,9 +75,9 @@ namespace TinyWorld
             Sfx.Play(Sound.Birth, 0.8f);
             for (int i = 0; i < count; i++)
             {
-                var at = i == 0 ? FoeAt : Around(FoeAt, 6f);
+                var at = i == 0 ? FoeIn(1.4f) : Around(FoeAt, 6f);
                 at.y = WorldLayout.Height(at.x, at.z);
-                StartCoroutine(Mushroom(at, 3f));
+                StartCoroutine(Mushroom(at, Tempo(1.6f)));
                 yield return new WaitForSeconds(Tempo(0.25f));
             }
             yield return new WaitForSeconds(Tempo(1.2f));

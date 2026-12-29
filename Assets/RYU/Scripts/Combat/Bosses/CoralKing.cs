@@ -35,7 +35,7 @@ namespace TinyWorld
         {
             for (int n = 0; n < times; n++)
             {
-                var way = FoeAt - Ground;
+                var way = FoeIn(n == 0 ? 1.4f : 1.1f) - Ground;
                 way.y = 0f;
                 float length = Mathf.Clamp(way.magnitude + 6f, 10f, 20f);
                 way.Normalize();

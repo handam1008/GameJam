@@ -7,7 +7,8 @@ namespace TinyWorld
     {
         public const float CaptureHpRatio = 0.15f;
         const int BossLevel = 100;
-        const float VolleyDamage = 80f, RingDamage = 70f, SlamDamage = 220f;
+        const float VolleyDamage = 45f, RingDamage = 55f, SlamDamage = 130f;
+        const float ShotSpeed = 22f, WaveReach = 26f, WaveSeconds = 1.8f, LockSeconds = 0.5f;
         public const string BeatenKey = "beaten.Boss";
         const float ReturnSeconds = 600f;
         static readonly Element[] ShieldOrder = { Element.Fire, Element.Earth };
@@ -167,10 +168,10 @@ namespace TinyWorld
             if (Finale && turn % 2 == 1) { attackLeft += FinaleMove(target, turn / 2); return; }
             switch (turn % 3)
             {
-                case 0: Volley(target); break;
-                case 1: Ring(); break;
+                case 0: StartCoroutine(Volley(target)); break;
+                case 1: StartCoroutine(Ring()); break;
                 default:
-                    StartCoroutine(Slam(target.transform.position));
+                    StartCoroutine(Slam(target));
                     target = null;
                     break;
             }
@@ -195,36 +196,60 @@ namespace TinyWorld
             shieldRenderer.SetPropertyBlock(shieldBlock);
         }
 
-        void Volley(Combatant target)
+        IEnumerator Volley(Combatant target)
         {
-            Vector3 aim = target.Center - Center;
             raise = 0.45f;
-            Fx.Flash(Center, ElementChart.Color(Element), 6f, 0.25f);
-            Sfx.Play(Sfx.Of(Element), 0.6f);
-            for (int i = -1; i <= 1; i++)
-                Projectile.Launch(this, Center, Quaternion.Euler(0f, i * 12f, 0f) * aim, 15f, VolleyDamage, Element);
+            Fx.Flash(Center, ElementChart.Color(Element), 6f, 0.4f);
+            Sfx.Play(Sound.Warning, 0.6f);
+            yield return new WaitForSeconds(0.45f);
+            for (int i = 0; i < 3; i++)
+            {
+                if (!target.Targetable) yield break;
+                float reach = Vector3.Distance(target.Center, Center);
+                Vector3 aim = target.Ahead(reach / ShotSpeed) + (target.Center - target.transform.position) - Center;
+                Fx.Flash(Center, ElementChart.Color(Element), 4f, 0.2f);
+                Sfx.Play(Sfx.Of(Element), 0.6f);
+                Projectile.Launch(this, Center, aim, ShotSpeed, VolleyDamage, Element);
+                yield return new WaitForSeconds(0.45f);
+            }
         }
 
-        void Ring()
+        IEnumerator Ring()
         {
-            Vector3 from = transform.position + Vector3.up;
-            raise = 0.45f;
-            Fx.Ring(from, ElementChart.Color(Element), 8f, 0.5f);
-            Fx.Burst(Center + Vector3.up * 1.5f, Palette.Magic, 40, 9f);
-            Sfx.Play(Sfx.Of(Element), 0.8f);
-            Feel.Shake(0.3f);
-            for (int i = 0; i < 16; i++)
-                Projectile.Launch(this, from, Quaternion.Euler(0f, i * 22.5f, 0f) * Vector3.forward, 10f, RingDamage, Element);
+            var color = ElementChart.Color(Element);
+            raise = 0.6f;
+            Fx.Warn(transform.position, Radius + 3f, 0.6f, color);
+            Sfx.Play(Sound.Warning, 0.8f);
+            yield return new WaitForSeconds(0.6f);
+            for (int i = 0; i < (Finale ? 2 : 1); i++)
+            {
+                StartCoroutine(BossBrain.Wave(this, transform.position, WaveReach, WaveSeconds, RingDamage, Element, color, Palette.Cream));
+                Sfx.Play(Sound.Slam);
+                Feel.Shake(0.4f);
+                yield return new WaitForSeconds(0.7f);
+            }
         }
 
-        IEnumerator Slam(Vector3 position)
+        IEnumerator Slam(Combatant target)
         {
-            position.y = arenaCenter.position.y + 0.05f;
-            Fx.Circle(position, Palette.Danger, slamRadius, 1.25f);
-            Fx.Ring(position, Palette.Danger, slamRadius, 1.1f);
-            Sfx.Play(Sound.Warning);
+            Vector3 position = Vector3.zero;
             raise = 1.1f;
-            yield return new WaitForSeconds(1.1f);
+            Sfx.Play(Sound.Warning, 0.6f);
+            for (float t = 0f, mark = 0f; t < 0.7f; t += Time.deltaTime)
+            {
+                position = target.transform.position;
+                position.y = arenaCenter.position.y + 0.05f;
+                if (t >= mark)
+                {
+                    mark += 0.08f;
+                    Fx.Circle(position, Palette.Danger.Alpha(0.3f), slamRadius, 0.12f);
+                }
+                yield return null;
+            }
+            Fx.Circle(position, Palette.Danger, slamRadius, LockSeconds + 0.1f);
+            Fx.Ring(position, Palette.Danger, slamRadius, LockSeconds);
+            Sfx.Play(Sound.Warning, 1f, 0f, 1.4f);
+            yield return new WaitForSeconds(LockSeconds);
             Fx.Skill(Element, position, slamRadius);
             Fx.Ring(position, Palette.Cream, slamRadius * 2f, 0.7f);
             Fx.Dust(position, 30);

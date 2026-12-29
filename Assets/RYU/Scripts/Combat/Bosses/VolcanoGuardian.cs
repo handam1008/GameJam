@@ -133,50 +133,13 @@ namespace TinyWorld
             yield return Charge(1.2f);
             for (int w = 0; w < 2; w++)
             {
-                StartCoroutine(Wave(Ground, 18f, Tempo(1.6f)));
+                StartCoroutine(Wave(Me, Ground, 18f, Tempo(1.6f), Power(1.2f), Element.Fire, Lava, Palette.Sun));
                 Me.Pulse(2.5f);
                 Sfx.Play(Sound.Slam);
                 Feel.Shake(0.5f, Ground);
                 yield return new WaitForSeconds(Tempo(0.9f));
             }
             yield return new WaitForSeconds(Tempo(1f));
-        }
-
-        /// 퍼져 나가는 불 고리. 땅에 서 있는 것만 맞는다.
-        IEnumerator Wave(Vector3 center, float reach, float seconds)
-        {
-            var hit = new HashSet<Combatant>();
-            float start = Me.Radius + 1f, step = 0f;
-            for (float t = 0f; t < seconds; t += Time.deltaTime)
-            {
-                float r = Mathf.Lerp(start, reach, t / seconds);
-                if ((step -= Time.deltaTime) <= 0f)
-                {
-                    step = 0.05f;
-                    int n = Mathf.Clamp((int)(r * 2.5f), 12, 40);
-                    for (int i = 0; i < n; i++)
-                    {
-                        float a = (i + Random.value) / n * Mathf.PI * 2f;
-                        var p = center + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * r;
-                        p.y = WorldLayout.Height(p.x, p.z) + 0.2f;
-                        Fx.Particle(FxKind.Flame, p, Vector3.up * 2.5f, i % 3 == 0 ? Palette.Sun : Lava, 0.7f, 0.3f);
-                    }
-                }
-                for (int i = Combatant.All.Count - 1; i >= 0; i--)
-                {
-                    var c = Combatant.All[i];
-                    if (c.Team != Team.Player || !c.Targetable || hit.Contains(c)) continue;
-                    if (c is PlayerController player && !player.Grounded) continue;
-                    var to = c.transform.position - center;
-                    to.y = 0f;
-                    if (Mathf.Abs(to.magnitude - r) > 0.9f + c.Radius) continue;
-                    hit.Add(c);
-                    c.TakeDamage(Power(1.2f), Element.Fire, Me);
-                    c.Push(to.normalized, 6f);
-                    Fx.Burst(c.Center, Lava, 12, 5f);
-                }
-                yield return null;
-            }
         }
 
         protected override void Ambient(Vector3 ground, float radius, bool angry)

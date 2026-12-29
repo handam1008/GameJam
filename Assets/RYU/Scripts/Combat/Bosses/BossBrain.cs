@@ -6,13 +6,13 @@ using UnityEngine;
 namespace TinyWorld
 {
     /// 수호신과 우두머리의 공격 패턴. 종마다 이것을 이어받은 스크립트가 하나씩 있다.
-    /// 흐름: 기본 공격을 몇 번 하다가 패턴 하나 → 예고(0.6~1.2초) → 공격 → 1.5초 쉬는 틈(머리 위에 별).
+    /// 흐름: 기본 공격을 몇 번 하다가 패턴 하나 → 예고(0.5~1초) → 공격 → 1.5초 쉬는 틈(머리 위에 별).
     /// 체력이 절반 밑이면 화가 나서 예고가 짧아지고, 쉬는 틈 사이가 줄고, 패턴이 하나 더 열린다.
     [DisallowMultipleComponent]
     public abstract class BossBrain : MonoBehaviour
     {
         public const float Recovery = 1.5f;
-        const float CalmGap = 2.6f, AngryGap = 1.6f, AmbientRange = 70f;
+        const float CalmGap = 1.8f, AngryGap = 1f, AmbientRange = 70f, LeadSeconds = 0.9f;
 
         static readonly Dictionary<string, Type> Kinds = new Dictionary<string, Type>
         {
@@ -56,12 +56,26 @@ namespace TinyWorld
         protected abstract void Ambient(Vector3 ground, float radius, bool angry);
 
         /// 예고 시간. 화나면 짧아진다.
-        protected float Tempo(float seconds) => Angry ? seconds * 0.72f : seconds;
+        protected float Tempo(float seconds) => seconds * (Angry ? 0.65f : 0.85f);
         protected float Power(float times) => Me.Power * times;
         protected Vector3 Ground => Me.transform.position;
         protected float Size => Me.transform.localScale.x;
-        protected Vector3 FoeAt => Foe != null ? Foe.transform.position : Ground + Me.transform.forward * 4f;
+        protected Vector3 FoeAt => FoeIn(LeadSeconds);
         protected Vector3 Facing { get { var f = Me.transform.forward; f.y = 0f; return f.normalized; } }
+
+        protected Vector3 FoeIn(float seconds)
+        {
+            if (Foe == null) return Ground + Me.transform.forward * 4f;
+            var straight = Foe.Ahead(Tempo(seconds));
+            var lead = straight - Foe.transform.position;
+            var from = Foe.transform.position - Ground;
+            from.y = 0f;
+            var away = from.normalized;
+            float turn = Vector3.Dot(lead, Vector3.Cross(Vector3.up, away)) / Mathf.Max(from.magnitude, 1f) * Mathf.Rad2Deg;
+            var around = Ground + Quaternion.Euler(0f, turn, 0f) * (from + away * Vector3.Dot(lead, away));
+            around.y = straight.y;
+            return Vector3.Lerp(straight, around, 0.5f);
+        }
 
         public void Wake(Creature me)
         {
@@ -159,6 +173,44 @@ namespace TinyWorld
         {
             StopAllCoroutines();
             Busy = false;
+        }
+
+        /// 퍼져 나가는 충격파. 땅에 서 있는 것만 맞는다.
+        public static IEnumerator Wave(Combatant source, Vector3 center, float reach, float seconds, float damage, Element element, Color color, Color spark)
+        {
+            var hit = new HashSet<Combatant>();
+            float start = source.Radius + 1f, step = 0f;
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                float r = Mathf.Lerp(start, reach, t / seconds);
+                if ((step -= Time.deltaTime) <= 0f)
+                {
+                    step = 0.05f;
+                    Fx.Ring(center, color, r, 0.12f);
+                    int n = Mathf.Clamp((int)(r * 2.5f), 12, 40);
+                    for (int i = 0; i < n; i++)
+                    {
+                        float a = (i + UnityEngine.Random.value) / n * Mathf.PI * 2f;
+                        var p = center + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * r;
+                        p.y = WorldLayout.Height(p.x, p.z) + 0.2f;
+                        Fx.Particle(FxKind.Flame, p, Vector3.up * 2.5f, i % 3 == 0 ? spark : color, 0.7f, 0.3f);
+                    }
+                }
+                for (int i = Combatant.All.Count - 1; i >= 0; i--)
+                {
+                    var c = Combatant.All[i];
+                    if (c.Team != Team.Player || !c.Targetable || hit.Contains(c)) continue;
+                    if (c is PlayerController player && !player.Grounded) continue;
+                    var to = c.transform.position - center;
+                    to.y = 0f;
+                    if (Mathf.Abs(to.magnitude - r) > 0.9f + c.Radius) continue;
+                    hit.Add(c);
+                    c.TakeDamage(damage, element, source);
+                    c.Push(to.normalized, 6f);
+                    Fx.Burst(c.Center, color, 12, 5f);
+                }
+                yield return null;
+            }
         }
 
         /// 둘레의 무작위 한 점 (바닥 높이)

@@ -156,11 +156,15 @@ namespace TinyWorld
         protected override bool OverGround => !Grounded && !Climbing && !Swimming
             && transform.position.y - WorldLayout.Height(transform.position.x, transform.position.z) > HopHeight;
 
-        public override bool Evading => movement.Dodging || !game.CanTakeDamage;
+        public override bool Evading => movement.Safe || !game.CanTakeDamage;
 
         public override void TakeDamage(float amount, Element element, Combatant source)
         {
-            if (Evading) return;
+            if (Evading)
+            {
+                if (movement.Safe) movement.Slip();
+                return;
+            }
             base.TakeDamage(amount, element, source);
             if (source != null) Feel.Knock(transform.position - source.transform.position, 0.3f, 0.12f);
         }

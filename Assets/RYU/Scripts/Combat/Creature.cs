@@ -314,7 +314,8 @@ namespace TinyWorld
             punch = 1f;
             Fx.Flash(Center + transform.forward * Radius, ElementChart.Color(Element), 1.1f * transform.localScale.x, 0.14f);
             bool wild = mode == Mode.Wild;
-            Projectile.Launch(this, Center + transform.forward * Radius, enemy.Center - Center, wild ? 17f : 14f, attack, Element, enemy, turn: wild ? 1.2f : 5f);
+            float lead = wild && Brain != null ? to.magnitude / 17f : 0f;
+            Projectile.Launch(this, Center + transform.forward * Radius, enemy.Ahead(lead) - enemy.transform.position + enemy.Center - Center, wild ? 17f : 14f, attack, Element, enemy, turn: wild ? 1.2f : 5f);
         }
 
         // 한 번 정한 상대는 바꾸지 않는다. 오래 쫓아도 닿지 않을 때만 마지막에 때린 쪽으로 돌아선다.

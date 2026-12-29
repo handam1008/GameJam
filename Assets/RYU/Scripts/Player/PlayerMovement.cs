@@ -8,6 +8,7 @@ namespace TinyWorld
     {
         const float DodgeSeconds = 0.28f;
         const float DodgeCooldown = 0.8f;
+        const float SafeSeconds = 0.35f;
         const float WalkableSlope = 0.62f;
         const float CoyoteSeconds = 0.12f;
         const float SwimScale = 0.6f;
@@ -31,12 +32,13 @@ namespace TinyWorld
         Vector2 stick;
         Vector3 dodgeDirection;
         Vector3 slope = Vector3.up;
-        float dodgeLeft, dodgeWait, airTime, airSpeed;
-        bool rising, diving;
+        float dodgeLeft, dodgeWait, safeLeft, airTime, airSpeed;
+        bool rising, diving, slipped;
 
         public bool Launched { get; private set; }
 
         public bool Dodging => dodgeLeft > 0f;
+        public bool Safe => safeLeft > 0f;
         bool Riding => rider.Mount != null;
         bool Gliding => rising && Riding && rider.Mount.Element == Element.Wind && !motor.Grounded && !motor.Swimming && motor.FallSpeed < 0f;
         public bool OnSteep => !motor.Swimming && motor.Grounded && slope.y < WalkableSlope && !Footing;
@@ -98,6 +100,7 @@ namespace TinyWorld
         public void Tick()
         {
             dodgeWait -= Time.deltaTime;
+            safeLeft -= Time.deltaTime;
             wall.Tick();
         }
 
@@ -135,10 +138,24 @@ namespace TinyWorld
             dodgeDirection = stick != Vector2.zero ? Heading : motor.transform.forward;
             dodgeLeft = DodgeSeconds;
             dodgeWait = DodgeCooldown;
+            safeLeft = SafeSeconds;
+            slipped = false;
             pose.Roll();
             Sfx.Play(Sound.Dodge);
             Fx.Dust(motor.transform.position, 8);
             Feel.Kick(6f);
+        }
+
+        public void Slip()
+        {
+            if (slipped) return;
+            slipped = true;
+            dodgeWait = 0f;
+            Fx.Flash(motor.Center, Palette.Wind, 3f);
+            Fx.Ring(motor.transform.position, Palette.Cream, 2.6f, 0.4f);
+            Fx.WorldText(motor.Center + Vector3.up * 2.2f, "회피!", Palette.Wind, 0.28f);
+            Sfx.Play(Sound.Orb, 0.9f, 0f, 1.5f);
+            Feel.HitStop(0.08f);
         }
 
         void Dash()

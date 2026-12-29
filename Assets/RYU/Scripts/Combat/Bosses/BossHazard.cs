@@ -70,7 +70,7 @@ namespace TinyWorld
                 if (to.magnitude > radius + c.Radius) continue;
                 if (pull != 0f) c.Push(pull > 0f ? to : -to, Mathf.Abs(pull));
                 if (slowSeconds > 0f) c.Slow(slowSeconds);
-                if (hit && damagePerTick > 0f) c.TakeDamage(damagePerTick, element, source != null && source.isActiveAndEnabled ? source : null);
+                if (hit && damagePerTick > 0f && !c.Evading) c.TakeDamage(damagePerTick, element, source != null && source.isActiveAndEnabled ? source : null);
             }
         }
     }

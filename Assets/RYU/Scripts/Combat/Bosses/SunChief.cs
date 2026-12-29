@@ -32,7 +32,7 @@ namespace TinyWorld
             yield return Charge(0.6f);
             for (int i = 0; i < 20; i++)
                 Fx.Particle(FxKind.Cloud, Ground + Random.insideUnitSphere * Me.Radius, Vector3.up * Random.Range(1f, 3f), Sand, Random.Range(1f, 1.8f), 0.9f);
-            var target = FoeAt;
+            var target = FoeIn(1.3f);
             Fx.Warn(target, 3.5f, Tempo(1.3f), Palette.Gold);
             Sfx.Play(Sound.Warning, 0.8f);
             aimless = true;

@@ -5,7 +5,7 @@ using UnityEngine;
 namespace TinyWorld
 {
     /// 거대 군소 마지막 판. 두 번째 보호막(땅)이 올라오면 지금까지 만난 수호신들의 기술을 빌려 쓴다.
-    /// 원래 기술(물탄, 물탄 고리, 내려찍기) 사이사이에 회오리 / 운석 비 / 화석 가시가 끼어든다.
+    /// 원래 기술(조준탄, 충격파, 내려찍기) 사이사이에 회오리 / 운석 비 / 화석 가시가 끼어든다.
     /// 둘레에는 늘 네 속성 구슬이 돌고, 마지막 판에서는 더 크고 화려해진다.
     public partial class Boss
     {
@@ -69,7 +69,7 @@ namespace TinyWorld
         {
             for (int i = 0; i < 10; i++)
             {
-                var at = target.transform.position + (i == 0 ? Vector3.zero : new Vector3(Random.Range(-8f, 8f), 0f, Random.Range(-8f, 8f)));
+                var at = target.Ahead(0.9f) + (i % 3 == 0 ? Vector3.zero : new Vector3(Random.Range(-8f, 8f), 0f, Random.Range(-8f, 8f)));
                 at.y = arenaCenter.position.y + 0.05f;
                 StartCoroutine(Meteor(at));
                 yield return new WaitForSeconds(0.18f);
@@ -78,7 +78,7 @@ namespace TinyWorld
 
         IEnumerator Meteor(Vector3 at)
         {
-            const float radius = 3f, warn = 1.2f;
+            const float radius = 3f, warn = 1f;
             Fx.Shadow(at, radius, warn);
             Fx.Circle(at, Palette.Fire.Alpha(0.35f), radius, warn);
             yield return new WaitForSeconds(warn - 0.45f);
@@ -103,14 +103,14 @@ namespace TinyWorld
         {
             const float length = 22f, width = 3f;
             var from = transform.position;
-            var aim = target.transform.position - from;
+            var aim = target.Ahead(0.8f) - from;
             aim.y = 0f;
             aim.Normalize();
             var ways = new List<Vector3>();
             for (int i = -1; i <= 1; i++) ways.Add(Quaternion.Euler(0f, i * 24f, 0f) * aim);
-            foreach (var w in ways) Fx.WarnLine(from, w, length, width, 0.9f, Palette.Earth);
+            foreach (var w in ways) Fx.WarnLine(from, w, length, width, 0.7f, Palette.Earth);
             Sfx.Play(Sound.Warning);
-            yield return new WaitForSeconds(0.9f);
+            yield return new WaitForSeconds(0.7f);
             Sfx.Play(Sound.Earth);
             var hit = new HashSet<Combatant>();
             for (float d = 3f; d <= length; d += 1.6f)
