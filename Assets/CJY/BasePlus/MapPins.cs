@@ -21,7 +21,10 @@ namespace BasePlus
     {
         const float Arrived = 5f, MinimapPin = 28f;
         const float RimOfMinimap = 5f;
-        const string Closing = "일시정지   M으로 닫기", Help = "   빈 곳 클릭   핑 찍기 / 핑 클릭   지우기   (아이콘 위에서는 우클릭)";
+        const string Closing = "일시정지   M으로 닫기", Help = "   빈 곳 클릭   핑 찍기 / 핑 클릭   지우기   (이동할 수 있는 곳은 우클릭)";
+
+        const string Travel = "눌러서 이동";
+        const int StatuePicture = 1;
 
         class Pin
         {
@@ -107,7 +110,10 @@ namespace BasePlus
             if (Game.Page == Page.Map)
             {
                 if (!iconsReady) ReadyIcons();
-                if (big.caption.text == Closing) big.caption.text = Closing + Help;
+                string caption = big.caption.text;
+                if (caption == Closing) big.caption.text = Closing + Help;
+                else if (caption.EndsWith(Travel)) big.caption.text = caption + "   우클릭   핑 찍기";
+                else if (caption != "" && !caption.EndsWith("핑 찍기") && !caption.StartsWith(Closing)) big.caption.text = caption + "   클릭   핑 찍기";
             }
             var here = Game.player.transform.position;
             // 원래 목표 표시도 테두리에 걸쳐 나가서 같이 가둔다.
@@ -125,14 +131,30 @@ namespace BasePlus
             }
         }
 
-        /// 이름 있는 곳은 아이콘이 지도를 가려서, 아이콘 위에서 우클릭해도 핑이 찍히게 한다.
+        /// 이름 있는 곳은 아이콘이 지도를 가려서, 아이콘을 눌러도 그 자리에 핑이 찍히게 한다.
+        /// 눌러서 이동하는 곳(깨운 석상, 집)은 왼쪽 버튼이 이동이라 우클릭으로 찍는다.
         void ReadyIcons()
         {
             var icons = big.GetComponentsInChildren<MapIcon>(true).Where(i => i != big.iconTemplate).ToList();
             if (icons.Count == 0) return;
             iconsReady = true;
             foreach (var icon in icons)
-                icon.gameObject.AddComponent<ClickArea>().clicked = e => { if (e.button == PointerEventData.InputButton.Right) Click(e); };
+                icon.gameObject.AddComponent<ClickArea>().clicked = e =>
+                {
+                    var world = Under(icon);
+                    if (e.button == PointerEventData.InputButton.Right || !CanTravel(icon, world)) Put(WorldLayout.OnGround(world));
+                };
+        }
+
+        Vector2 Under(MapIcon icon) =>
+            WorldLayout.Origin + Vector2.Scale(((RectTransform)icon.transform).anchoredPosition / big.map.rectTransform.rect.size + Vector2.one * 0.5f, WorldLayout.Size);
+
+        /// MapView.CanTravel과 같은 규칙. 어느 곳의 아이콘인지는 그림과 자리로 알아낸다.
+        bool CanTravel(MapIcon icon, Vector2 world)
+        {
+            bool At(Vector3 place) => (new Vector2(place.x, place.z) - world).sqrMagnitude < 1f;
+            if (icon.picture.sprite == big.pictures[StatuePicture]) return Landmark.All.Any(l => l.kind == LandmarkKind.Statue && l.Done && At(l.point.position));
+            return icon.picture.sprite == big.pictures[(int)LandmarkKind.Door] && At(Game.basePoint.position);
         }
 
         void Place(Pin pin, Vector3 here)

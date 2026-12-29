@@ -22,7 +22,48 @@ namespace BasePlus
         static Color Hex(int rgb) => new Color((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);
 
         public static Color ColorOf(SnailType type) => Colors[(int)type];
-        public static Sprite PictureOf(SnailType type) => pictures[(int)type] != null ? pictures[(int)type] : pictures[(int)type] = Resources.Load<Sprite>($"SnailTypes/{type}");
+        public static Sprite PictureOf(SnailType type) => pictures[(int)type] != null ? pictures[(int)type] : pictures[(int)type] = Outlined(Resources.Load<Sprite>($"SnailTypes/{type}"));
+        // 테두리까지 그려 넣은 그림. 안쪽 그림과 둘레 여백의 픽셀 수
+        const int Core = 96, Edge = 10, Thick = 7;
+        /// 테두리 여백 때문에 그림을 이만큼 크게 놓아야 안쪽이 제 크기가 된다.
+        public const float Frame = (Core + Edge * 2f) / Core;
+
+        /// 작은 그림을 네 번 겹쳐 그리는 Outline은 획이 가는 그림을 뭉갠다. 테두리를 한 번만 매끈하게 그려 둔다.
+        static Sprite Outlined(Sprite source)
+        {
+            if (source == null) return null;
+            var small = RenderTexture.GetTemporary(Core, Core, 0, RenderTextureFormat.ARGB32);
+            var before = RenderTexture.active;
+            Graphics.Blit(source.texture, small);
+            RenderTexture.active = small;
+            var read = new Texture2D(Core, Core, TextureFormat.RGBA32, false);
+            read.ReadPixels(new Rect(0, 0, Core, Core), 0, 0);
+            RenderTexture.active = before;
+            RenderTexture.ReleaseTemporary(small);
+            var inner = read.GetPixels32();
+            UnityEngine.Object.Destroy(read);
+
+            int side = Core + Edge * 2;
+            float Shape(int x, int y) => (x -= Edge) < 0 || (y -= Edge) < 0 || x >= Core || y >= Core ? 0f : inner[y * Core + x].a / 255f;
+            var pixels = new Color[side * side];
+            for (int y = 0; y < side; y++)
+                for (int x = 0; x < side; x++)
+                {
+                    float body = Shape(x, y), rim = body;
+                    for (int dy = -Thick; dy <= Thick && rim < 1f; dy++)
+                        for (int dx = -Thick; dx <= Thick; dx++)
+                        {
+                            float reach = Mathf.Clamp01(Thick + 0.5f - Mathf.Sqrt(dx * dx + dy * dy));
+                            if (reach > rim) rim = Mathf.Max(rim, Mathf.Min(reach, Shape(x + dx, y + dy)));
+                        }
+                    pixels[y * side + x] = Color.Lerp(Palette.Ink, Color.white, body).Alpha(rim);
+                }
+            var texture = new Texture2D(side, side, TextureFormat.RGBA32, true) { filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp };
+            texture.SetPixels(pixels);
+            texture.Apply(true);
+            return Sprite.Create(texture, new Rect(0, 0, side, side), Vector2.one * 0.5f);
+        }
+
         public static SnailType Of(SpeciesData species) => Of(species.element);
 
         public static SnailType Of(Element element)
@@ -91,7 +132,7 @@ namespace BasePlus
             label.icon.sprite = SnailTypes.PictureOf(type);
             label.icon.color = SnailTypes.ColorOf(type);
 
-            float size = name.fontSize * 1.15f, gap = name.fontSize * 0.3f, width = name.preferredWidth;
+            float size = name.fontSize * 1.3f, gap = name.fontSize * 0.3f, width = name.preferredWidth;
             int column = Column(name.alignment), row = Row(name.alignment);
             Settle(name.rectTransform, label);
             label.home = name.rectTransform.anchoredPosition;
@@ -106,8 +147,8 @@ namespace BasePlus
             var rect = label.icon.rectTransform;
             rect.anchorMin = rect.anchorMax = name.rectTransform.pivot;
             rect.pivot = new Vector2(1f, 0.5f);
-            rect.sizeDelta = Vector2.one * size;
-            rect.anchoredPosition = new Vector2(left - gap, middle);
+            rect.sizeDelta = Vector2.one * (size * SnailTypes.Frame);
+            rect.anchoredPosition = new Vector2(left - gap + size * (SnailTypes.Frame - 1f) * 0.5f, middle);
         }
 
         /// 우리가 민 자리에 그대로 있을 때만 되돌린다. 다른 코드가 새로 옮겼다면 그 자리가 원래 자리다.
@@ -117,14 +158,7 @@ namespace BasePlus
             label.shifted = false;
         }
 
-        static Image Make(Text name)
-        {
-            var icon = PlusUi.Picture("Type", name.transform, Vector2.zero, Vector2.zero, Vector2.zero, null, Color.white);
-            var outline = icon.gameObject.AddComponent<Outline>();
-            outline.effectColor = Palette.Ink.Alpha(0.85f);
-            outline.effectDistance = new Vector2(1.2f, -1.2f);
-            return icon;
-        }
+        static Image Make(Text name) => PlusUi.Picture("Type", name.transform, Vector2.zero, Vector2.zero, Vector2.zero, null, Color.white);
 
         static int Column(TextAnchor anchor) => (int)anchor % 3;
         static int Row(TextAnchor anchor) => (int)anchor / 3;
