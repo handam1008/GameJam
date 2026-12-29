@@ -361,9 +361,9 @@ namespace TinyWorld
             {
                 Egg(kit, V(-4.4f, 0, 2.2f), 1.5f, "FFF4DF", "FF9DB6", true, 1); Egg(kit, V(-5.4f, 0, 0.2f), 1.25f, "E9F6FF", "6FB7EE", true, 2); Egg(kit, V(4.6f, 0, 1.6f), 1.4f, "FFF7D6", "F2A93C", true, 3);
                 Sign(kit, V(2.6f, 0, 4.8f), 10f, "F1DDB4", k => { k.Use("paint").Tint("FFFDF2").Lathe(V(0, -0.4f, 0.03f), 16, Enumerable.Range(0, 11).Select(i => { float b = i * Mathf.PI / 10f; return Kit.P(Mathf.Sin(b) * 0.3f * (1f + 0.16f * Mathf.Cos(b)), (1f - Mathf.Cos(b)) * 0.4f); }).ToArray()); k.Tint("4FA35A").Ball(V(-0.08f, 0.02f, 0.3f), 0.07f, 8, 5).Ball(V(0.12f, -0.14f, 0.3f), 0.06f, 8, 5); });
-            }), 662, 846);
+            }), 667.5f, 846.5f);
 
-            var small = new[] { ("House Small Red", "D9423A", 715.3f, 790f), ("House Small Pink", "D9709C", 680f, 813.5f), ("House Small Pink", "D9709C", 743f, 792f), ("House Small Red", "D9423A", 657f, 868f), ("House Small Pink", "D9709C", 671f, 873f) };
+            var small = new[] { ("House Small Red", "D9423A", 715.3f, 790f), ("House Small Pink", "D9709C", 680f, 813.5f), ("House Small Pink", "D9709C", 743f, 792f), ("House Small Red", "D9423A", 719.1f, 817.2f), ("House Small Pink", "D9709C", 671f, 873f) };
             for (int i = 0; i < small.Length; i++) House(MushroomHouse(small[i].Item1, small[i].Item2, 0.76f, 31 + i, null, false), small[i].Item3, small[i].Item4, i * 7f - 14f);
 
             // 우물, 노점, 게시판
@@ -384,7 +384,7 @@ namespace TinyWorld
             at_ = Spot(t, 713.5f, 842.5f, 1.2f); Set(Board("Notice Board"), t, at_, 1f, Toward(at_, middle));
 
             // 양배추 밭
-            Fence("Field Fence", t, new[] { new Vector2(660, 787), new Vector2(686, 787), new Vector2(686, 808.5f), new Vector2(660, 808.5f) }, 2);
+            Fence("Field Fence", t, new[] { new Vector2(661.6f, 787), new Vector2(686, 787), new Vector2(686, 808.5f), new Vector2(661.6f, 808.5f) }, 2);
             var cabbage = Cabbage();
             for (int row = 0; row < 5; row++) for (int c = 0; c < 6; c++) Set(cabbage, t, Spot(t, 663.4f + c * 3.9f, 789.3f + row * 4.2f, 0.4f, 0.02f), Next(1.25f, 1.6f), Next(0, 360));
 
@@ -403,6 +403,8 @@ namespace TinyWorld
             // 등불
             var post = LampPost();
             foreach (var (lx, ly) in new[] { (164, 122), (236, 122), (166, 178), (238, 178), (54, 128), (372, 128), (178, 268), (228, 268), (178, 22), (226, 22), (300, 160) }) Set(post, t, Spot(t, 700 + (lx - 200) * 0.34f, 825 + (ly - 150) * 0.34f, 0.3f), 1f, 0f);
+
+            MeadowFill(t);
 
             // 강가 나루와 돛단배
             var boat = Group("Sailboat", t, t.InverseTransformPoint(V(P(645, 858).x, WorldLayout.WaterLevel, P(645, 858).y)));

@@ -32,53 +32,6 @@ namespace TinyWorld
             kit.Use("wood").Tint(ridge ?? "3E3040").Box(V(0, y + rise + 0.12f, 0), V(high.x + 0.24f, 0.24f, high.y + 0.24f), default, 0.06f);
         }
 
-        static GameObject StoneHouse(string name, string roof, float w, float d, float h, int seed, Action<Kit> extra = null, float door = 1.5f, float lift = 0.42f, bool forge = false, Action<Transform> more = null) => Kit.Model(name, kit =>
-        {
-            var random = new System.Random(seed);
-            float R(float a, float b) => Mathf.Lerp(a, b, (float)random.NextDouble());
-            kit.Use("stone").Tint("4A3F50").Box(V(0, -0.85f, 0), V(w + 0.9f, 2.1f, d + 0.9f), default, 0.1f);
-            kit.Tint("71627B").Box(V(0, h / 2f + 0.1f, 0), V(w, h, d), default, 0.06f, 0.95f);
-            float tall = door * 1.72f;
-            // 벽에서 살짝 튀어나온 벽돌
-            string[] bricks = { "8B7995", "665870", "7E6D88", "97859F" };
-            for (int side = 0; side < 4; side++)
-            {
-                float wide = side % 2 == 0 ? w : d, deep = (side % 2 == 0 ? d : w) / 2f;
-                kit.Within(Vector3.zero, side * 90f, () =>
-                {
-                    for (float y = 0.5f; y < h - 0.3f; y += 0.52f)
-                        for (float x = -wide / 2f + 0.9f + ((int)(y / 0.52f) % 2) * 0.5f; x < wide / 2f - 0.7f; x += 1.02f)
-                        {
-                            if (random.NextDouble() > 0.42) continue;
-                            if (side == 0 && (Mathf.Abs(x) < door * 0.5f + 0.75f && y < tall + 0.7f || Mathf.Abs(Mathf.Abs(x) - w * 0.34f) < 1.15f && Mathf.Abs(y - h * 0.56f) < 0.95f)) continue;
-                            if (side != 0 && Mathf.Abs(x) < 1.1f && Mathf.Abs(y - h * 0.56f) < 0.95f) continue;
-                            float slope = Mathf.Lerp(1f, 0.95f, y / h);
-                            kit.Use("stone").Tint(bricks[random.Next(4)]).Box(V(x, y + 0.1f, deep * slope + 0.01f), V(R(0.78f, 0.96f), R(0.38f, 0.44f), 0.16f), default, 0.04f);
-                        }
-                });
-            }
-            foreach (int x in new[] { -1, 1 }) foreach (int z in new[] { -1, 1 })
-                for (int i = 0; i * 0.55f < h - 0.2f; i++)
-                {
-                    float k = Mathf.Lerp(1f, 0.95f, i * 0.55f / h), a = i % 2 == 0 ? 0.92f : 0.6f, b = i % 2 == 0 ? 0.6f : 0.92f;
-                    kit.Use("stone").Tint(i % 2 == 0 ? "564962" : "5F516B").Box(V(x * (w / 2f * k - a / 2f + 0.12f), 0.38f + i * 0.55f, z * (d / 2f * k - b / 2f + 0.12f)), V(a, 0.5f, b), default, 0.05f);
-                }
-            HipRoof(kit, h + 0.12f, new Vector2(w + 2.1f, d + 2.1f), new Vector2(w * lift, d * 0.2f), h * 0.78f, roof);
-            // 문
-            if (!forge) Door(kit, V(0, 0.2f, d / 2f + 0.03f), door, tall, "4A3340", "2B2030");
-            else
-            {
-                kit.Use("stone").Tint("4A3F50").Extrude(V(0, 0.1f, d / 2f - 0.3f), Kit.ArchLine(door + 1f, tall + 0.6f), 0.75f, default, 0.1f);
-                kit.Use("bright#FF8A2E").Extrude(V(0, 0.2f, d / 2f + 0.3f), Kit.ArchLine(door, tall), 0.17f, default, 0.02f);
-                kit.Use("bright#FFC857").Extrude(V(0, 0.2f, d / 2f + 0.42f), Kit.ArchLine(door * 0.6f, tall * 0.62f), 0.07f, default, 0.02f);
-            }
-            kit.Use("stone").Tint("8C7D95").Box(V(0, -0.1f, d / 2f + 0.95f), V(door * 1.7f, 0.42f, 1f), default, 0.06f).Tint("7C6E86").Box(V(0, -0.22f, d / 2f + 1.75f), V(door * 2.1f, 0.42f, 0.9f), default, 0.06f);
-            foreach (int s in new[] { -1, 1 }) RoundWindow(kit, V(w * 0.34f * s, h * 0.56f + 0.1f, d / 2f * 0.973f + 0.06f), 0.56f, 0f, "2B2030", "FFC94A");
-            foreach (int s in new[] { -1, 1 }) RoundWindow(kit, V((w / 2f * 0.973f + 0.06f) * s, h * 0.56f + 0.1f, 0), 0.52f, 90f * s, "2B2030", "FFC94A");
-            RoundWindow(kit, V(0, h * 0.56f + 0.1f, -d / 2f * 0.973f - 0.06f), 0.52f, 180f, "2B2030", "FFC94A");
-            extra?.Invoke(kit);
-        }, true, more);
-
         static void Brazier(Kit kit, Vector3 at, float size = 1f)
         {
             kit.Use("stone").Tint("5A4C62").Drum(at + V(0, -0.3f, 0), 0.4f * size, 0.5f, 10, 0.05f, 0.3f * size);
@@ -94,155 +47,6 @@ namespace TinyWorld
                 float a = i * 72f * Mathf.Deg2Rad, r = i == 0 ? 0f : 0.42f * size, h = i == 0 ? 1.7f * size : (1f + 0.25f * (i % 2)) * size;
                 kit.Use(i == 0 ? "bright#FFC24A" : "bright#FF7A2A").Lathe(at + V(Mathf.Cos(a) * r, -0.1f * size, Mathf.Sin(a) * r), 9, new[] { Kit.P(0, 0), Kit.P(0.34f * size, h * 0.16f), Kit.P(0.38f * size, h * 0.34f), Kit.P(0.2f * size, h * 0.68f), Kit.P(0, h) });
             }
-        }
-
-        static void FireVillage()
-        {
-            var t = Village("화덕마을", 300, 592, 0f);
-            Vector3 At(float x, float y, float reach = 2.5f) => Spot(t, x, y, reach);
-            void Put(GameObject prefab, float x, float y, float yaw, float reach = 3f) => Set(prefab, t, At(x, y, reach), 1f, yaw);
-
-            // 큰 화덕: 서쪽에서 들어온 용암으로 쇠를 달군다
-            Put(StoneHouse("House Forge", "C94A2E", 12.5f, 9.5f, 5.6f, 3, kit =>
-            {
-                kit.Within(V(3.9f, 0, -1.6f), 0f, () =>
-                {
-                    kit.Use("stone").Tint("5C4E66").Box(V(0, 7.6f, 0), V(3.6f, 15.6f, 3.6f), default, 0.12f, 0.66f);
-                    for (int i = 0; i < 9; i++) kit.Tint(i % 2 == 0 ? "75667F" : "50435A").Box(V(0, 6.2f + i * 1.02f, 0), V(1f, 0.42f, 1f) * (3.5f - (6.2f + i * 1.02f) * 0.078f), default, 0.06f);
-                    kit.Tint("3E3346").Box(V(0, 15.6f, 0), V(3.1f, 0.7f, 3.1f), default, 0.1f);
-                    kit.Use("bright#FF7A2A").Box(V(0, 15.95f, 0), V(1.9f, 0.16f, 1.9f), default, 0.02f);
-                });
-                // 용암이 들어오는 서쪽 아궁이
-                kit.Within(V(-6.3f, 0, -0.6f), -90f, () =>
-                {
-                    kit.Use("stone").Tint("3E3346").Extrude(V(0, -0.4f, -0.5f), Kit.ArchLine(4.6f, 3.5f), 0.9f, default, 0.12f);
-                    kit.Use("bright#FF8A2E").Extrude(V(0, -0.4f, 0.32f), Kit.ArchLine(3.4f, 2.7f), 0.12f, default, 0.02f);
-                    foreach (int s in new[] { -1, 1 }) for (int i = 0; i < 4; i++) kit.Use("stone").Tint(i % 2 == 0 ? "5C4E66" : "6B5C75").Box(V(2.35f * s, 0.05f, 1.2f + i * 1.25f), V(0.85f, 1f, 1.2f), V(0, 6f * s * i, 0), 0.1f);
-                });
-                // 모루, 물통, 집게
-                kit.Within(V(3.4f, 0, 7.4f), -20f, () =>
-                {
-                    kit.Use("wood").Tint("6E472D").Drum(V(0, -0.3f, 0), 0.52f, 0.95f, 12, 0.05f);
-                    kit.Use("paint").Tint("5B5566").Box(V(0, 0.76f, 0), V(0.52f, 0.24f, 0.8f)).Box(V(0, 1.02f, 0), V(0.62f, 0.3f, 1.5f), default, 0.06f).Lathe(V(0, 1.06f, 0.74f), 10, new[] { Kit.P(0, 0), Kit.P(0.16f, 0), Kit.P(0.02f, 0.62f), Kit.P(0, 0.62f) }, null, V(90, 0, 0));
-                    kit.Use("bright#FF9A3A").Box(V(0.1f, 1.2f, -0.1f), V(0.16f, 0.08f, 0.9f), V(0, 28, 0), 0.02f);
-                });
-                Barrel(kit, V(5f, 0, 6.6f), 0.55f, 1.15f, "7A5A48");
-                kit.Use("water#3E8FB8").Drum(V(5f, 1.02f, 6.6f), 0.46f, 0.08f, 14, 0.01f);
-                foreach (float x in new[] { -4.6f, -3.6f, -2.8f }) kit.Use("wood").Tint("7A5238").Rod(V(x, 0.1f, 5.5f), V(x + 0.1f, 2.1f, 4.9f), 0.05f, 0.045f, 6).Use("paint").Tint("8C8598").Box(V(x + 0.1f, 2.15f, 4.9f), V(0.5f, 0.3f, 0.12f), V(-16, 0, 0));
-                Sign(kit, V(-5.4f, 0, 7f), 14f, "3E3040", k => { k.Use("bright#FF8A2E").Lathe(V(0, -0.36f, 0.05f), 12, new[] { Kit.P(0, 0), Kit.P(0.26f, 0.1f), Kit.P(0.28f, 0.26f), Kit.P(0.12f, 0.56f), Kit.P(0, 0.8f) }); });
-            }, 2.6f, 0.5f, true, p =>
-            {
-                Smoke(p, V(3.9f, 17.4f, -1.6f), 5.5f, Kit.Hex("8D7F94").Alpha(0.5f), 3.4f, 2.4f, V(1.2f, 0.6f, 1.2f), 8f);
-                Sparks(p, V(3.9f, 16.6f, -1.6f), V(1.6f, 0.5f, 1.6f), Palette.Fire, 9f, 0.22f, 2.6f, 4f);
-                Sparks(p, V(0, 1.6f, 6f), V(2f, 1.4f, 1f), Palette.Fire, 7f, 0.14f, 1.1f, 3f);
-                Lamp(p, V(0, 2.4f, 7.6f), Big.Hex("FF8A2E"), 16f, 11f);
-                Lamp(p, V(-9f, 1.6f, -0.6f), Big.Hex("FF6A20"), 12f, 8f);
-            }), 300.5f, 565f, 180f, 4f);
-
-            Put(StoneHouse("House Saddle", "A83E62", 8.2f, 6.6f, 4f, 9, kit =>
-            {
-                kit.Use("stone").Tint("5C4E66").Box(V(-2.4f, 5.7f, -1f), V(1.15f, 3.4f, 1.15f), default, 0.08f, 0.84f).Tint("3E3346").Box(V(-2.4f, 7.4f, -1f), V(1.25f, 0.3f, 1.25f), default, 0.06f);
-                Sign(kit, V(3.3f, 0, 5.2f), -12f, "E6C99A", k => k.Use("paint").Tint("A83E62").Surface(10, 6, (u, v) => { float x = (u - 0.5f) * 0.9f; return V(x, -0.1f + 0.9f * x * x + v * 0.12f, 0.02f + 0.16f * Mathf.Sin(v * 3.1f)); }, null, false, false, 0).Tint("6E472D").Ball(V(0.3f, 0.2f, 0.06f), 0.09f, 8, 6).Box(V(0, -0.24f, 0.05f), V(0.09f, 0.4f, 0.05f)));
-                // 안장 걸이
-                foreach (float x in new[] { -3.2f, -1.9f }) kit.Use("wood").Tint("7A5238").Rod(V(x - 0.4f, 0, 5f), V(x, 0.95f, 5f), 0.07f, 0.06f, 7).Rod(V(x + 0.4f, 0, 5f), V(x, 0.95f, 5f), 0.07f, 0.06f, 7);
-                kit.Tint("8D6244").Rod(V(-3.7f, 0.98f, 5f), V(-1.4f, 0.98f, 5f), 0.12f, 0.12f, 9);
-            }, 1.5f, 0.42f, false, p =>
-            {
-                Set(M.Saddle(), p, V(-2.55f, 1.02f, 5f), 1.1f, 90f);
-                Smoke(p, V(-2.4f, 8f, -1f), 2.2f, Kit.Hex("A297A8").Alpha(0.4f), 2f, 1.4f, V(0.4f, 0.3f, 0.4f));
-            }), 270f, 568.4f, 180f);
-
-            Put(StoneHouse("House Cake", "D07F2C", 8.2f, 6.6f, 4f, 15, kit =>
-            {
-                kit.Use("paint").Awning(V(0, 3.5f, 3.35f), 7.4f, 2f, 0.75f, "F2B33C", "FFF4DC", 8);
-                foreach (int s in new[] { -1, 1 }) kit.Use("wood").Tint("7A5238").Rod(V(3.4f * s, 0, 5.2f), V(3.4f * s, 2.8f, 5.2f), 0.08f, 0.07f, 7);
-                kit.Tint("8D6244").Box(V(2.7f, 0.5f, 4.5f), V(1.9f, 1f, 0.9f)).Tint("B98A5E").Box(V(2.7f, 1.04f, 4.5f), V(2.1f, 0.12f, 1.1f));
-                for (int i = 0; i < 6; i++) kit.Use("paint").Tint(i % 2 == 0 ? "E9A23A" : "F7D98A").Ball(V(2.1f + (i % 3) * 0.6f, 1.2f, 4.3f + (i / 3) * 0.42f), V(0.22f, 0.13f, 0.2f), default, 10, 6).Tint("C06A1E").Ball(V(2.1f + (i % 3) * 0.6f, 1.31f, 4.3f + (i / 3) * 0.42f), V(0.12f, 0.05f, 0.11f), default, 8, 5);
-                kit.Use("stone").Tint("5C4E66").Box(V(2.5f, 5.6f, -1f), V(1.05f, 3.2f, 1.05f), default, 0.08f, 0.84f).Tint("3E3346").Box(V(2.5f, 7.2f, -1f), V(1.15f, 0.3f, 1.15f), default, 0.06f);
-                Sign(kit, V(-3.6f, 0, 5.8f), 10f, "FFF1D0", k => k.Use("paint").Tint("E9A23A").Ball(V(0, -0.04f, 0.06f), V(0.42f, 0.3f, 0.12f), default, 14, 8).Tint("C06A1E").Ball(V(0, 0.12f, 0.12f), V(0.28f, 0.12f, 0.1f), default, 12, 6).Tint("FFF7DC").Ball(V(-0.1f, 0.18f, 0.2f), V(0.05f, 0.03f, 0.03f), default, 6, 4));
-            }, 1.5f, 0.42f, false, p => Smoke(p, V(2.5f, 7.9f, -1f), 2.2f, Kit.Hex("F2EAD8").Alpha(0.4f), 2f, 1.4f, V(0.4f, 0.3f, 0.4f))), 327.5f, 566.4f, 180f);
-
-            Put(StoneHouse("House Inn Fire", "D07F2C", 9f, 7f, 4.6f, 21, kit =>
-            {
-                kit.Use("wood").Tint("8D6244").Box(V(-3f, 0.42f, 4.6f), V(2.2f, 0.12f, 0.7f)).Box(V(-3.8f, 0.2f, 4.6f), V(0.14f, 0.44f, 0.6f)).Box(V(-2.2f, 0.2f, 4.6f), V(0.14f, 0.44f, 0.6f));
-                kit.Use("stone").Tint("5C4E66").Box(V(-2.8f, 6.4f, -1.2f), V(1.15f, 3.6f, 1.15f), default, 0.08f, 0.84f);
-                Sign(kit, V(3.6f, 0, 5.4f), -12f, "3E3A66", k => { k.Use("glow#FFD35C").Ring(V(0, 0, 0.03f), 0.001f, 0.3f, V(90, 0, 0), 18, 6, 0.2f); k.Use("paint").Tint("3E3A66").Ball(V(0.16f, 0.09f, 0.12f), V(0.26f, 0.26f, 0.06f), default, 14, 7); });
-            }, 1.5f, 0.42f, false, p => Smoke(p, V(-2.8f, 8.5f, -1.2f), 2.4f, Kit.Hex("A297A8").Alpha(0.4f), 2f, 1.4f, V(0.4f, 0.3f, 0.4f))), 255f, 600.2f, 78f);
-
-            Put(StoneHouse("House Guard", "A83E62", 9f, 7f, 5f, 27, kit =>
-            {
-                foreach (int s in new[] { -1, 1 })
-                {
-                    kit.Use("wood").Tint("3E3040").Rod(V(2.05f * s, 3.9f, 3.6f), V(2.05f * s, 4.5f, 4.7f), 0.07f, 0.055f, 7);
-                    kit.Use("paint").Tint("E08A2E").Surface(8, 8, (u, v) => V(2.05f * s + (u - 0.5f) * 0.95f, 4.3f - v * 2f + (v > 0.95f ? Mathf.Abs(u - 0.5f) * 0.7f : 0f), 4.45f + 0.1f * Mathf.Sin(v * 5f)), (u, v) => Kit.Hex(Mathf.Abs(u - 0.5f) < 0.12f || Mathf.Abs(v - 0.4f) < 0.09f ? "FFE9B8" : "C9502E"), false, false, 1);
-                    Brazier(kit, V(2.6f * s, 0, 5.4f), 1.1f);
-                }
-                kit.Use("paint").Tint("8C8598").Extrude(V(0, 3.3f, 3.65f), new[] { new Vector2(-0.55f, 0.5f), new Vector2(0.55f, 0.5f), new Vector2(0.5f, -0.1f), new Vector2(0, -0.7f), new Vector2(-0.5f, -0.1f) }, 0.14f, default, 0.05f).Tint("E08A2E").Ball(V(0, 3.4f, 3.8f), V(0.2f, 0.2f, 0.06f), default, 10, 6);
-                foreach (float x in new[] { -4f, -3.7f, -3.4f }) kit.Use("wood").Tint("7A5238").Rod(V(x, 0, 4.4f), V(x + 0.05f, 2.8f, 3.85f), 0.045f, 0.04f, 6).Use("paint").Tint("B9B2C4").Lathe(V(x + 0.05f, 2.75f, 3.86f), 6, new[] { Kit.P(0, 0), Kit.P(0.11f, 0.1f), Kit.P(0, 0.5f) });
-            }, 1.7f, 0.42f, false, p => { foreach (int s in new[] { -1, 1 }) Lamp(p, V(2.6f * s, 2.4f, 5.6f), Big.Hex("FF8A2E"), 8f, 4f); }), 341f, 599.4f, -84f);
-
-            GameObject miner = StoneHouse("House Miner Red", "C94A2E", 8f, 6.6f, 3.9f, 33, MinerThings), miner2 = StoneHouse("House Miner Orange", "D07F2C", 7.4f, 6.2f, 3.6f, 39, MinerThings), small = StoneHouse("House Small Magenta", "A83E62", 7f, 6f, 3.5f, 45);
-            Put(miner, 258.5f, 625.5f, 12f); Put(miner2, 285f, 626.5f, -4f); Put(small, 347f, 624.5f, -16f);
-            Put(StoneHouse("House Fire Rest", "C94A2E", 8.6f, 7f, 4.1f, 51, kit =>
-            {
-                // 따뜻한 돌자리
-                kit.Within(V(6.6f, 0, 1.2f), 0f, () =>
-                {
-                    kit.Use("stone").Tint("4A3F50").Ring(V(0, 0.05f, 0), 1.7f, 0.34f, default, 20, 7, 0.8f);
-                    kit.Use("glow#FF7A2A").Drum(V(0, -0.1f, 0), 1.5f, 0.22f, 18, 0.03f);
-                    for (int i = 0; i < 12; i++) kit.Use("stone").Tint(i % 2 == 0 ? "3A2E3C" : "54464E").Ball(V(Mathf.Cos(i * 2.4f) * (0.3f + i * 0.09f), 0.14f, Mathf.Sin(i * 2.4f) * (0.3f + i * 0.09f)), V(0.3f, 0.15f, 0.26f), V(0, i * 40f, 0), 8, 5);
-                });
-                Sign(kit, V(-3.4f, 0, 5.2f), 10f, "FFE2BE", k => SpiralIcon(k, "C94A2E"));
-            }), 324f, 626f, 6f);
-
-            // 용암 시장
-            Put(Stall("Stall Fire A", "F27A5C", "FFF4E0", "8A6A5A", new[] { "FF8A3A", "F6C445", "C94A2E", "8D6FB0" }), 270.5f, 593.6f, 172f, 1.6f);
-            Put(Stall("Stall Fire B", "F2B33C", "FFF4E0", "8A6A5A", new[] { "E8483C", "FFD35C", "8D6FB0", "F28A3A" }), 280.4f, 598f, 118f, 1.6f);
-            Put(Board("Hunt Board", "A77C5C", "5C4038"), 320f, 597f, -86f, 1.4f);
-            BigJar(t, At(302, 595, 3f), 3.2f, "8F8096");
-
-            var post = LampPost("Lamp Post Fire", "54465E", "FFA23A");
-            foreach (var (x, y) in new[] { (290.4f, 587.2f), (313.4f, 587.2f), (291f, 603.2f), (313.4f, 603.2f), (335f, 590.6f), (262f, 596.4f), (283f, 571.5f), (314f, 571.5f), (276f, 620.5f), (337f, 620.5f), (310f, 621f) }) Set(post, t, At(x, y, 0.4f), 1f);
-
-            // 돌계단과 축대
-            Steps(t, "Steps", new[] { (320f, 586f, 570f), (276f, 586f, 570f), (330f, 614f, 600f), (268f, 614f, 600f) });
-            Terrace(t, "Terrace High", 241.5f, 340.5f, 575.2f, 579.8f, 19f, new[] { 276f, 320f });
-            Terrace(t, "Terrace Low", 242f, 351f, 604.4f, 609f, 15.5f, new[] { 268f, 330f });
-
-            // 온천
-            var spa = Kit.Model("Hot Spring", kit =>
-            {
-                void Pool(Vector3 at, float r, int stones, int seed) => kit.Within(at, 0f, () =>
-                {
-                    kit.Use("stone").Tint("6C5E76").Lathe(V(0, -1.2f, 0), 34, new[] { Kit.P(r * 1.12f, 0), Kit.P(r * 1.1f, 1.45f), Kit.P(r * 1.02f, 1.62f), Kit.P(r * 0.9f, 1.55f), Kit.P(r * 0.84f, 1.2f) });
-                    kit.Use("water#4FD0D4").Drum(V(0, 0.1f, 0), r * 0.92f, 0.2f, 36, 0.02f);
-                    var random = new System.Random(seed);
-                    for (int i = 0; i < stones; i++) { float a = i * 360f / stones; float z = Mathf.Lerp(0.85f, 1.25f, (float)random.NextDouble()); kit.Use("stone").Tint(i % 3 == 0 ? "B5A7BD" : i % 3 == 1 ? "A093AA" : "8E8199").Ball(Quaternion.Euler(0, a, 0) * V(0, 0.42f, r * 1.04f), V(1.02f, 0.62f, 0.78f) * z, V((float)random.NextDouble() * 16f, a, 0), 12, 8); }
-                });
-                Pool(V(0, 0, 0), 5.4f, 13, 4);
-                Pool(V(5.6f, 0.35f, 6.2f), 3f, 9, 9);
-                // 물이 떨어지는 대나무 관과 수건 걸이, 나무 마루
-                kit.Use("wood").Tint("8FAE5A").Rod(V(3.7f, 1.7f, 4.7f), V(1.9f, 1.05f, 2.9f), 0.17f, 0.17f, 9);
-                kit.Use("water#8FE8EA").Tube(new[] { V(1.9f, 1f, 2.9f), V(1.6f, 0.7f, 2.6f), V(1.5f, 0.2f, 2.5f) }, q => 0.12f, 7);
-                kit.Use("wood").Tint("A87A50").Box(V(-5.2f, 0.12f, -4.6f), V(4.6f, 0.24f, 2.6f), V(0, 45, 0), 0.04f);
-                kit.Within(V(-6.8f, 0.2f, -3.2f), -45f, () => { foreach (int s in new[] { -1, 1 }) kit.Use("wood").Tint("6E472D").Rod(V(1.3f * s, 0, 0), V(1.3f * s, 1.7f, 0), 0.07f, 0.06f, 7); kit.Rod(V(-1.5f, 1.62f, 0), V(1.5f, 1.62f, 0), 0.055f, 0.055f, 7); foreach (var (x, c) in new[] { (-0.8f, "FFF7EC"), (0.05f, "FF9D8A"), (0.85f, "9FDCE4") }) kit.Use("paint").Tint(c).Box(V(x, 1.24f, 0.03f), V(0.62f, 0.86f, 0.09f), default, 0.03f); });
-            }, true, p => { Smoke(p, V(0, 1.2f, 0), 4.2f, Color.white.Alpha(0.34f), 5f, 1.1f, V(6.5f, 0.3f, 6.5f), 6f); Smoke(p, V(5.6f, 1.4f, 6.2f), 3f, Color.white.Alpha(0.34f), 3f, 1.1f, V(3.4f, 0.3f, 3.4f), 5f); Lamp(p, V(0, 2.5f, 0), Big.Hex("7FE6E6"), 12f, 4f); });
-            Set(spa, t, At(358.6f, 571.6f, 3f), 1f, 0f);
-
-            Set(M.VolcanoSnail(), t, At(297f, 623f, 1f), 1.5f, 130f);
-            Set(M.VolcanoSnail(), t, At(334f, 628.5f, 1f), 1.35f, 210f);
-        }
-
-        static void MinerThings(Kit kit)
-        {
-            Crate(kit, V(3.4f, 0, 4.3f), 0.9f, 20f, "8A6A5A");
-            // 광석 수레
-            kit.Within(V(-3.4f, 0, 4.8f), 24f, () =>
-            {
-                kit.Use("wood").Tint("8A6248").Box(V(0, 0.75f, 0), V(1.3f, 0.7f, 1.9f), default, 0.05f, 1.16f);
-                foreach (int s in new[] { -1, 1 }) foreach (int e in new[] { -1, 1 }) kit.Use("paint").Tint("4A3F50").Ring(V(0.72f * s, 0.34f, 0.6f * e), 0.28f, 0.07f, V(0, 0, 90), 14, 6).Tint("8C8598").Ball(V(0.74f * s, 0.34f, 0.6f * e), 0.09f, 7, 5);
-                for (int i = 0; i < 8; i++) kit.Use(i % 3 == 0 ? "glow#FF8A3A" : "stone").Tint(i % 3 == 0 ? "FFFFFF" : "5A4C62").Ball(V(-0.35f + (i % 3) * 0.35f, 1.12f + (i / 6) * 0.2f, -0.6f + (i / 3) * 0.55f), V(0.28f, 0.22f, 0.26f), V(i * 30f, i * 50f, 0), 7, 5);
-            });
         }
 
         static void Steps(Transform root, string name, (float x, float low, float high)[] list)
@@ -266,42 +70,6 @@ namespace TinyWorld
                     }
             }
             kit.Put(name, Group(name, root));
-        }
-
-        // 계단식 땅의 앞면을 곧은 축대로 마감한다. gaps는 계단 자리
-        static void Terrace(Transform root, string name, float x0, float x1, float back, float front, float top, float[] gaps)
-        {
-            var kit = new Kit();
-            var random = new System.Random(name.Length);
-            float R(float a, float b) => Mathf.Lerp(a, b, (float)random.NextDouble());
-            float zb = P(0, back).y, zf = P(0, front).y;
-            var cuts = new List<float> { x0 };
-            foreach (float g in gaps) { cuts.Add(g - 3.05f); cuts.Add(g + 3.05f); }
-            cuts.Add(x1);
-            var t = Group(name, root);
-            for (int c = 0; c < cuts.Count; c += 2)
-            {
-                float a = P(cuts[c], 0).x, b = P(cuts[c + 1], 0).x;
-                int n = Mathf.Max(1, Mathf.RoundToInt((b - a) / 2.1f));
-                for (int i = 0; i < n; i++)
-                {
-                    float xa = Mathf.Lerp(a, b, (float)i / n), xb = Mathf.Lerp(a, b, (i + 1f) / n), x = (xa + xb) / 2f, w = xb - xa;
-                    float low = Mathf.Min(WorldLayout.Height(x, zf), WorldLayout.Height(x, zf - 1f)) - 0.9f, up = Mathf.Min(top, Mathf.Max(WorldLayout.Height(x, zb + 0.6f), low + 1.3f)) + 0.1f;
-                    // 윗면 바닥돌
-                    kit.Use("stone").Tint(random.NextDouble() < 0.5 ? "8D7F96" : "80728A").Box(root.InverseTransformPoint(V(x, up - 0.3f, (zb + zf) / 2f + 0.2f)), V(w * 0.99f, 0.6f, zb - zf - 0.4f), default, 0.05f);
-                    // 앞면: 어긋나게 쌓은 큰 돌
-                    int rows = Mathf.Max(1, Mathf.RoundToInt((up - low - 0.2f) / 0.72f));
-                    float h = (up - low - 0.2f) / rows;
-                    for (int r = 0; r < rows; r++)
-                    {
-                        float shift = r % 2 == 0 ? 0f : w * 0.5f;
-                        string[] tones = { "5A4C62", "66576F", "4F4258", "6F607A" };
-                        kit.Use("stone").Tint(tones[random.Next(4)]).Box(root.InverseTransformPoint(V(x + shift * (i == n - 1 ? 0f : 1f), low + (r + 0.5f) * h, zf + 0.35f + r * 0.05f)), V(w * 0.99f, h * 0.98f, 0.9f + R(-0.08f, 0.08f)), default, 0.09f);
-                    }
-                    kit.Use("stone").Tint(i % 2 == 0 ? "A093AA" : "91849B").Box(root.InverseTransformPoint(V(x, up + 0.16f, zf + 0.42f)), V(w * 0.97f, 0.5f, 0.85f), default, 0.08f);
-                }
-            }
-            kit.Put(name, t, true);
         }
 
         // ---------- 등불마을 ----------
@@ -415,6 +183,8 @@ namespace TinyWorld
             var hub = World(617.4f, 1080f);
             Set(plaza, t, t.InverseTransformPoint(hub) + V(0, 0.08f, 0), 1f, 0f);
             BigJar(t, t.InverseTransformPoint(hub) + V(0, 0.05f, 0), 2.5f, "8B8378");
+
+            LanternFill(t, deck, boards);
 
             // 나루터와 뗏목
             Walkway("Way Lantern Pier", t, new List<Vector3> { World(617.8f, 1084f), World(618.2f, 1089f), World(618.4f, 1093.4f) }, 3f, boards, 0f, true, 0f, false);
@@ -542,6 +312,7 @@ namespace TinyWorld
             // 산호 화단과 물 달팽이
             var beds = new[] { CoralPlant("Coral Bed Pink", "F0607E", "FFC2CC", 3), CoralPlant("Coral Bed Violet", "8E6BE0", "DCC9FF", 5), CoralPlant("Coral Bed Orange", "F28A3A", "FFE0A8", 9) };
             foreach (var (x, z, k, s) in new[] { (-19f, 9f, 0, 1f), (19f, 9f, 1, 1f), (-8.5f, 15.5f, 2, 0.8f), (9.4f, 15.5f, 0, 0.8f), (-26.5f, -11f, 1, 1.15f), (27f, -11f, 2, 1.1f), (-5.6f, -19f, 0, 0.7f), (6.8f, -19f, 1, 0.7f), (-31f, 6f, 2, 1f), (31.5f, 6f, 0, 1.05f), (0f, 31.5f, 1, 1.2f), (-19f, -26f, 0, 1f), (20.5f, -26f, 2, 1f) }) Set(beds[k], t, V(x, 0, z), s, x * 31f);
+            ShellFill(t, beds);
             Set(M.Friend("Nomal"), t, V(-22.5f, 0, -19f), 1.5f, 40f); Set(M.Friend("Water"), t, V(23.4f, 0, -19f), 1.5f, -50f);
             var lamp = Kit.Model("Shell Lamp", kit =>
             {
