@@ -26,7 +26,7 @@ namespace TinyWorld
             foreach (var c in Combatant.All)
             {
                 if (c.Team != Team.Wild || !c.Targetable) continue;
-                if (Vector3.Distance(c.transform.position, body.position) > EnemyRange) continue;
+                if ((c.transform.position - body.position).sqrMagnitude > EnemyRange * EnemyRange) continue;
                 float angle = Angle(c.Center);
                 if (angle >= bestAngle) continue;
                 bestAngle = angle;
@@ -47,7 +47,8 @@ namespace TinyWorld
 
         void Consider(IShrinkable s, float reach, ref IShrinkable best, ref float bestScore)
         {
-            if (Vector3.Distance(s.transform.position, body.position) > reach) return;
+            // 매 프레임 여러 번, 모든 채집물에 불리므로 제곱근 없이 거리를 비교한다.
+            if ((s.transform.position - body.position).sqrMagnitude > reach * reach) return;
             float angle = Angle(s.Center);
             if (angle > ShrinkableAngle) return;
             float score = angle + (s.CanShrink(out _) ? 0f : 60f);

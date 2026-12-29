@@ -185,13 +185,16 @@ namespace TinyWorld
 
         public void Heal(float seconds)
         {
-            foreach (var c in Residents)
-                if (c != Out) c.HpRatio += HealPerSecond * seconds * (c.Has(Trait.Hardy) ? 2f : 1f);
+            // 매 프레임 불리므로 Residents(LINQ) 대신 칸을 바로 돈다.
+            foreach (var c in Slots)
+                if (c != null && c != Out) c.HpRatio += HealPerSecond * seconds * (c.Has(Trait.Hardy) ? 2f : 1f);
         }
 
         public void Rest(float seconds)
         {
-            foreach (var c in Residents.Concat(Box)) c.rest = Mathf.Max(0f, c.rest - seconds);
+            foreach (var c in Slots)
+                if (c != null) c.rest = Mathf.Max(0f, c.rest - seconds);
+            foreach (var c in Box) c.rest = Mathf.Max(0f, c.rest - seconds);
         }
 
         public List<CreatureInstance> GainExp(int amount)

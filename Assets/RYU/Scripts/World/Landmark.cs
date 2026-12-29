@@ -36,7 +36,12 @@ namespace TinyWorld
 
         public bool Near(Vector3 position) => Vector3.Distance(position, point.position) < reach;
 
-        public static Landmark Usable(Vector3 position) => All.Find(l => !l.Done && l.kind != LandmarkKind.Tower && l.Near(position));
+        public static Landmark Usable(Vector3 position)
+        {
+            foreach (var l in All)
+                if (!l.Done && l.kind != LandmarkKind.Tower && l.Near(position)) return l;
+            return null;
+        }
 
         /// <summary>상자처럼 한 번 쓰고 끝나지 않는 장소가 직접 할 일을 하면 true</summary>
         public virtual bool Use() => false;

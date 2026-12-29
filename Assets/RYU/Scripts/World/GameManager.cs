@@ -162,6 +162,8 @@ namespace TinyWorld
             GameUI.Instance.Banner(region.name, "");
         }
 
+        static readonly int PlayerPosId = Shader.PropertyToID("_TWPlayerPos");
+
         void Update()
         {
             if (state == State.Field)
@@ -171,7 +173,7 @@ namespace TinyWorld
             }
             if (boss != null && state != State.Busy && state != State.Ending) boss.Refresh();
             Sfx.PlayMusic(boss != null && boss.Engaged ? Sfx.Track.Boss : WatchingTank ? Sfx.Track.Vivarium : Sfx.Track.Field);
-            Shader.SetGlobalVector("_TWPlayerPos", player.transform.position);
+            Shader.SetGlobalVector(PlayerPosId, player.transform.position);
 
             var egg = Vivarium.TickEggs(Time.deltaTime);
             if (egg != null) OnBorn(egg);
@@ -205,7 +207,9 @@ namespace TinyWorld
                 revealedAt = here;
                 Explored.Reveal(here.x, here.z, SightRadius);
             }
-            var tower = Landmark.All.Find(l => l.kind == LandmarkKind.Tower && !l.Done && l.Near(here));
+            Landmark tower = null;
+            foreach (var l in Landmark.All)
+                if (l.kind == LandmarkKind.Tower && !l.Done && l.Near(here)) { tower = l; break; }
             if (tower == null) return;
             tower.Finish();
             Explored.Reveal(here.x, here.z, TowerSightRadius);
@@ -289,24 +293,49 @@ namespace TinyWorld
                 if (state != State.Field && state != State.Menu || HouseDoor.Inside != null) return null;
                 if (CreaturesCaught == 0)
                 {
-                    if (Workshop.AnyNet) return Closest(Combatant.All.OfType<Creature>().Where(c => c.Team == Team.Wild && c.Rank == Rank.Normal).Select(c => c.Center));
+                    Vector3? best = null;
+                    if (Workshop.AnyNet)
+                    {
+                        foreach (var c in Combatant.All)
+                            if (c is Creature creature && creature.Team == Team.Wild && creature.Rank == Rank.Normal) Closer(ref best, creature.Center);
+                        return best;
+                    }
                     if (CanMakeNet) return null;
-                    return Closest(ShrinkableProp.All.Where(p => NetNeeds(p.Data)).Select(p => p.Center))
-                        ?? Closest(WildZone.All.Where(z => z.props.Any(NetNeeds)).Select(z => z.transform.position));
+                    foreach (var p in ShrinkableProp.All)
+                        if (NetNeeds(p.Data)) Closer(ref best, p.Center);
+                    if (best != null) return best;
+                    foreach (var z in WildZone.All)
+                        if (AnyNetNeeds(z.props)) Closer(ref best, z.transform.position);
+                    return best;
                 }
                 if (NextGuardian == Element.None) return boss != null && !BossAway ? boss.Center : (Vector3?)null;
-                return Closest(WildZone.All.Where(z => z.guardian != null && z.guardian.element == NextGuardian).Select(z => z.guardianPoint.position + Vector3.up));
+                Vector3? point = null;
+                foreach (var z in WildZone.All)
+                    if (z.guardian != null && z.guardian.element == NextGuardian) Closer(ref point, z.guardianPoint.position + Vector3.up);
+                return point;
             }
         }
 
-        bool NetNeeds(PropData prop) => prop.giftCount > 0 && NetCosts.Any(c => c.mat == prop.gift && Vivarium.Whole(c.mat) < c.count);
-
-        Vector3? Closest(IEnumerable<Vector3> points)
+        // 목표 표시는 매 프레임 불리므로 LINQ와 람다 없이 찾는다.
+        bool NetNeeds(PropData prop)
         {
-            Vector3? best = null;
-            foreach (var p in points)
-                if (best == null || (p - player.transform.position).sqrMagnitude < (best.Value - player.transform.position).sqrMagnitude) best = p;
-            return best;
+            if (prop.giftCount <= 0) return false;
+            foreach (var c in NetCosts)
+                if (c.mat == prop.gift && Vivarium.Whole(c.mat) < c.count) return true;
+            return false;
+        }
+
+        bool AnyNetNeeds(PropData[] props)
+        {
+            foreach (var prop in props)
+                if (NetNeeds(prop)) return true;
+            return false;
+        }
+
+        void Closer(ref Vector3? best, Vector3 p)
+        {
+            var at = player.transform.position;
+            if (best == null || (p - at).sqrMagnitude < (best.Value - at).sqrMagnitude) best = p;
         }
 
         public IShrinkable CatchTarget
