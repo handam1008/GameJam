@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 
 namespace TinyWorld
 {
-    public enum Page { None, Map, Dex, Craft, Pause, Talk, Race }
+    public enum Page { None, Map, Dex, Craft, Pause, Talk, Race, Achievements }
 
     [DefaultExecutionOrder(-100)]
     public class GameManager : MonoBehaviour, IField, IGatherSite, ICompanions, IPantry
@@ -35,6 +35,7 @@ namespace TinyWorld
         public readonly Workshop Workshop = new Workshop();
         public readonly Dex Dex = new Dex();
         public readonly Notes Notes = new Notes();
+        public readonly Achievements Achievements = new Achievements();
         public int Gold { get; set; } = SaveData.StartGold;
         public Explored Explored { get; private set; }
         public Hazards Hazards { get; private set; }
@@ -54,6 +55,7 @@ namespace TinyWorld
         float regionTime;
         SaveData saved;
         float saveLeft = SaveSeconds;
+        Transform tinyBoss;
 
         public bool HasSave => saved != null;
         bool CanSave => state == State.Field || state == State.Vivarium || state == State.Menu;
@@ -72,6 +74,7 @@ namespace TinyWorld
             Instance = this;
             Hazards = GetComponent<Hazards>();
             Explored = new Explored(WorldLayout.Origin, WorldLayout.Size, 4.4f);
+            Achievements.Load();
             saved = SaveData.Load();
             if (saved != null) { Restore(); return; }
             Vivarium.Give(Mat.Soil, 15);
@@ -122,6 +125,7 @@ namespace TinyWorld
             Explored.Save(data);
             tank.Save(data);
             data.Write();
+            Achievements.Write();
         }
 
         void OnApplicationQuit()
@@ -162,6 +166,7 @@ namespace TinyWorld
                 UpdateRegion();
                 Explore();
             }
+            if (boss != null && state != State.Busy && state != State.Ending) boss.Refresh();
             Sfx.PlayMusic(boss != null && boss.Engaged ? Sfx.Track.Boss : WatchingTank ? Sfx.Track.Vivarium : Sfx.Track.Field);
             Shader.SetGlobalVector("_TWPlayerPos", player.transform.position);
 
@@ -172,6 +177,7 @@ namespace TinyWorld
             if (AtBase) player.Heal(0.2f * Time.deltaTime);
             if (ShowHud || VivariumOpen) PlayTime += Time.deltaTime;
             if (CanSave && (saveLeft -= Time.deltaTime) <= 0f) Save();
+            if (state != State.Title && state != State.Intro) GameUI.Instance.achievementCard.Add(Achievements.Tick(this, Time.deltaTime));
 
             var keyboard = Keyboard.current;
             if (keyboard != null)
@@ -180,6 +186,7 @@ namespace TinyWorld
                 else if (keyboard.mKey.wasPressedThisFrame) TogglePage(Page.Map);
                 else if (keyboard.bKey.wasPressedThisFrame) TogglePage(Page.Dex);
                 else if (keyboard.cKey.wasPressedThisFrame) TogglePage(Page.Craft);
+                else if (keyboard.jKey.wasPressedThisFrame) TogglePage(Page.Achievements);
                 else if (keyboard.escapeKey.wasPressedThisFrame) Back();
             }
 
@@ -242,6 +249,7 @@ namespace TinyWorld
         public System.Func<SpeciesData, WildZone, int> PickLevel = (kind, zone) => Random.Range(zone.minLevel, zone.maxLevel + 1);
 
         Element NextGuardian => Quests.NextGuardian(Vivarium.Blessings);
+        bool BossAway => boss != null && boss.Away;
         bool CanMakeNet => Workshop.CanMake(TinyWorld.Craft.Net, Vivarium);
         static (Mat mat, int count)[] NetCosts => Workshop.Recipes[(int)TinyWorld.Craft.Net].costs;
 
@@ -250,7 +258,7 @@ namespace TinyWorld
             get
             {
                 if (CreaturesCaught == 0) return Workshop.AnyNet ? "달팽이 1마리 잡기" : CanMakeNet ? "그물 만들기" : "그물 재료 모으기";
-                return NextGuardian != Element.None ? $"{Quests.GuardianName(NextGuardian)} 잡기" : "거대 군소 잡기";
+                return NextGuardian != Element.None ? $"{Quests.GuardianName(NextGuardian)} 잡기" : BossAway ? "작은 세계 둘러보기" : "거대 군소 잡기";
             }
         }
 
@@ -264,7 +272,7 @@ namespace TinyWorld
                     if (CanMakeNet) return "C를 눌러 그물 고르기";
                     return "덤불과 나무를 우클릭   " + string.Join("   ", NetCosts.Select(c => $"{Materials.Name(c.mat)} {Mathf.Min(Vivarium.Whole(c.mat), c.count)}/{c.count}"));
                 }
-                if (NextGuardian == Element.None) return "물과 바람 달팽이로 보호막 깨기";
+                if (NextGuardian == Element.None) return BossAway ? "거대 군소는 시간이 지나면 다시 나타납니다" : "물과 바람 달팽이로 보호막 깨기";
                 return $"레벨 {Quests.GuardianLevel(NextGuardian)}   수호신 {GuardiansDefeated}/{guardiansNeeded}";
             }
         }
@@ -283,7 +291,7 @@ namespace TinyWorld
                     return Closest(ShrinkableProp.All.Where(p => NetNeeds(p.Data)).Select(p => p.Center))
                         ?? Closest(WildZone.All.Where(z => z.props.Any(NetNeeds)).Select(z => z.transform.position));
                 }
-                if (NextGuardian == Element.None) return boss != null ? boss.Center : (Vector3?)null;
+                if (NextGuardian == Element.None) return boss != null && !BossAway ? boss.Center : (Vector3?)null;
                 return Closest(WildZone.All.Where(z => z.guardian != null && z.guardian.element == NextGuardian).Select(z => z.guardianPoint.position + Vector3.up));
             }
         }
@@ -403,6 +411,9 @@ namespace TinyWorld
         {
             state = State.Busy;
             RecallAlly();
+            Achievements.Add(Feats.Boss);
+            Notes.Write(Boss.BeatenKey, PlayTime);
+            Save();
         }
 
         public void PlayEnding() => StartCoroutine(EndingRoutine());
@@ -413,7 +424,7 @@ namespace TinyWorld
             state = State.Ending;
             atmosphere.SetIndoor(true);
             tank.PlaceOnTable();
-            var tinyBoss = tank.AddTinyBoss(database.bossModel);
+            tinyBoss = tank.AddTinyBoss(database.bossModel);
 
             Vector3 center = tank.transform.position;
             Vector3 nearPosition = center + new Vector3(1.5f, 4.6f, -tank.Half - 3.5f);
@@ -431,6 +442,21 @@ namespace TinyWorld
             }
             Sfx.Play(Sound.Fanfare, 1f, 0f);
             GameUI.Instance.ShowEnding();
+        }
+
+        public void ContinueGame() => StartCoroutine(ContinueRoutine());
+
+        IEnumerator ContinueRoutine()
+        {
+            GameUI.Instance.ending.gameObject.SetActive(false);
+            yield return GameUI.Instance.Fade(1f);
+            Destroy(tinyBoss.gameObject);
+            atmosphere.SetIndoor(false);
+            tank.Wear();
+            state = State.Field;
+            boss.Refresh();
+            Save();
+            yield return GameUI.Instance.Fade(0f);
         }
 
         public bool Capture(CreatureInstance creature, Creature wild)
@@ -558,6 +584,7 @@ namespace TinyWorld
 
         public void OnPropPlaced(PropData prop)
         {
+            Achievements.Add(Feats.Decor);
             if (prop.bonus > 0f) GameUI.Instance.Toast($"{ElementChart.Name(prop.element)} 달팽이가 강해졌습니다");
         }
 
@@ -609,6 +636,7 @@ namespace TinyWorld
 
         void Reward(Creature creature)
         {
+            if (creature.Rank == Rank.Alpha) Achievements.Add(Feats.Alpha);
             float scale = creature.Rank == Rank.Guardian ? 5f : creature.Rank == Rank.Alpha ? 2.5f : 1f;
             int exp = Mathf.RoundToInt((6 + creature.Level * 2) * scale);
             Fx.WorldText(creature.Center + Vector3.up, $"경험치 +{exp}", Palette.Gold, 0.13f);
@@ -637,7 +665,12 @@ namespace TinyWorld
         public void OnGuardianDefeated(WildZone zone)
         {
             var element = zone.guardian.element;
-            Vivarium.Blessings.Add(element);
+            if (!Vivarium.Blessings.Add(element))
+            {
+                GameUI.Instance.Banner(zone.guardianName, "시간이 지나면 다시 나타납니다");
+                Sfx.Play(Sound.Fanfare, 0.9f, 0f);
+                return;
+            }
             if (Ally != null) Ally.ReadStats(Vivarium);
             GameUI.Instance.Banner(zone.guardianName, $"{ElementChart.Name(element)} 달팽이가 강해졌습니다");
             Sfx.Play(Sound.Fanfare, 0.9f, 0f);

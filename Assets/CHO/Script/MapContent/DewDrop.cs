@@ -58,6 +58,7 @@ namespace TinyWorld
         {
             swell = -1f;
             growth = 0f;
+            GameManager.Instance.Achievements.Add(Feats.Dew);
             readyAt = Time.time + regrowSeconds;
             water.gameObject.SetActive(false);
             body.enabled = false;

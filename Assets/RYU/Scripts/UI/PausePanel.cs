@@ -10,6 +10,7 @@ namespace TinyWorld
         public Slider music;
         public Slider effects;
         [Tooltip("마우스 감도")] public Slider look;
+        public Button achievementsButton;
         public Button titleButton;
         [Tooltip("저장을 지우고 처음부터. 두 번 눌러야 지운다")] public Button resetButton;
         public Text resetLabel;
@@ -23,6 +24,7 @@ namespace TinyWorld
             music.onValueChanged.AddListener(v => Settings.Music = v);
             effects.onValueChanged.AddListener(v => Settings.Effects = v);
             look.onValueChanged.AddListener(v => Settings.Look = v);
+            achievementsButton.onClick.AddListener(() => GameManager.Instance.TogglePage(Page.Achievements));
             titleButton.onClick.AddListener(() => GameManager.Instance.ToTitle());
             resetButton.onClick.AddListener(Reset);
             quitButton.onClick.AddListener(() => GameManager.Instance.Quit());

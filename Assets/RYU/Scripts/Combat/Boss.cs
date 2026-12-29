@@ -6,6 +6,8 @@ namespace TinyWorld
     public class Boss : Combatant, IShrinkable
     {
         public const float CaptureHpRatio = 0.15f;
+        public const string BeatenKey = "beaten.Boss";
+        const float ReturnSeconds = 600f;
         static readonly Element[] ShieldOrder = { Element.Fire, Element.Earth };
 
         public float maxHp = 1600f;
@@ -24,11 +26,14 @@ namespace TinyWorld
         public bool Engaged { get; private set; }
         public Element ShieldElement => Element;
         public float CatchChance => 1f;
+        public bool Away => Game.Notes.Has(BeatenKey) && Game.PlayTime < Game.Notes.Read(BeatenKey) + ReturnSeconds;
+        static GameManager Game => GameManager.Instance;
 
         int shieldIndex;
         int pattern;
         float attackLeft;
-        Vector3 spawn;
+        Vector3 spawn, size;
+        Quaternion facing;
         Transform flapL, flapR;
         Quaternion restL, restR;
         float raise;
@@ -42,6 +47,8 @@ namespace TinyWorld
             Label = "거대 군소";
             Team = Team.Wild;
             spawn = transform.position;
+            size = transform.localScale;
+            facing = transform.rotation;
             shieldBlock = new MaterialPropertyBlock();
             flash = gameObject.AddComponent<HitFlash>();
             flash.Bind(model);
@@ -50,6 +57,18 @@ namespace TinyWorld
                 if (t.name == "FlapL") { flapL = t; restL = t.localRotation; }
                 if (t.name == "FlapR") { flapR = t; restR = t.localRotation; }
             }
+            ResetFight();
+        }
+
+        public void Refresh()
+        {
+            if (Away) Engaged = false;
+            if (gameObject.activeSelf != Away) return;
+            gameObject.SetActive(!Away);
+            if (Away) return;
+            enabled = true;
+            transform.localScale = size;
+            transform.rotation = facing;
             ResetFight();
         }
 

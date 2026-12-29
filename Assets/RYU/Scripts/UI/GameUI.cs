@@ -51,6 +51,7 @@ namespace TinyWorld
         public GameObject dexPage;
         public GameObject craftPage;
         public GameObject pausePage;
+        public GameObject achievementPage;
         public TalkPanel talk;
         public RacePanel race;
         public Button[] closeButtons;
@@ -69,6 +70,9 @@ namespace TinyWorld
         public Text captureName;
         public Text captureNote;
 
+        [Header("업적")]
+        public AchievementCard achievementCard;
+
         [Header("타이틀")]
         public CanvasGroup title;
         public RectTransform titleLogo;
@@ -84,7 +88,7 @@ namespace TinyWorld
         [Header("엔딩")]
         public RectTransform ending;
         public Text endingSummary;
-        public Button restartButton;
+        public Button continueButton;
 
         const float LowHp = 0.35f;
         static readonly int LowId = Shader.PropertyToID("_Low"), HitId = Shader.PropertyToID("_Hit"), BeatId = Shader.PropertyToID("_Beat"), ClockId = Shader.PropertyToID("_Clock");
@@ -124,7 +128,7 @@ namespace TinyWorld
             resetButton.onClick.AddListener(() => GameManager.Instance.Restart());
             settingsButton.onClick.AddListener(() => ShowSettings(true));
             foreach (var button in closeButtons) button.onClick.AddListener(() => GameManager.Instance.ClosePage());
-            restartButton.onClick.AddListener(() => GameManager.Instance.Restart());
+            continueButton.onClick.AddListener(() => GameManager.Instance.ContinueGame());
 
             UiMotion.Pop(titleLogo, 0.5f);
             UiMotion.Pop(startButton.transform, 0f, 0.35f);
@@ -360,6 +364,7 @@ namespace TinyWorld
             Toggle(dexPage, page == Page.Dex);
             Toggle(craftPage, page == Page.Craft);
             Toggle(pausePage, page == Page.Pause);
+            Toggle(achievementPage, page == Page.Achievements);
             Toggle(talk.gameObject, page == Page.Talk);
             Toggle(race.gameObject, page == Page.Race);
         }
@@ -430,7 +435,7 @@ namespace TinyWorld
             ending.gameObject.SetActive(true);
             ending.anchoredPosition = endingHome + Vector2.down * (ending.sizeDelta.y + 80f);
             ending.DOAnchorPos(endingHome, 0.6f).SetEase(Curve.OutBack).SetUpdate(true).SetLink(gameObject);
-            UiMotion.Pop(restartButton.transform, 0f, 0.6f);
+            UiMotion.Pop(continueButton.transform, 0f, 0.6f);
         }
     }
 }
