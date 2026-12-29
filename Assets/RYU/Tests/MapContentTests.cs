@@ -86,6 +86,19 @@ namespace TinyWorld
         }
 
         [Test]
+        public void KillerSnail_HidesNameAndKnivesUntilAccepted()
+        {
+            var content = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CHO/MapContent/Map Content.prefab");
+            var killer = content.GetComponentInChildren<KillerSnail>();
+            Assert.AreEqual("???", killer.dialogue.alias);
+            Assert.AreEqual("살인달팽이", killer.dialogue.speaker);
+            Assert.AreEqual(1, killer.dialogue.choices.Count(c => c.startsChase));
+            Assert.AreEqual(3, killer.knives.Length);
+            Assert.IsTrue(killer.knives.All(k => !k.gameObject.activeSelf));
+            Assert.IsNotEmpty(killer.shouts);
+        }
+
+        [Test]
         public void EveryNpc_CanTalk()
         {
             var content = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CHO/MapContent/Map Content.prefab");
