@@ -40,7 +40,7 @@ namespace SnailPlus
             ((RectTransform)view.transform).anchoredPosition = new Vector2(0f, 20f);
             view.map.color = view.map.color.Alpha(0.93f);
             view.caption.rectTransform.anchorMin = view.caption.rectTransform.anchorMax = Vector2.one * 0.5f;
-            view.caption.rectTransform.anchoredPosition = new Vector2(0f, 20f + size.y * 0.5f + 6f);
+            view.caption.rectTransform.anchoredPosition = new Vector2(0f, 20f + size.y * 0.5f + 20f);
             return view.caption;
         }
 

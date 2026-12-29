@@ -21,7 +21,7 @@ namespace BasePlus
     {
         const float Arrived = 5f, MinimapPin = 28f;
         const float RimOfMinimap = 5f;
-        const string Closing = "일시정지   M으로 닫기", Help = "   휠 확대·축소   드래그 이동   클릭 핑 찍기 / 지우기   이동 지점은 우클릭   미니맵 Ctrl+휠";
+        const string Closing = "일시정지   M으로 닫기", Help = "   휠 확대·축소   드래그 이동\n클릭 핑 찍기 / 지우기   이동 지점은 우클릭   미니맵 Ctrl+휠";
 
         const string Travel = "눌러서 이동";
 
