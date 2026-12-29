@@ -38,9 +38,11 @@ namespace TinyWorld
 
         static WorldLayout() => Load();
 
-        public static void Load()
+        public static void Load() => Load(Resources.Load<TextAsset>("WorldMap"));
+
+        public static void Load(TextAsset map)
         {
-            using (var reader = new BinaryReader(new MemoryStream(Resources.Load<TextAsset>("WorldMap").bytes)))
+            using (var reader = new BinaryReader(new MemoryStream(map.bytes)))
             {
                 Columns = reader.ReadInt32();
                 Rows = reader.ReadInt32();
