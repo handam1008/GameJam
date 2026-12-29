@@ -53,7 +53,7 @@
 - `Vivarium.cs`의 `CreatureInstance.MaxLevel` 20 → 99. `SizeAt`은 레벨 20 크기에서 멈춘다.
 - `MainSceneBuilder.cs`의 `Zone`, `Alpha` 레벨과 `Main.unity`에 이미 놓인 `WildZone` 값. 한 지역 안에서도 입구는 낮고 안쪽은 높게 나눈다.
 - `CJY/SnailPlus/Scripts/Plus.cs`의 `PickLevel`. **지금은 등급이 레벨을 정해서 구역 레벨만 바꾸면 적용되지 않는다.** 구역의 최소~최대 안에서 고르고, 등급은 그 안에서 높낮이만 정하게 바꾼다. 도감에 뜨는 `야생 레벨` 글(`FieldScreen.cs`)도 맞춘다.
-- `Quests.cs`의 수호신 순서를 땅 → 물 → 바람 → 불로, 레벨을 22, 42, 72, 82로 바꾼다.
+- `Quests.cs`의 수호신 순서를 땅 → 물 → 바람 → 불로, 레벨을 22, 42, 72, 82로 바꾼다. (2026-12-29 됨: 서식지, 우두머리, 민달팽이, 거인 버섯 위 달팽이 레벨도 이 표로 옮김)
 - `GameManager.Reward`의 경험치를 2배로 한다.
 - 레벨이 10 낮으면 주는 피해 절반, 받는 피해 1.5배 (새 규칙)
 - 군소의 체력과 공격을 레벨 100 팀에 맞춘다.

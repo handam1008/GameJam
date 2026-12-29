@@ -10,7 +10,7 @@ namespace TinyWorld
         {
             var beaten = new HashSet<Element>();
             int level = 0;
-            foreach (var expected in new[] { Element.Water, Element.Wind, Element.Earth, Element.Fire })
+            foreach (var expected in new[] { Element.Earth, Element.Water, Element.Wind, Element.Fire })
             {
                 var next = Quests.NextGuardian(beaten);
                 Assert.AreEqual(expected, next);
@@ -24,8 +24,8 @@ namespace TinyWorld
         [Test]
         public void GuardianBeatenEarly_IsSkipped()
         {
-            Assert.AreEqual(Element.Earth, Quests.NextGuardian(new[] { Element.Wind, Element.Water }));
-            Assert.AreEqual(Element.Water, Quests.NextGuardian(new[] { Element.Fire }));
+            Assert.AreEqual(Element.Wind, Quests.NextGuardian(new[] { Element.Earth, Element.Water }));
+            Assert.AreEqual(Element.Earth, Quests.NextGuardian(new[] { Element.Fire }));
         }
     }
 }
