@@ -61,6 +61,53 @@ namespace TinyWorld
         }
 
         [Test]
+        public void SameNamedPlaces_AreSavedApartAndOldSavesOpen()
+        {
+            var first = new GameObject("우두머리 뒤").AddComponent<Landmark>();
+            var second = new GameObject("우두머리 뒤").AddComponent<Landmark>();
+            second.transform.position = new Vector3(133f, 0f, -345f);
+            Assert.IsTrue(first.SavedIn(new[] { first.SaveKey }));
+            Assert.IsFalse(second.SavedIn(new[] { first.SaveKey }));
+            Assert.IsTrue(second.SavedIn(new[] { "우두머리 뒤" }));
+            Object.DestroyImmediate(first.gameObject);
+            Object.DestroyImmediate(second.gameObject);
+        }
+
+        [Test]
+        public void AirDomes_HoldAirOnlyInside()
+        {
+            var palace = System.Array.Find(WorldLayout.Places, p => p.kind == "palace");
+            if (palace.kind == null) Assert.Ignore("큰 맵이 열려 있지 않습니다");
+            var center = new Vector3(palace.position.x, WorldLayout.Height(palace.position.x, palace.position.y), palace.position.y);
+            Assert.IsTrue(AirDome.Holds(center + Vector3.up));
+            Assert.IsTrue(AirDome.Holds(center + Vector3.right * 19f));
+            Assert.IsFalse(AirDome.Holds(center + Vector3.right * 24f));
+            Assert.IsFalse(AirDome.Holds(center + Vector3.up * 19f));
+        }
+
+        [Test]
+        public void KillerSnail_HidesNameAndKnivesUntilAccepted()
+        {
+            var content = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CHO/MapContent/Map Content.prefab");
+            var killer = content.GetComponentInChildren<KillerSnail>();
+            Assert.AreEqual("???", killer.dialogue.alias);
+            Assert.AreEqual("살인달팽이", killer.dialogue.speaker);
+            Assert.AreEqual(1, killer.dialogue.choices.Count(c => c.startsChase));
+            Assert.AreEqual(3, killer.knives.Length);
+            Assert.IsTrue(killer.knives.All(k => !k.gameObject.activeSelf));
+            Assert.IsNotEmpty(killer.shouts);
+        }
+
+        [Test]
+        public void KillerSnail_OnlyComesFromSurvivingThirtyMinutes()
+        {
+            var content = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CHO/MapContent/Map Content.prefab");
+            Assert.AreEqual(1800f, content.GetComponentInChildren<KillerSnail>().friendSeconds);
+            var database = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/RYU/Data/GameDatabase.asset");
+            Assert.IsTrue(database.SpeciesNamed("Snail_Killer").notWild);
+        }
+
+        [Test]
         public void EveryNpc_CanTalk()
         {
             var content = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CHO/MapContent/Map Content.prefab");

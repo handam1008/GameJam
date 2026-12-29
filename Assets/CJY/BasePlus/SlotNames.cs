@@ -18,10 +18,7 @@ namespace BasePlus
             icons = new Image[slots.Length];
             for (int i = 0; i < slots.Length; i++)
             {
-                var icon = icons[i] = PlusUi.Picture("Type", slots[i].transform, new Vector2(0.5f, 0f), new Vector2(-20f, 34f), Vector2.one * 28f, null, Color.white);
-                var outline = icon.gameObject.AddComponent<Outline>();
-                outline.effectColor = Palette.Ink.Alpha(0.85f);
-                outline.effectDistance = new Vector2(1.5f, -1.5f);
+                icons[i] = PlusUi.Picture("Type", slots[i].transform, new Vector2(0.5f, 0f), new Vector2(-43f, 30f), Vector2.one * (28f * SnailTypes.Frame), null, Color.white);
             }
         }
 

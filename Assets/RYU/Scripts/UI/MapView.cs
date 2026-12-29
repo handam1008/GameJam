@@ -72,7 +72,7 @@ namespace TinyWorld
                     if (!string.IsNullOrEmpty(place.name) && place.kind is not ("boss" or "chest" or "nest" or "camp" or "tower" or "statue"))
                         AddLabel(place.name, place.position, false);
             }
-            foreach (var landmark in Landmark.All) Add(landmark.point.position, landmark.title, pictures[(int)landmark.kind], landmark, null);
+            foreach (var landmark in Landmark.All) if (landmark.onMap || Diary.Mentions(landmark)) Add(landmark.point.position, landmark.title, pictures[(int)landmark.kind], landmark, null);
             foreach (var zone in WildZone.All)
                 if (zone.guardian != null) Add(zone.guardianPoint.position, zone.guardianName, pictures[5], null, zone);
             Add(Game.basePoint.position, "집", pictures[4], null, null);
@@ -225,7 +225,8 @@ namespace TinyWorld
         {
             bool inside = Place((RectTransform)pin.icon.transform, new Vector2(pin.position.x, pin.position.z), false);
             bool gone = pin.guardian != null && pin.guardian.GuardianDefeated;
-            pin.icon.gameObject.SetActive(inside && !gone && Game.Explored.Seen(pin.position.x, pin.position.z));
+            bool open = pin.landmark == null || pin.landmark.onMap;
+            pin.icon.gameObject.SetActive(inside && !gone && (open && Game.Explored.Seen(pin.position.x, pin.position.z) || Diary.Tells(pin.landmark)));
             bool used = pin.landmark != null && pin.landmark.Done && pin.landmark.kind != LandmarkKind.Statue;
             pin.icon.picture.color = pin.landmark != null && CanTravel(pin) ? Palette.Gold : Palette.Cream.Alpha(used ? 0.45f : 1f);
             pin.icon.picture.transform.localScale = Vector3.one * (pin == pointed ? 1.25f : 1f);

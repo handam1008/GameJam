@@ -258,11 +258,20 @@ namespace TinyWorld
             Assert.Greater(b.growth.Exp, 0);
         }
 
+        [TestCase(10, 20, 0.5f)]
+        [TestCase(1, 90, 0.5f)]
+        [TestCase(20, 10, 1.5f)]
+        [TestCase(12, 12, 1f)]
+        [TestCase(15, 20, 0.75f)]
+        public void LevelGap_ChangesDamage(int attacker, int defender, float expected) =>
+            Assert.AreEqual(expected, CreatureInstance.Edge(attacker, defender), 0.001f);
+
         [Test]
         public void Size_GrowsWithLevel()
         {
-            for (int level = 1; level < CreatureInstance.MaxLevel; level++)
+            for (int level = 1; level < 20; level++)
                 Assert.Greater(CreatureInstance.SizeAt(level + 1), CreatureInstance.SizeAt(level));
+            Assert.AreEqual(CreatureInstance.SizeAt(20), CreatureInstance.SizeAt(CreatureInstance.MaxLevel));
             Assert.Less(CreatureInstance.SizeAt(1), 0.4f);
         }
     }

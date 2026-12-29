@@ -43,7 +43,7 @@ namespace TinyWorld
         readonly Dictionary<Egg, Transform> eggs = new Dictionary<Egg, Transform>();
         readonly Dictionary<PlacedProp, Transform> props = new Dictionary<PlacedProp, Transform>();
         readonly System.Random random = new System.Random(5);
-        float simTime, meshTime, growTime, grassTime, statTime, pulse;
+        float simTime, meshTime, growTime, grassTime, statTime, pulse, terrainTime;
         Vector3 lastPosition, lastVelocity, tilt, wornScale;
 
         public void Build(Vivarium vivarium, GameDatabase database, SaveData saved)
@@ -444,9 +444,17 @@ namespace TinyWorld
         {
             meshTime += Time.deltaTime;
             grassTime += Time.deltaTime;
+            terrainTime += Time.deltaTime;
             if (!force && meshTime < (Opened ? 1f / 45f : 1f / 20f)) return;
+            // 등에 메고 있을 때: 화면(그림자 포함)에 안 보이면 만들지 않고, 보이게 되면 바로 만든다.
+            // 땅은 천천히 바뀌므로 1초에 10번, 물은 예전처럼 1초에 20번 만든다.
+            if (!force && !Opened && !mesh.Seen) return;
             meshTime = 0f;
-            mesh.BuildTerrain(Sim);
+            if (force || Opened || terrainTime >= 0.1f)
+            {
+                terrainTime = 0f;
+                mesh.BuildTerrain(Sim);
+            }
             mesh.BuildLiquids(Sim);
             if (!force && !(Opened && Sim.terrainDirty && grassTime > 0.25f)) return;
             grassTime = 0f;

@@ -19,6 +19,14 @@ namespace TinyWorld
             Assert.AreEqual(0.95f, CatchOdds.Chance(0f, Rank.Normal, true), 0.001f);
         }
 
+        [TestCase(-5, 0.9f)]
+        [TestCase(0, 0.9f)]
+        [TestCase(10, 0.45f)]
+        [TestCase(20, 0f)]
+        [TestCase(50, 0f)]
+        public void Chance_FallsWhenTheSnailIsStronger(int gap, float expected) =>
+            Assert.AreEqual(expected, CatchOdds.Chance(0f, Rank.Normal, false, gap), 0.001f);
+
         [TestCase(0f, 3)]
         [TestCase(0.39f, 3)]
         [TestCase(0.41f, 2)]

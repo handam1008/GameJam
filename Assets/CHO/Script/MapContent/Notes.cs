@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using UnityEngine;
 
 namespace TinyWorld
 {
@@ -14,6 +15,8 @@ namespace TinyWorld
     public class Notes
     {
         readonly Dictionary<string, float> values = new Dictionary<string, float>();
+
+        public static string PlaceKey(Transform place) => $"{place.name}@{Mathf.RoundToInt(place.position.x)},{Mathf.RoundToInt(place.position.z)}";
 
         public bool Has(string key) => values.ContainsKey(key);
         public float Read(string key) => values[key];

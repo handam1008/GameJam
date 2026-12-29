@@ -95,8 +95,11 @@ Shader "TinyWorld/BigSea"
                 return sky;
             }
 
+            // 물을 뺀 곳: 가운데 x, z와 반지름
+            float4 _TWDry;
             half4 Frag(Varyings i) : SV_Target
             {
+                if (_TWDry.z > 0 && distance(i.positionWS.xz, _TWDry.xy) < _TWDry.z) discard;
                 float2 p = i.positionWS.xz;
                 float3 way = i.positionWS - _WorldSpaceCameraPos;
                 float far = length(way);

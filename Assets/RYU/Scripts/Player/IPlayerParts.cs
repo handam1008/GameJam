@@ -26,12 +26,16 @@ namespace TinyWorld
         bool Grounded { get; }
         bool Swimming { get; }
         bool Submerged { get; }
+        bool Stuck { get; }
         float Pace { get; }
         float FallSpeed { get; set; }
         float GravityScale { set; }
 
         void Move(Vector3 velocity);
         void Climb(Vector3 velocity);
+        void Stick(Vector3 position, Quaternion rotation);
+        void Unstick(Vector3 position);
+        void Push(Vector3 direction, float strength);
         void Face(Vector3 direction, float speed = 12f);
     }
 

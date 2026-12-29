@@ -174,6 +174,7 @@ Shader "TinyWorld/BigGround"
                 normal = normalize(lerp(normal, half3(0, 1, 0), film * 0.8));
                 color = lerp(color, 0.86, foam);
 
+                color = lerp(TinyAlive(color, i.positionWS), color, saturate(steep + wet));
                 half3 lit = TinyLit(color, i.positionWS, normal, i.positionCS, 0.18);
                 half3 view = GetWorldSpaceNormalizeViewDir(i.positionWS);
                 half shine = pow(saturate(dot(normal, normalize(view + _MainLightPosition.xyz))), 60);

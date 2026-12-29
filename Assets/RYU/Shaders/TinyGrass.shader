@@ -100,6 +100,7 @@ Shader "TinyWorld/Grass"
                 o.normalWS = normalize(normal + float3(face.x, 0, face.y) * 0.22);
                 o.ground = SAMPLE_TEXTURE2D_LOD(_GroundMap, sampler_GroundMap, uv, 1).rgb;
                 o.ground *= lerp(0.8, 1.14, TinyFbm(at * 0.06 + 3.1)) * lerp(half3(0.84, 1, 0.92), half3(1.16, 1, 0.86), smoothstep(0.3, 0.7, TinyFbm(at * 0.11 + 21)));
+                o.ground = TinyAlive(o.ground, p);
                 float gust = TinyNoise(at * 0.045 - _Time.y * float2(0.42, 0.2));
                 o.blade = half3(t, dice / max(grow, 0.05), smoothstep(0.55, 0.85, gust));
                 return o;

@@ -13,7 +13,6 @@ namespace TinyWorld
         public SpeciesData Species { get; private set; }
         public CreatureInstance Instance { get; private set; }
         public Rank Rank { get; private set; }
-        public int Level { get; private set; }
         public bool IsGuardian => Rank == Rank.Guardian;
         public bool Covered { get; private set; }
         public bool Ridden { get; private set; }
@@ -21,7 +20,8 @@ namespace TinyWorld
         public float DeckHeight => Species.seat * transform.localScale.y;
         public float SaddleHeight => (Species.seat + 0.18f) * transform.localScale.y;
         public override bool Targetable => base.Targetable && !Covered && !Ridden && isActiveAndEnabled;
-        public float CatchChance => CatchOdds.Chance(HpRatio, Rank, GameManager.Instance.Workshop.StrongNetFor(Rank));
+        public float CatchChance => CatchOdds.Chance(HpRatio, Rank, GameManager.Instance.Workshop.StrongNetFor(Rank), LevelGap);
+        int LevelGap => Level - GameManager.Instance.player.Level;
         public bool IsAggressive => mode == Mode.Wild && target != null;
 
         static readonly Pool<SpeciesData, Creature> pool = new Pool<SpeciesData, Creature>(Build);
@@ -76,7 +76,7 @@ namespace TinyWorld
             var c = pool.Take(species);
             c.Level = level;
             c.Rank = rank;
-            c.size = CreatureInstance.SizeAt(level) * (rank == Rank.Guardian ? 2.5f : rank == Rank.Alpha ? 1.7f : 1f);
+            c.size = CreatureInstance.SizeAt(level) * (rank == Rank.Guardian ? species.guardianScale : rank == Rank.Alpha ? 1.7f : 1f);
             c.transform.localScale = Vector3.one * c.size;
             c.gameObject.SetActive(true);
             c.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
@@ -113,7 +113,7 @@ namespace TinyWorld
             c.Body.excludeLayers = 0;
             c.Team = Team.Wild;
             c.Label = $"{title}  Lv.{level}";
-            c.MaxHp = c.Hp = species.maxHp * CreatureInstance.Power(level) * (rank == Rank.Guardian ? 3.2f : rank == Rank.Alpha ? 2f : 1f);
+            c.MaxHp = c.Hp = species.maxHp * CreatureInstance.Power(level) * (rank == Rank.Guardian ? 8f : rank == Rank.Alpha ? 5f : 1f);
             c.attack = species.attack * CreatureInstance.Power(level) * (rank == Rank.Guardian ? 1.1f : rank == Rank.Alpha ? 0.9f : 0.7f);
             c.wanderRadius = 6f;
             c.sinks = position.y < WorldLayout.SeabedLevel;
@@ -330,8 +330,9 @@ namespace TinyWorld
 
         public bool CanShrink(out string reason)
         {
-            reason = null;
-            return true;
+            bool tooStrong = LevelGap >= CatchOdds.TooStrong;
+            reason = tooStrong ? "레벨이 너무 높아서 잡을 수 없습니다" : null;
+            return !tooStrong;
         }
 
         public void Shrink()

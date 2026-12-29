@@ -20,6 +20,8 @@ namespace TinyWorld
         public float radius = 0.6f;
         public float height = 1.4f;
         [Tooltip("안장을 놓는 등 높이 (크기 1일 때)")] public float seat = 1.2f;
+        [Tooltip("수호신으로 나올 때 몸집 배율")] public float guardianScale = 2.5f;
+        [Tooltip("타고 있으면 용암과 열기를 견딘다")] public bool lavaproof;
 
         [Header("기술 (R)")]
         public Skill skill;
