@@ -115,7 +115,7 @@ namespace TinyWorld
                 playTime = PlayTime,
                 openedVivarium = openedVivarium,
                 summoned = summoned,
-                landmarks = Landmark.All.Where(l => l.Done).Select(l => l.name).ToArray(),
+                landmarks = Landmark.All.Where(l => l.Done).Select(l => l.Key).ToArray(),
                 notes = Notes.Save(),
                 gold = Gold
             };
@@ -140,7 +140,7 @@ namespace TinyWorld
             if (saved != null)
             {
                 player.Restore(saved.level, saved.exp);
-                foreach (var landmark in Landmark.All.Where(l => saved.landmarks.Contains(l.name))) landmark.Restore();
+                foreach (var landmark in Landmark.All.Where(l => l.SavedIn(saved.landmarks))) landmark.Restore();
                 gate.gameObject.SetActive(GuardiansDefeated < guardiansNeeded);
             }
             UpdateGateLabel();
