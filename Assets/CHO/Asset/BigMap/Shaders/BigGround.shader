@@ -32,14 +32,15 @@ Shader "TinyWorld/BigGround"
         TEXTURE2D(_FeatureMap);
         TEXTURE2D(_FoamMap);
         #include "BigShore.hlsl"
-        struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
-        struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; half3 normalWS : TEXCOORD1; };
+        struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 cliff : TEXCOORD0; };
+        struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; half3 normalWS : TEXCOORD1; half cliff : TEXCOORD2; };
         Varyings Vert(Attributes v)
         {
             Varyings o;
             o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
             o.positionCS = TransformWorldToHClip(o.positionWS);
             o.normalWS = TransformObjectToWorldNormal(v.normalOS);
+            o.cliff = v.cliff.x;
             return o;
         }
         ENDHLSL
@@ -68,6 +69,19 @@ Shader "TinyWorld/BigGround"
                 o.color = c.rgb * c.rgb * 4;
                 o.height = c.a;
                 o.bump = (n.xy * 2 - 1) * 0.9;
+                return o;
+            }
+
+            // 절벽은 가까이에서 보므로 뭉개지 않고 또렷하게 읽는다
+            Paint Sharp(float2 p, float size, float layer)
+            {
+                float2 uv = p / size;
+                half4 c = SAMPLE_TEXTURE2D_ARRAY(_DetailMap, sampler_DetailMap, uv, layer);
+                half3 n = SAMPLE_TEXTURE2D_ARRAY(_DetailNormal, sampler_DetailNormal, uv, layer).rgb;
+                Paint o;
+                o.color = c.rgb * c.rgb * 4;
+                o.height = c.a;
+                o.bump = n.xy * 2 - 1;
                 return o;
             }
 
@@ -113,19 +127,27 @@ Shader "TinyWorld/BigGround"
                 float wobble = TinyFbm(p * 0.35) - 0.5;
                 // 삼각형 무늬가 드러나는 꼭짓점 법선 대신 구워 둔 가파름을 쓴다
                 half upness = lerp(flat.y, SAMPLE_TEXTURE2D(_FeatureMap, sampler_BiomeMap, uv).a, 0.85);
+                // 잘게 나눈 절벽은 제 모양을 그대로 믿는다. 위에서 내려다본 그림이 벽에 길게 늘어지지 않게
+                half wall = saturate(i.cliff * 2.5);
+                upness = lerp(upness, flat.y + 0.04, wall);
                 half steep = smoothstep(0.75, 0.69, upness + wobble * 0.14 + (paint.height - 0.5) * 0.12);
                 [branch] if (steep > 0.01)
                 {
                     half2 side = abs(flat.xz);
                     side = side * side / max(dot(side, side), 0.001);
-                    float3 q = i.positionWS + float3(wobble, wobble * 0.6, -wobble) * 2;
-                    Paint x = Sample(q.zy, 9, 4), z = Sample(q.xy, 9, 4), broad = Sample(turned, 11, 5);
-                    half3 rock = lerp(z.color, x.color, side.x) * lerp(0.8, 1.15, broad.color.g);
+                    side = side * side / max(dot(side, side), 0.001);
+                    float3 q = i.positionWS + float3(wobble, wobble * 0.6, -wobble) * 0.8;
+                    Paint x = Sharp(q.zy, 7, 4), z = Sharp(q.xy, 7, 4);
+                    half broad = TinyFbm(float2(p.x + p.y, i.positionWS.y * 1.4) * 0.16);
+                    half3 rock = lerp(z.color, x.color, side.x) * lerp(0.78, 1.2, broad);
                     half3 bump = half3(z.bump.x * side.y, lerp(z.bump.y, x.bump.y, side.x), x.bump.x * side.x);
+                    // 벽 색은 둘레 땅의 색을 넓게 섞어 쓴다. 그대로 쓰면 위아래로 줄이 간다
+                    half3 around = SAMPLE_TEXTURE2D_LOD(_GroundMap, sampler_GroundMap, uv, 3.5).rgb;
+                    half3 stone = lerp(map.rgb, around, wall);
                     // 절벽 색은 땅 그림에서 오고, 높이를 따라 지층 띠가 진다
                     float layer = i.positionWS.y * 0.62 + wobble * 1.6 + TinyNoise(p * 0.045) * 3;
                     half band = smoothstep(0.25, 0.42, abs(frac(layer) - 0.5) * 2) * 0.5 + smoothstep(0.55, 0.62, frac(layer * 0.37 + 0.2)) * 0.5;
-                    color = lerp(color, lerp(map.rgb, _RockColor.rgb * dot(map.rgb, 0.5), _RockColor.a), steep);
+                    color = lerp(color, lerp(stone, _RockColor.rgb * dot(stone, 0.5), lerp(_RockColor.a, 0.55, wall)), steep);
                     color *= lerp(1, lerp(half3(0.66, 0.6, 0.62), half3(1.2, 1.14, 1.06), band), steep * feature.b);
                     paint.color = lerp(paint.color, rock, steep);
                     normal = normalize(lerp(normal, flat + bump * 1.1, steep));

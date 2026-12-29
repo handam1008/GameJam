@@ -29,6 +29,13 @@ namespace TinyWorld
         public static Material Water => Material("Water", "Water", m => { m.SetColor("_BaseColor", Palette.Water); m.SetColor("_LineColor", Palette.Cream); m.SetFloat("_Scale", 0.9f); });
         public static Material Glass => Material("Glass", "Glass", m => { m.SetColor("_BaseColor", Color.Lerp(Palette.SkyMid, Palette.Cream, 0.5f).Alpha(0.07f)); m.SetColor("_RimColor", Palette.Cream.Alpha(0.6f)); m.SetFloat("_RimPower", 2.2f); });
 
+        // 이슬 초원 마을과 같은 재질로 만든 모델. 이미 있는 프리팹은 속만 갈아 끼워 씬에 놓인 자리가 남는다
+        static GameObject Meadow(string path, Action<Transform> build)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            return Keep(path, existing) ? existing : Big.PrefabAt(path, build);
+        }
+
         static GameObject Model(string name, Action<Transform> build) => Prefab($"{Root}/Models/{name}.prefab", build);
 
         static void Eyes(Transform t, float x, float y, float z, float size, float turn = 14f)
@@ -115,27 +122,9 @@ namespace TinyWorld
             }
         });
 
-        public static GameObject Egg() => Prefab($"{Root}/Prefabs/Egg.prefab", t =>
-        {
-            Part("Ball", t, V(0, 0.5f, 0), V(0.8f, 1.04f, 0.8f), White);
-            foreach (var spot in new[] { V(20, 0, 0.2f), V(-25, 60, 0.16f), V(10, 130, 0.22f), V(-35, 190, 0.18f), V(28, 240, 0.16f), V(-8, 305, 0.2f) })
-            {
-                var turn = Quaternion.Euler(spot.x, spot.y, 0);
-                Part("Ball", t, V(0, 0.5f, 0) + Vector3.Scale(turn * Vector3.forward, V(0.39f, 0.5f, 0.39f)), V(spot.z, spot.z, 0.05f), Pink, turn.eulerAngles);
-            }
-        });
+        public static GameObject Egg() => Meadow($"{Root}/Prefabs/Egg.prefab", MeadowProps.Egg);
 
-        public static GameObject Berry() => Prefab($"{Root}/Prefabs/Berry.prefab", t =>
-        {
-            Part("Ball", t, V(0, 0.3f, 0), V(1f, 0.66f, 0.95f), LeafDark);
-            Part("Ball", t, V(0.26f, 0.36f, 0.1f), V(0.6f, 0.5f, 0.6f), Leaf);
-            var fruit = Toon("BerryFruit", Palette.Danger, null, 0f, 0.25f);
-            for (int i = 0; i < 8; i++)
-            {
-                var turn = Quaternion.Euler(-18 - i % 3 * 22, i * 45, 0);
-                Part("Ball", t, V(0, 0.32f, 0) + Vector3.Scale(turn * Vector3.forward, V(0.54f, 0.4f, 0.52f)), 0.2f, fruit);
-            }
-        });
+        public static GameObject Berry() => Prefab($"{Root}/Prefabs/Berry.prefab", t => FloraBuilder.Plant("BerryShrub_2/Berry", t, 1f));
 
         public static GameObject Cake() => Prefab($"{Root}/Prefabs/Cake.prefab", t =>
         {
@@ -146,77 +135,10 @@ namespace TinyWorld
             foreach (float a in new[] { 20f, 150f, 260f }) Part("Ball", t, Quaternion.Euler(0, a, 0) * V(0, 0.54f, 0.23f), V(0.12f, 0.3f, 0.1f), Gold);
         });
 
-        public static GameObject Chest(bool open) => Prefab($"{Root}/Prefabs/{(open ? "ChestOpen" : "ChestClosed")}.prefab", t =>
-        {
-            Part("Box", t, V(0, 0.32f, 0), V(1.3f, 0.64f, 0.86f), Wood);
-            foreach (int s in new[] { -1, 1 }) Part("Box", t, V(0.48f * s, 0.32f, 0), V(0.14f, 0.68f, 0.9f), Gold);
-            var lid = Group("Lid", t, V(0, 0.66f, -0.42f), V(open ? -105 : 0, 0, 0));
-            Part("Rod", lid, V(0, 0, 0.42f), V(0.86f, 1.3f, 0.86f), WoodDark, V(0, 0, 90));
-            foreach (int s in new[] { -1, 1 }) Part("Rod", lid, V(0.48f * s, 0, 0.42f), V(0.92f, 0.14f, 0.92f), Gold, V(0, 0, 90));
-            if (open) { Part("Box", t, V(0, 0.6f, 0), V(1.1f, 0.1f, 0.66f), Black); return; }
-            Part("Box", lid, V(0, -0.05f, 0.86f), V(0.24f, 0.3f, 0.1f), Gold);
-        });
+        public static GameObject Chest(bool open) => Meadow($"{Root}/Prefabs/{(open ? "ChestOpen" : "ChestClosed")}.prefab", t => MeadowProps.Chest(t, open));
 
-        public static GameObject Prop(Element e)
-        {
-            var bright = Bright(e);
-            switch (e)
-            {
-                case Element.Fire:
-                    return Model("LavaRock", t =>
-                    {
-                        Part("Volcano", t, Vector3.zero, V(2.4f, 1.9f, 2.4f), DarkStone);
-                        Part("Rod", t, V(0, 1.57f, 0), V(0.84f, 0.06f, 0.84f), Lava);
-                        for (int i = 0; i < 4; i++) Part("Drop", t, Quaternion.Euler(0, i * 90 + 25, 0) * V(0, 0.75f, 0.68f), V(0.2f, 0.85f, 0.14f), bright, V(-24, i * 90 + 25, 0));
-                        for (int i = 0; i < 5; i++) Part("Rock", t, Quaternion.Euler(0, i * 72, 0) * V(0, 0.14f, 1.15f), 0.45f + i % 2 * 0.2f, DarkStone, V(0, i * 60, 0));
-                        var fire = Group("Fire", t, V(0, 1.6f, 0));
-                        Wobble(fire, 9f, V(0, 0, 6), default, V(0.08f, 0.2f, 0.08f));
-                        Part("Drop", fire, V(0, -0.08f, 0), V(0.6f, 0.95f, 0.6f), bright);
-                        Part("Drop", fire, V(0, -0.1f, 0.12f), V(0.36f, 0.6f, 0.36f), Flame);
-                    });
-                case Element.Water:
-                    return Model("Spring", t =>
-                    {
-                        for (int i = 0; i < 9; i++) Part(i % 2 == 0 ? "Rock" : "Boulder", t, Quaternion.Euler(0, i * 40, 0) * V(0, 0.18f, 1.12f), V(0.75f, 0.62f + i % 3 * 0.12f, 0.6f), MossStone, V(0, i * 40, 0));
-                        Part("Rod", t, V(0, 0.2f, 0), V(2.1f, 0.24f, 2.1f), Water);
-                        Part("Volcano", t, V(0, 0.1f, 0), V(0.95f, 0.8f, 0.95f), Stone);
-                        var jet = Group("Jet", t, V(0, 0.7f, 0));
-                        Wobble(jet, 5f, default, default, V(0.07f, 0.14f, 0.07f));
-                        Part("Drop", jet, V(0, -0.1f, 0), V(0.5f, 1.05f, 0.5f), bright);
-                        for (int i = 0; i < 5; i++)
-                        {
-                            var drop = Part("Drop", t, Quaternion.Euler(0, i * 72, 0) * V(0, 1.1f, 0.46f), 0.2f, bright);
-                            Wobble(drop, 5f, default, V(0, 0.28f, 0), default, default, i * 1.3f);
-                        }
-                        foreach (int i in new[] { 0, 1 })
-                        {
-                            Part("Rod", t, V(0.55f - i * 1.15f, 0.34f, 0.45f - i * 0.8f), V(0.42f, 0.04f, 0.42f), Leaf);
-                            Part("Drop", t, V(0.55f - i * 1.15f, 0.34f, 0.45f - i * 0.8f), V(0.18f, 0.24f, 0.18f), Blush);
-                        }
-                    });
-                case Element.Wind:
-                    return Model("PinwheelTree", t =>
-                    {
-                        Part("Cone", t, Vector3.zero, V(0.75f, 0.7f, 0.75f), White);
-                        Part("Rod", t, V(0, 1.25f, 0), V(0.2f, 2.5f, 0.2f), White);
-                        foreach (int s in new[] { -1, 1 })
-                        {
-                            Part("Rod", t, V(0.27f * s, 1.45f, 0), V(0.11f, 0.7f, 0.11f), White, V(0, 0, -48 * s));
-                            Part("Ball", t, V(0.62f * s, 1.78f, 0), V(0.75f, 0.58f, 0.7f), Blossom);
-                        }
-                        var spin = Group("Pinwheel", t, V(0, 2.5f, 0.2f));
-                        Wobble(spin, 1f, default, default, default, V(0, 0, 110));
-                        for (int i = 0; i < 6; i++) Part("Drop", spin, Vector3.zero, V(0.52f, 1.15f, 0.12f), i % 2 == 0 ? Of(e) : bright, (Quaternion.Euler(0, 0, i * 60) * Quaternion.Euler(0, 24, 0)).eulerAngles);
-                        Part("Ball", spin, V(0, 0, 0.06f), V(0.32f, 0.32f, 0.22f), Gold);
-                    });
-                default:
-                    return Model("GreatTree", t =>
-                    {
-                        Tree(t, Foliage);
-                        for (int i = 0; i < 5; i++) Part("Ball", t, Quaternion.Euler(0, i * 72 + 10, 0) * V(0, 1.85f + i % 2 * 0.45f, 1.08f), 0.26f, Of(Element.Fire));
-                    });
-            }
-        }
+        public static GameObject Prop(Element e) =>
+            Meadow($"{Root}/Models/{(e == Element.Fire ? "LavaRock" : e == Element.Water ? "Spring" : e == Element.Wind ? "PinwheelTree" : "GreatTree")}.prefab", t => MeadowProps.Prop(e, t));
 
         static Material Bark => Toon("Bark", Color.Lerp(Palette.Wood, Palette.WoodDark, 0.3f));
         static Material LeafDark => Toon("LeafDark", Color.Lerp(Palette.Leaf, Palette.GrassDark, 0.6f));
@@ -227,187 +149,11 @@ namespace TinyWorld
         static Material Pearl => Toon("Pearl", Color.Lerp(Palette.Water, Palette.Cream, 0.65f), null, 0f, 0.35f);
         static Material GlowOrb => Toon("GlowOrb", Color.Lerp(Palette.Gold, Palette.Cream, 0.25f), null, 0f, 0.8f);
 
-        public static GameObject Nature(string name) => Model("Nature" + name, t =>
-        {
-            switch (name)
-            {
-                case "Oak":
-                    Part("Rod", t, V(0, 0.5f, 0), V(0.24f, 1.1f, 0.24f), Bark, V(0, 0, 4));
-                    Part("Rod", t, V(0.22f, 0.95f, 0), V(0.1f, 0.6f, 0.1f), Bark, V(0, 0, -48));
-                    Part("Ball", t, V(0, 1.45f, 0), V(1.15f, 0.95f, 1.1f), LeafDark);
-                    Part("Ball", t, V(0.42f, 1.3f, 0.15f), V(0.75f, 0.62f, 0.75f), Leaf);
-                    Part("Ball", t, V(-0.38f, 1.55f, 0.2f), V(0.7f, 0.6f, 0.7f), Leaf);
-                    Part("Ball", t, V(0.05f, 1.85f, -0.08f), V(0.7f, 0.5f, 0.7f), LeafLight);
-                    break;
-                case "Pine":
-                    Part("Rod", t, V(0, 0.3f, 0), V(0.2f, 0.7f, 0.2f), WoodDark);
-                    for (int i = 0; i < 4; i++) Part("Cone", t, V(0, 0.38f + i * 0.4f, 0), V(1.15f - i * 0.24f, 0.75f, 1.15f - i * 0.24f), i % 2 == 0 ? Toon("PineDark", Palette.GrassDark) : LeafDark, V(0, i * 23, 0));
-                    break;
-                case "Willow":
-                    Part("Rod", t, V(0, 0.6f, 0), V(0.22f, 1.3f, 0.22f), Bark, V(0, 0, -7));
-                    Part("Ball", t, V(0, 1.5f, 0), V(1.15f, 0.6f, 1.15f), LeafLight);
-                    for (int i = 0; i < 10; i++)
-                    {
-                        var at = Quaternion.Euler(0, i * 36, 0) * V(0, 0, 0.5f);
-                        Part("Ball", t, V(at.x, 1.08f - i % 3 * 0.08f, at.z), V(0.14f, 0.96f, 0.14f), i % 2 == 0 ? LeafLight : Leaf, V(-at.z * 14, 0, at.x * 14));
-                    }
-                    break;
-                case "Cactus":
-                    var green = Toon("Cactus", Color.Lerp(Palette.GrassDark, Palette.Wind, 0.2f));
-                    Part("Ball", t, V(0, 0.6f, 0), V(0.4f, 1.3f, 0.4f), green);
-                    foreach (int s in new[] { -1, 1 })
-                    {
-                        Part("Rod", t, V(0.26f * s, 0.6f + 0.1f * s, 0), V(0.16f, 0.32f, 0.16f), green, V(0, 0, 90));
-                        Part("Ball", t, V(0.38f * s, 0.8f + 0.1f * s, 0), V(0.2f, 0.52f, 0.2f), green);
-                    }
-                    Part("Ball", t, V(0, 1.25f, 0), V(0.2f, 0.14f, 0.2f), Pink);
-                    break;
-                case "Bush":
-                    Part("Ball", t, V(0, 0.26f, 0), V(0.85f, 0.62f, 0.8f), Leaf);
-                    Part("Ball", t, V(0.3f, 0.24f, 0.18f), V(0.55f, 0.46f, 0.55f), LeafLight);
-                    Part("Ball", t, V(-0.28f, 0.28f, -0.1f), V(0.55f, 0.5f, 0.55f), LeafLight);
-                    for (int i = 0; i < 6; i++) Part("Ball", t, V(0, 0.26f, 0) + Vector3.Scale(Quaternion.Euler(-35 - i % 2 * 25, i * 60, 0) * Vector3.forward, V(0.43f, 0.32f, 0.41f)), 0.09f, Coral);
-                    break;
-                case "Fern":
-                    for (int i = 0; i < 8; i++)
-                    {
-                        var turn = Quaternion.Euler(0, i * 45, 0);
-                        Part("Ball", t, turn * V(0, 0.32f, 0.26f), V(0.15f, 0.04f, 0.72f), i % 2 == 0 ? LeafDark : Leaf, (turn * Quaternion.Euler(-42 + i % 2 * 16, 0, 0)).eulerAngles);
-                    }
-                    break;
-                case "Daisy":
-                    Daisy(t);
-                    var small = Group("Small", t, V(0.24f, 0, 0.12f));
-                    small.localScale = Vector3.one * 0.7f;
-                    Daisy(small);
-                    break;
-                case "Tulip":
-                    for (int i = 0; i < 3; i++)
-                    {
-                        var stem = Group("Tulip", t, V((i - 1) * 0.2f, 0, i % 2 * 0.16f));
-                        stem.localScale = Vector3.one * (1f - i * 0.12f);
-                        Part("Rod", stem, V(0, 0.32f, 0), V(0.045f, 0.64f, 0.045f), Leaf);
-                        Part("Ball", stem, V(0, 0.7f, 0), V(0.2f, 0.28f, 0.2f), i == 1 ? Gold : Pink);
-                        Part("Ball", stem, V(0.08f, 0.22f, 0), V(0.06f, 0.36f, 0.12f), Leaf, V(0, 0, -22));
-                    }
-                    break;
-                case "Mushroom":
-                    Toadstool(t, Vector3.zero, 0.75f, Of(Element.Fire));
-                    Toadstool(t, V(0.34f, 0, 0.12f), 0.4f, Gold);
-                    break;
-                case "Log":
-                    Part("Rod", t, V(0, 0.2f, 0), V(0.42f, 1.2f, 0.42f), Bark, V(0, 0, 90));
-                    foreach (int s in new[] { -1, 1 }) Part("Rod", t, V(0.6f * s, 0.2f, 0), V(0.34f, 0.02f, 0.34f), Toon("LogEnd", Color.Lerp(Palette.Path, Palette.Wood, 0.25f)), V(0, 0, 90));
-                    Part("Ball", t, V(-0.15f, 0.38f, 0), V(0.5f, 0.12f, 0.32f), Leaf);
-                    break;
-                case "Boulder":
-                    Part("Ball", t, V(0, 0.3f, 0), V(1f, 0.75f, 0.85f), Stone, V(8, 20, 6));
-                    Part("Ball", t, V(0.38f, 0.16f, 0.22f), V(0.5f, 0.4f, 0.5f), Stone);
-                    Part("Ball", t, V(-0.08f, 0.6f, 0), V(0.55f, 0.16f, 0.48f), Leaf, V(0, 0, 8));
-                    break;
-                case "Arch":
-                    for (int i = 0; i <= 6; i++)
-                    {
-                        float a = i / 6f * Mathf.PI;
-                        Part("Ball", t, V(Mathf.Cos(a) * 0.65f, 0.12f + Mathf.Sin(a) * 0.95f, 0), V(0.5f - 0.1f * Mathf.Sin(a), 0.48f, 0.46f), i % 2 == 0 ? Stone : DarkStone, V(0, i * 31, i * 17));
-                    }
-                    break;
-                case "Crystal":
-                    for (int i = 0; i < 5; i++) Part("Cone", t, Vector3.zero, V(0.24f, i == 0 ? 0.95f : 0.6f - i * 0.06f, 0.24f), i % 2 == 0 ? Quartz : Pearl, (Quaternion.Euler(0, i * 90, 0) * Quaternion.Euler(i == 0 ? 0 : 32, 0, 0)).eulerAngles);
-                    break;
-                case "Lily":
-                    Part("Rod", t, V(0, 0.02f, 0), V(0.85f, 0.03f, 0.85f), Leaf);
-                    Part("Rod", t, V(0.5f, 0.02f, 0.32f), V(0.5f, 0.03f, 0.5f), LeafLight);
-                    for (int i = 0; i < 6; i++)
-                    {
-                        var turn = Quaternion.Euler(0, i * 60, 0);
-                        Part("Ball", t, turn * V(0, 0.12f, 0.1f), V(0.1f, 0.05f, 0.22f), Pink, (turn * Quaternion.Euler(-40, 0, 0)).eulerAngles);
-                    }
-                    Part("Ball", t, V(0, 0.12f, 0), 0.09f, Gold);
-                    break;
-                case "Reed":
-                    for (int i = 0; i < 5; i++)
-                    {
-                        var at = Quaternion.Euler(0, i * 72, 0) * V(0, 0, 0.15f);
-                        float h = 1.1f - i % 3 * 0.2f;
-                        Part("Rod", t, V(at.x, h * 0.5f, at.z), V(0.035f, h, 0.035f), LeafLight, V(at.z * 30, 0, -at.x * 30));
-                        if (i % 2 == 0) Part("Ball", t, V(at.x * 1.3f, h, at.z * 1.3f), V(0.1f, 0.3f, 0.1f), Bark);
-                    }
-                    break;
-                case "Weed":
-                    for (int i = 0; i < 7; i++)
-                    {
-                        var at = Quaternion.Euler(0, i * 51, 0) * V(0, 0, i == 0 ? 0 : 0.18f);
-                        float h = 0.55f - i % 3 * 0.1f;
-                        Part("Ball", t, V(at.x, h * 0.5f, at.z), V(0.1f, h, 0.05f), i % 2 == 0 ? LeafDark : Toon("SeaWeed", Color.Lerp(Palette.Wind, Palette.GrassDark, 0.5f)), V(at.z * 60, i * 40, -at.x * 60));
-                    }
-                    break;
-                case "Coral":
-                    for (int i = 0; i < 5; i++)
-                    {
-                        float x = new[] { 0f, 0.16f, -0.16f, 0.05f, -0.06f }[i], h = new[] { 0.55f, 0.4f, 0.42f, 0.34f, 0.3f }[i], lean = new[] { 0f, -28f, 28f, -52f, 54f }[i];
-                        Part("Ball", t, V(x, h * 0.6f, 0), V(0.12f, h, 0.12f), Coral, V(x * 80, 0, lean));
-                        Part("Ball", t, V(x, h * 0.6f, 0) + Quaternion.Euler(x * 80, 0, lean) * V(0, h * 0.48f, 0), 0.13f, Pink);
-                    }
-                    break;
-                case "Shell":
-                    Part("Ball", t, V(0, 0.08f, 0), V(0.5f, 0.15f, 0.44f), Pink);
-                    Part("Ball", t, V(0, 0.24f, -0.16f), V(0.5f, 0.13f, 0.44f), Pink, V(-65, 0, 0));
-                    Part("Ball", t, V(0, 0.19f, 0.03f), 0.13f, Pearl);
-                    break;
-                case "SpringStone":
-                    for (int i = 0; i < 6; i++) Part("Ball", t, Quaternion.Euler(0, i * 60, 0) * V(0, 0.12f, 0.3f), V(0.34f, 0.32f, 0.3f), i % 2 == 0 ? DarkStone : Stone, V(0, i * 60, 0));
-                    Part("Ball", t, V(0, 0.12f, 0), V(0.4f, 0.2f, 0.4f), Bright(Element.Water));
-                    break;
-                case "Branch":
-                    Part("Rod", t, V(0, 0.08f, 0), V(0.11f, 0.84f, 0.11f), Wood, V(0, 0, 90));
-                    Part("Rod", t, V(0.14f, 0.14f, 0.1f), V(0.07f, 0.36f, 0.07f), Wood, V(50, 0, 50));
-                    break;
-                case "Pearl": Part("Ball", t, V(0, 0.13f, 0), 0.26f, Pearl); break;
-                case "Orb": Part("Ball", t, V(0, 0.16f, 0), 0.3f, GlowOrb); break;
-            }
-        });
-
-        static void Daisy(Transform t)
-        {
-            Part("Rod", t, V(0, 0.32f, 0), V(0.045f, 0.64f, 0.045f), Leaf);
-            Part("Ball", t, V(0, 0.67f, 0), V(0.17f, 0.11f, 0.17f), Gold);
-            for (int i = 0; i < 7; i++)
-            {
-                var turn = Quaternion.Euler(0, i * 51.4f, 0);
-                Part("Ball", t, V(0, 0.64f, 0) + turn * V(0, 0, 0.17f), V(0.12f, 0.035f, 0.24f), White, turn.eulerAngles);
-            }
-        }
-
-        static void Toadstool(Transform t, Vector3 at, float h, Material cap)
-        {
-            Part("Rod", t, at + V(0, h * 0.4f, 0), V(h * 0.26f, h * 0.8f, h * 0.26f), White);
-            Part("Ball", t, at + V(0, h * 0.85f, 0), V(h * 0.95f, h * 0.55f, h * 0.95f), cap);
-        }
-
-        static void Tree(Transform t, Material leaves)
-        {
-            Part("Cone", t, Vector3.zero, V(1.15f, 1.2f, 1.15f), Wood);
-            Part("Rod", t, V(0, 0.95f, 0), V(0.42f, 1.9f, 0.42f), Wood);
-            Part("Rod", t, V(0.42f, 1.35f, 0.1f), V(0.2f, 1f, 0.2f), Wood, V(0, 0, -45));
-            var crown = Group("Crown", t, V(0, 1.6f, 0));
-            Wobble(crown, 1.1f, V(1.6f, 0, 1.6f));
-            Part("Ball", crown, V(0, 1.05f, 0), V(2.2f, 1.9f, 2.2f), leaves);
-            for (int i = 0; i < 5; i++)
-            {
-                var at = Quaternion.Euler(0, i * 72, 0) * V(0, 0.55f + i % 2 * 0.3f, 0.85f);
-                Part("Ball", crown, at, V(1.35f, 1.15f, 1.35f), leaves);
-            }
-        }
+        public static GameObject Nature(string name) => Meadow($"{Root}/Models/Nature{name}.prefab", t => MeadowProps.Nature(name, t));
 
         public static GameObject BlossomTree => Model("BlossomTree", t => FloraBuilder.Plant("Cherry_1/Pink", t, 0.55f));
 
-        public static GameObject Mushroom => Model("Mushroom", t =>
-        {
-            Part("Rod", t, V(0, 0.35f, 0), V(0.26f, 0.75f, 0.26f), White);
-            Part("Dome", t, V(0, 0.6f, 0), V(1f, 1f, 1f), Of(Element.Fire));
-            for (int i = 0; i < 6; i++) Part("Ball", t, Quaternion.Euler(0, i * 60, 0) * V(0, 0.84f + i % 2 * 0.14f, 0.38f - i % 2 * 0.17f), V(0.17f, 0.1f, 0.17f), White, V(35, i * 60, 0));
-        });
+        public static GameObject Mushroom => Meadow($"{Root}/Models/Mushroom.prefab", MeadowProps.Mushroom);
 
         public static Material Timber => WorldMapBuilder.Textured("Wood", Wood, 6f, 0.4f);
         public static Material DarkTimber => WorldMapBuilder.Textured("WoodDark", WoodDark, 6f, 0.4f);
@@ -432,25 +178,10 @@ namespace TinyWorld
             }
         });
 
-        public static GameObject Lantern => Model("Lantern", t =>
-        {
-            Part("Rod", t, V(0, 1.2f, 0), V(0.16f, 2.4f, 0.16f), WoodDark);
-            Part("Rod", t, V(0.28f, 2.35f, 0), V(0.11f, 0.75f, 0.11f), WoodDark, V(0, 0, 90));
-            var lamp = Group("Swing", t, V(0.55f, 2.3f, 0));
-            Wobble(lamp, 1.6f, V(0, 0, 7));
-            Part("Cone", lamp, V(0, -0.2f, 0), V(0.5f, 0.24f, 0.5f), WoodDark);
-            Part("Ball", lamp, V(0, -0.38f, 0), V(0.36f, 0.42f, 0.36f), Flame);
-            Part("Rod", lamp, V(0, -0.6f, 0), V(0.34f, 0.08f, 0.34f), WoodDark);
-        });
+        public static GameObject Lantern => Meadow($"{Root}/Models/Lantern.prefab", MeadowProps.Lantern);
 
-        public static GameObject EmptyShells(Element e) => Model("Shells" + e, t =>
-        {
-            var m = Toon("Shells_" + e, e == Element.None ? Color.Lerp(Palette.Horizon, Palette.Cream, 0.5f) : Color.Lerp(ElementChart.Color(e), Palette.Cream, 0.5f));
-            Part("Whorl", t, V(0, -0.08f, 0), 1.7f, m, V(12, 40, 10));
-            Part("Spire", t, V(-0.5f, 0.24f, 0.55f), 1.25f, m, V(74, 300, 0));
-            Part("Whorl", t, V(0.85f, 0.2f, 0.45f), 0.95f, m, V(0, 130, -62));
-            Part("Whorl", t, V(0.25f, -0.03f, 1.05f), 0.5f, m, V(0, 250, 0));
-        });
+        public static GameObject EmptyShells(Element e) => Meadow($"{Root}/Models/Shells{e}.prefab", t =>
+            MeadowProps.EmptyShells(t, "Shells " + e, e == Element.None ? Color.Lerp(Palette.Horizon, Palette.Cream, 0.5f) : Color.Lerp(ElementChart.Color(e), Palette.Cream, 0.5f)));
 
         public static GameObject Boss() => Model("GiantSeaHare", t =>
         {
@@ -596,14 +327,7 @@ namespace TinyWorld
             Part("Rod", t, V(0, 0.1f, -2.1f), V(0.1f, 1.7f, 0.1f), Wood, V(90, 0, 0));
         });
 
-        public static GameObject Jar() => Prefab($"{Root}/Prefabs/Jar.prefab", t =>
-        {
-            Part("Dome", t, V(0, 0.03f, 0), V(0.98f, 0.14f, 0.98f), Leaf);
-            Part("Rod", t, V(0, 0.05f, 0), V(0.96f, 0.07f, 0.96f), WoodDark);
-            Part("Jar", t, Vector3.zero, Vector3.one, Glass);
-            Part("Rod", t, V(0, 1.08f, 0), V(0.8f, 0.17f, 0.8f), Wood);
-            Part("Torus", t, V(0, 0.95f, 0), V(0.88f, 0.9f, 0.88f), Gold);
-        });
+        public static GameObject Jar() => Meadow($"{Root}/Prefabs/Jar.prefab", t => MeadowProps.Jar(t, Glass));
 
         public static GameObject Projectile() => Prefab($"{Root}/Prefabs/Projectile.prefab", t =>
         {

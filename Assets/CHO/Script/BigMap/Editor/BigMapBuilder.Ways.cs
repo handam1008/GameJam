@@ -259,6 +259,65 @@ namespace TinyWorld
             Debug.Log($"다리 {all}개 가운데 {blocked}개의 밑을 막았습니다");
         }
 
+        [MenuItem("TinyWorld/늪 마을 겹친 난간 비우기")]
+        static void OpenRails()
+        {
+            Physics.SyncTransforms();
+            var solids = UnityEngine.Object.FindObjectsByType<MeshCollider>();
+            var decks = solids.Where(c => c.name == "Deck" && (c.transform.parent.name.Contains(" swamp ") || c.transform.parent.name.StartsWith("Way Lantern"))).ToArray();
+            var floors = decks.Concat(solids.Where(c => c.sharedMesh != null && c.sharedMesh.name == "Lantern Plaza")).ToArray();
+            int posts = 0, ropes = 0;
+            foreach (var deck in decks)
+            {
+                var body = deck.transform.parent.Find("Body");
+                var mesh = body.GetComponent<MeshFilter>().sharedMesh;
+                var points = mesh.vertices.Select(body.TransformPoint).ToArray();
+                bool On(MeshCollider floor, Vector3 at) => floor.Raycast(new Ray(at + Vector3.up * 0.3f, Vector3.down), out _, 1.9f);
+                bool Blocks(Vector3 at) => floors.Any(f => f != deck && On(f, at) && new[] { Vector3.left, Vector3.right, Vector3.forward, Vector3.back }.All(o => On(f, at + o * 0.2f)));
+
+                var pieces = Enumerable.Range(0, mesh.subMeshCount).SelectMany(s => Pieces(mesh.GetTriangles(s), points).Select(q => (part: s, q.faces, q.bounds))).ToList();
+                bool Raised(Bounds b) => deck.Raycast(new Ray(V(b.center.x, b.max.y + 0.1f, b.center.z), Vector3.down), out var hit, 60f) && b.max.y - hit.point.y > 0.4f;
+                var raised = pieces.Where(q => Raised(q.bounds)).ToList();
+                bool Upright(Bounds b) => Mathf.Max(b.size.x, b.size.z) < 0.6f && b.size.y > 1.2f;
+                bool Rope(Bounds b) => Mathf.Max(b.size.x, b.size.z) > 1f && b.size.y < 1f;
+                var gone = raised.Where(q => Upright(q.bounds) && Blocks(V(q.bounds.center.x, q.bounds.max.y, q.bounds.center.z))).Select(q => V(q.bounds.center.x, q.bounds.max.y, q.bounds.center.z)).ToList();
+                bool Lost(int[] faces, Bounds b)
+                {
+                    if (!Rope(b)) return gone.Any(g => Flat(b.center - g).magnitude < 0.75f);
+                    var line = faces.Select(k => points[k]).ToArray();
+                    return gone.Any(g => line.Min(k => Flat(k - g).magnitude) < 0.15f) || line.Count(Blocks) > line.Length * 0.25f;
+                }
+                var cut = raised.Where(q => Lost(q.faces, q.bounds)).ToList();
+                if (cut.Count == 0) continue;
+                posts += gone.Count;
+                ropes += cut.Count(q => Rope(q.bounds));
+                for (int s = 0; s < mesh.subMeshCount; s++) mesh.SetTriangles(pieces.Where(q => q.part == s && !cut.Contains(q)).SelectMany(q => q.faces).ToArray(), s, false);
+                EditorUtility.SetDirty(mesh);
+                foreach (var light in deck.transform.parent.GetComponentsInChildren<Light>())
+                    if (gone.Any(g => Flat(light.transform.position - g).magnitude < 0.75f)) Debug.Log($"난간과 함께 등이 빠진 자리: {deck.transform.parent.name} {light.transform.position}");
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log($"겹친 난간에서 기둥 {posts}개, 밧줄 {ropes}개를 비웠습니다");
+        }
+
+        static IEnumerable<(int[] faces, Bounds bounds)> Pieces(int[] faces, Vector3[] points)
+        {
+            var root = new Dictionary<int, int>();
+            int Find(int k)
+            {
+                if (!root.TryGetValue(k, out int up)) return root[k] = k;
+                return up == k ? k : root[k] = Find(up);
+            }
+            for (int i = 0; i < faces.Length; i += 3) { root[Find(faces[i])] = Find(faces[i + 1]); root[Find(faces[i + 1])] = Find(faces[i + 2]); }
+            foreach (var group in Enumerable.Range(0, faces.Length / 3).GroupBy(i => Find(faces[i * 3])))
+            {
+                var own = group.SelectMany(i => new[] { faces[i * 3], faces[i * 3 + 1], faces[i * 3 + 2] }).ToArray();
+                var bounds = new Bounds(points[own[0]], Vector3.zero);
+                foreach (int k in own) bounds.Encapsulate(points[k]);
+                yield return (own, bounds);
+            }
+        }
+
         static Vector3 Flat(Vector3 v) => V(v.x, 0f, v.z);
 
         static int Seed(string text) => text.Aggregate(17, (sum, c) => unchecked(sum * 31 + c) & 0xFFFFFF);

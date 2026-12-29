@@ -1,6 +1,6 @@
 import math, os, sys
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage as nd
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../Assets/RYU/Nature')
@@ -233,6 +233,67 @@ def bloom(name, seed, count, spread, height, size, bend):
     s.save(name)
 
 
+def ball(shape, part, centre, radius, shade, rows=6, sides=9):
+    a = np.linspace(0, 2 * math.pi, sides + 1); b = np.linspace(0, math.pi, rows + 1); w = sides + 1
+    n = np.stack([np.sin(b)[:, None] * np.cos(a), np.repeat(np.cos(b)[:, None], w, 1), np.sin(b)[:, None] * np.sin(a)], 2).reshape(-1, 3)
+    t = [[i * w + j, i * w + j + 1, (i + 1) * w + j, i * w + j + 1, (i + 1) * w + j + 1, (i + 1) * w + j] for i in range(rows) for j in range(sides)]
+    k = len(n); shape.add(part, centre + n * radius * [1, .92, 1], n, np.zeros((k, 2)), np.full((k, 3), shade), t)
+
+
+SHRUB_LEAVES = [((.615, .11), (.595, .385), .26), ((.175, .40), (.165, .685), .27), ((.425, .66), (.385, .87), .185), ((.535, .455), (.52, .615), .12)]
+
+
+def shrubleaf():
+    scan = np.array(Image.open(f'{OUT}/Textures/Scan_shrub_03.png').convert('RGB')).astype(float) / 255
+    scan += (scan - np.array(Image.fromarray((scan * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(9))) / 255) * 2.5
+    N = 512; sheet = np.zeros((N * 2, N * 2, 4)); y, x = np.mgrid[0:N, 0:N] / (N - 1); side = (y - .5) * 2; off = np.abs(side)
+    edge = np.interp(x, [0, .04, .12, .3, .5, .7, .88, 1], [0, .4, .74, .92, .8, .54, .22, 0])
+    tooth = 1 - .13 * ((x * 15 - off * 1.5) % 1) * ss(.03, .2, x)
+    run = x - off * .3; near = np.abs((run * 8.5) % 1 - .5) * 2
+    vein = np.maximum(ss(.07, .015, off), ss(.80, 1., near) * ss(.95, .2, off / np.maximum(edge, .01)) * .75) * ss(.98, .8, x)
+    puff = np.cos((run * 8.5 % 1 - .5) * math.tau) * .5 + .5
+    for c, (base, end, wide) in enumerate(SHRUB_LEAVES):
+        base, end = np.array(base), np.array(end); axis = end - base; across = np.array([-axis[1], axis[0]]) / np.linalg.norm(axis) * wide * .42
+        at = base + axis * (.08 + x[..., None] * .84) + across * (side * np.maximum(edge, .2))[..., None]
+        px = (np.stack([at[..., 0], 1 - at[..., 1]], -1) * 511).clip(0, 511).astype(int)
+        tone = scan[px[..., 1], px[..., 0]]; tone = tone.mean(2, keepdims=True) * [1.45, 1.85, 1.15]
+        tone = tone * (.78 + .3 * puff[..., None]) * (1 - .22 * ss(.75, 1, off / np.maximum(edge, .01)))[..., None]
+        tone = tone + (np.array([.92, 1, .62]) - tone) * vein[..., None] * .55
+        u, v = c % 2, c // 2
+        sheet[N * (1 - v):N * (2 - v), N * u:N * (u + 1)] = np.dstack([tone[::-1], (off < edge * tooth)[::-1] * 1.])
+    Image.fromarray((sheet * 255).clip(0, 255).astype(np.uint8)).save(f'{OUT}/Textures/Leaf_Shrub.png')
+
+
+def berries(name, seed, stems, spread, height, leafsize, fruit, clusters):
+    rng = np.random.default_rng(seed); s = Shape(); spots = []
+    for i in range(stems):
+        a = i * 2.4 + rng.uniform(-.3, .3); f = math.sqrt((i + .4) / stems); o = np.array([math.cos(a), 0, math.sin(a)])
+        root = o * spread * .22 * f - UP * .03; tip = o * spread * f * rng.uniform(.85, 1.05) + UP * height * (1.08 - .5 * f ** 2) * rng.uniform(.85, 1.08)
+        pts = curve(root, tip, .1, rng, 7); pts[:, 1] += np.sin(np.linspace(0, math.pi, 7)) * height * .16 * f
+        s.tube(pts, np.linspace(.011, .004, 7), 5, shade=.8)
+        k = rng.integers(13, 17)
+        for j, t in enumerate(np.linspace(.14, 1, k)):
+            q = np.array([np.interp(t * 6, np.arange(7), pts[:, c]) for c in range(3)]); b = a + j * 2.4 + rng.uniform(-.4, .4)
+            way = unit(np.array([math.cos(b), rng.uniform(.1, .6) + t * .5, math.sin(b)]) + o * .45)
+            L = leafsize * rng.uniform(.7, 1.2) * (1.1 - .35 * t); v = np.linspace(0, 1, 6); half = L * rng.uniform(.34, .42); cell = rng.integers(0, 4)
+            line = q + way * (L * (v + .12))[:, None] - UP * (L * rng.uniform(.2, .55) * v ** 2)[:, None]
+            side = unit(np.cross(unit(np.gradient(line, axis=0)), UP)); up = np.cross(side, unit(np.gradient(line, axis=0)))
+            rows = np.stack([line - side * half + up * half * .35, line, line + side * half + up * half * .35], 1).reshape(-1, 3)
+            normal = unit(np.repeat(up, 3, 0) * .9 + unit(q * [1, .6, 1] + UP * .25) * .3 + np.stack([side * .35, side * 0, -side * .35], 1).reshape(-1, 3))
+            uv = (np.stack([np.stack([v, np.full(6, e)], 1) for e in (0, .5, 1)], 1).reshape(-1, 2) + [cell % 2, cell // 2]) / 2
+            deep = np.linalg.norm(line * [1, 1.1, 1], axis=1) / max(spread, height)
+            c = np.c_[np.repeat(np.clip(.2 + .8 * deep, .2, 1), 3), np.repeat(.25 + .75 * v, 3) * t, np.full(18, rng.random())]
+            s.add(1, rows, normal, uv, c, [[r * 3 + e, r * 3 + e + 1, r * 3 + e + 3, r * 3 + e + 1, r * 3 + e + 4, r * 3 + e + 3] for r in range(5) for e in range(2)])
+        spots += [(pts[z] * w + pts[z + 1] * (1 - w), o) for z, w in ((5, .3), (4, .5), (5, .9), (3, .5))]
+    for at, o in (spots[i] for i in rng.permutation(len(spots))[:clusters]):
+        for j in range(rng.integers(3, 7)):
+            a = rng.uniform(0, math.tau); r = fruit * rng.uniform(.75, 1.12)
+            hang = at + unit(o + np.array([math.cos(a), rng.uniform(-.5, .3), math.sin(a)]) * .9 + UP * .2) * rng.uniform(.05, .1)
+            s.tube(curve(at, hang, .12, rng, 4), np.full(4, .0025), 4, shade=.9)
+            ball(s, 2, hang - UP * r * .8, r, rng.uniform(.6, 1)); ball(s, 2, hang - UP * r * 1.62, r * .24, .12, 3, 5)
+    s.save(name)
+
+
 def cactus(name, seed, height, radius, arms, count=1):
     for far in (False, True):
         rng = np.random.default_rng(seed); s = Shape(); tops = []
@@ -400,7 +461,7 @@ jobs = [lambda: broad('Oak_1', 1, 9.5, 2.9, .36, 6, 1.45), lambda: broad('Oak_2'
         lambda: broad('Giant_1', 56, 17, 6.4, 1.05, 9, 2.6, per=48, size=1.5, roots=8, crownat=.42, topblobs=4), lambda: broad('Giant_2', 67, 15, 5.8, .95, 8, 2.5, per=50, size=1.45, roots=7, crownat=.38, lean=.08, topblobs=3),
         lambda: pine('Pine_1', 3, 13, 2.9, .3, 30), lambda: pine('Pine_2', 8, 10.5, 2.6, .27, 26, .09), lambda: pine('Pine_3', 9, 15.5, 2.7, .31, 36, .16),
         lambda: willow('Willow_1', 5, 9, 3.2, .5), lambda: palm('Palm_1', 6, 7.4, 1.9), lambda: palm('Palm_2', 7, 5.8, -1.1), lambda: dead('Dead_1', 14, 8.5, .36), lambda: dead('Dead_2', 25, 7, .42),
-        lambda: bloom('Bloom_1', 3, 13, .55, .52, .2, .15), lambda: bloom('Bloom_2', 4, 9, .4, .72, .26, .1), lambda: bush('Bush_1', 1, False), lambda: bush('Bush_2', 2, True),
+        lambda: bloom('Bloom_1', 3, 13, .55, .52, .2, .15), lambda: bloom('Bloom_2', 4, 9, .4, .72, .26, .1), lambda: bush('Bush_1', 1, False), lambda: bush('Bush_2', 2, True), lambda: berries('BerryShrub_1', 81, 17, .5, .6, .15, .02, 26), lambda: berries('BerryShrub_2', 82, 13, .5, .42, .14, .024, 28), lambda: shrubleaf() or 'Leaf_Shrub',
         lambda: cactus('Cactus_1', 21, 4.2, .34, 3), lambda: cactus('Cactus_2', 22, 1.3, .3, 0, 7), lambda: cactus('Cactus_3', 23, 3, .3, 1),
         lambda: tuft('Tuft_1', 31, 46, .34, .95, .035, .55), lambda: tuft('Tuft_2', 32, 30, .28, .6, .05, .9), lambda: tuft('Reed_1', 33, 30, .5, 1.7, .05, .22, 9), lambda: tuft('Agave_1', 34, 34, .1, .8, .15, 1.2),
         lambda: mushrooms('Mushroom_1', 41, 6, .42, .34, .24, .62), lambda: mushrooms('Mushroom_2', 42, 9, .5, .42, .14, 1.1), lambda: mushrooms('Mushroom_3', 43, 4, .5, .3, .36, .34),

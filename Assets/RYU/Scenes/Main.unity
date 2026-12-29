@@ -223,6 +223,18 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 1295584290508838727, guid: 19c7fc282ff15e849b2af51cd1a5f1c7, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1295584290508838727, guid: 19c7fc282ff15e849b2af51cd1a5f1c7, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1295584290508838727, guid: 19c7fc282ff15e849b2af51cd1a5f1c7, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 1399879479071690346, guid: 19c7fc282ff15e849b2af51cd1a5f1c7, type: 3}
       propertyPath: m_Pivot.x
       value: 0
@@ -7627,8 +7639,8 @@ MonoBehaviour:
     sunAngle: {x: 27, y: -52}
     shadow: {r: 0.36078432, g: 0.16470589, b: 0.20392157, a: 1}
     cloudShadow: 0.4
-    fog: {r: 0.627451, g: 0.2901961, b: 0.19607843, a: 1}
-    fogRange: {x: 30, y: 620, z: 0.9}
+    fog: {r: 0.5882353, g: 0.21960784, b: 0.12156863, a: 1}
+    fogRange: {x: 30, y: 620, z: 0.96}
     ambientSky: {r: 0.18917648, g: 0.072000004, b: 0.059294123, a: 1}
     ambientSide: {r: 0.15900393, g: 0.06728236, b: 0.07227451, a: 1}
     ambientGround: {r: 0.17, g: 0.09200001, b: 0.044000003, a: 1}
@@ -69389,10 +69401,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 954839204}
     m_Modifications:
-    - target: {fileID: 5345671675094018082, guid: cfd71f53498bf75d0cf2ce5c743c6ac9, type: 3}
-      propertyPath: m_Name
-      value: ExplorerHero
-      objectReference: {fileID: 0}
     - target: {fileID: 411076489122611930, guid: cfd71f53498bf75d0cf2ce5c743c6ac9, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -69432,6 +69440,10 @@ PrefabInstance:
     - target: {fileID: 411076489122611930, guid: cfd71f53498bf75d0cf2ce5c743c6ac9, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5345671675094018082, guid: cfd71f53498bf75d0cf2ce5c743c6ac9, type: 3}
+      propertyPath: m_Name
+      value: ExplorerHero
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -84512,10 +84524,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1715733683}
     m_Modifications:
-    - target: {fileID: 8464498008154143015, guid: 3e54caca830492b4ebbc28ae06deb7e8, type: 3}
-      propertyPath: m_Name
-      value: NomalSnail
-      objectReference: {fileID: 0}
     - target: {fileID: 8333011187809328313, guid: 3e54caca830492b4ebbc28ae06deb7e8, type: 3}
       propertyPath: m_LocalScale.x
       value: 1.5
@@ -84567,6 +84575,10 @@ PrefabInstance:
     - target: {fileID: 8333011187809328313, guid: 3e54caca830492b4ebbc28ae06deb7e8, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8464498008154143015, guid: 3e54caca830492b4ebbc28ae06deb7e8, type: 3}
+      propertyPath: m_Name
+      value: NomalSnail
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -98331,11 +98343,13 @@ MonoBehaviour:
     range: 30
     reach: 90
   - name: Lantern
-    mesh: {fileID: 4300000, guid: 8b7a34140a48d8a4d8d80fd8dafd7a85, type: 2}
-    farMesh: {fileID: 4300000, guid: 8b7a34140a48d8a4d8d80fd8dafd7a85, type: 2}
+    mesh: {fileID: 4300000, guid: caa02aa4f8ae3e34f9cb83df79a2dfdd, type: 2}
+    farMesh: {fileID: 4300000, guid: caa02aa4f8ae3e34f9cb83df79a2dfdd, type: 2}
     materials:
-    - {fileID: 2100000, guid: 4f506348ec2c5924c9782491ea7b1245, type: 2}
-    - {fileID: 2100000, guid: b9a073cc09a5650469404b2e5f60ebcd, type: 2}
+    - {fileID: 2100000, guid: 3b306f7b744bf26448e118a4da04cd6b, type: 2}
+    - {fileID: 2100000, guid: 521c5f2b17489ca48ac6895c56d9aae4, type: 2}
+    - {fileID: 2100000, guid: 62095752f7da5144aac5514aeed84136, type: 2}
+    - {fileID: 2100000, guid: 6bd8bd6357c6b8d4ea3422b33c998205, type: 2}
     foot: 0.3
     trunk: 0.25
     rock: 0
@@ -98343,11 +98357,11 @@ MonoBehaviour:
     range: 45
     reach: 260
   - name: Fence
-    mesh: {fileID: 4300000, guid: afb7c4f116083f54e80d5b407451ddfc, type: 2}
-    farMesh: {fileID: 4300000, guid: afb7c4f116083f54e80d5b407451ddfc, type: 2}
+    mesh: {fileID: 4300000, guid: 1d1a42d2aaaafb746aab15dc7195ee66, type: 2}
+    farMesh: {fileID: 4300000, guid: 1d1a42d2aaaafb746aab15dc7195ee66, type: 2}
     materials:
-    - {fileID: 2100000, guid: b9a073cc09a5650469404b2e5f60ebcd, type: 2}
-    - {fileID: 2100000, guid: 9e34e8c4f8404cf458911eb096f74feb, type: 2}
+    - {fileID: 2100000, guid: 3b306f7b744bf26448e118a4da04cd6b, type: 2}
+    - {fileID: 2100000, guid: 62095752f7da5144aac5514aeed84136, type: 2}
     foot: 1.3
     trunk: 0
     rock: 1
@@ -103977,7 +103991,7 @@ MonoBehaviour:
     sunAngle: {x: 40, y: -38}
     shadow: {r: 0.3372549, g: 0.4392157, b: 0.6039216, a: 1}
     cloudShadow: 0.4
-    fog: {r: 0.76862746, g: 0.83137256, b: 0.8627451, a: 1}
+    fog: {r: 0.8117647, g: 0.9098039, b: 0.85490197, a: 1}
     fogRange: {x: 60, y: 1500, z: 0.86}
     ambientSky: {r: 0.20752943, g: 0.27952942, b: 0.33035296, a: 1}
     ambientSide: {r: 0.15997255, g: 0.21175687, b: 0.27121568, a: 1}
@@ -105237,8 +105251,8 @@ MonoBehaviour:
     sunAngle: {x: 38, y: -30}
     shadow: {r: 0.17254902, g: 0.29803923, b: 0.27450982, a: 1}
     cloudShadow: 0.2
-    fog: {r: 0.54509807, g: 0.6392157, b: 0.53333336, a: 1}
-    fogRange: {x: 8, y: 210, z: 0.93}
+    fog: {r: 0.2784314, g: 0.3764706, b: 0.17254902, a: 1}
+    fogRange: {x: 8, y: 210, z: 0.97}
     ambientSky: {r: 0.16376472, g: 0.20047061, b: 0.17505883, a: 1}
     ambientSide: {r: 0.10312157, g: 0.14767843, b: 0.13247843, a: 1}
     ambientGround: {r: 0.120000005, g: 0.12933333, b: 0.10000001, a: 1}
@@ -105408,7 +105422,7 @@ MonoBehaviour:
     sunAngle: {x: 32, y: -38}
     shadow: {r: 0.2901961, g: 0.3764706, b: 0.59607846, a: 1}
     cloudShadow: 0.3
-    fog: {r: 0.7058824, g: 0.7764706, b: 0.8784314, a: 1}
+    fog: {r: 0.7372549, g: 0.8235294, b: 0.95686275, a: 1}
     fogRange: {x: 45, y: 1000, z: 0.88}
     ambientSky: {r: 0.18917648, g: 0.24564707, b: 0.31058824, a: 1}
     ambientSide: {r: 0.14156863, g: 0.18374118, b: 0.26197645, a: 1}
@@ -106686,7 +106700,7 @@ MonoBehaviour:
     sunAngle: {x: 48, y: -26}
     shadow: {r: 0.36862746, g: 0.45490196, b: 0.65882355, a: 1}
     cloudShadow: 0.2
-    fog: {r: 0.84705883, g: 0.8784314, b: 0.8784314, a: 1}
+    fog: {r: 0.9490196, g: 0.8392157, b: 0.8, a: 1}
     fogRange: {x: 80, y: 1600, z: 0.84}
     ambientSky: {r: 0.17505883, g: 0.30494118, b: 0.32188237, a: 1}
     ambientSide: {r: 0.1557255, g: 0.22501962, b: 0.28164706, a: 1}
@@ -112709,7 +112723,7 @@ ParticleSystem:
       serializedVersion: 2
       minMaxState: 0
       minColor: {r: 1, g: 1, b: 1, a: 1}
-      maxColor: {r: 0.7490196, g: 0.84705883, b: 0.76862746, a: 0.22}
+      maxColor: {r: 0.5764706, g: 0.6901961, b: 0.4392157, a: 0.22}
       maxGradient:
         serializedVersion: 2
         key0: {r: 1, g: 1, b: 1, a: 1}
@@ -137483,6 +137497,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1715733683}
     m_Modifications:
+    - target: {fileID: 3871848830484805917, guid: 67d246c2a8ed5494ebea764f9a071420, type: 3}
+      propertyPath: m_Name
+      value: WaterSnail
+      objectReference: {fileID: 0}
     - target: {fileID: 8941419859316025361, guid: 67d246c2a8ed5494ebea764f9a071420, type: 3}
       propertyPath: m_LocalScale.x
       value: 1.5
@@ -137534,10 +137552,6 @@ PrefabInstance:
     - target: {fileID: 8941419859316025361, guid: 67d246c2a8ed5494ebea764f9a071420, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3871848830484805917, guid: 67d246c2a8ed5494ebea764f9a071420, type: 3}
-      propertyPath: m_Name
-      value: WaterSnail
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -143750,7 +143764,7 @@ MonoBehaviour:
     sunAngle: {x: 44, y: -58}
     shadow: {r: 0.26666668, g: 0.5019608, b: 0.5568628, a: 1}
     cloudShadow: 0.6
-    fog: {r: 0.7529412, g: 0.89411765, b: 0.8784314, a: 1}
+    fog: {r: 0.7254902, g: 0.92156863, b: 0.8666667, a: 1}
     fogRange: {x: 70, y: 1600, z: 0.84}
     ambientSky: {r: 0.20188238, g: 0.29929414, b: 0.3247059, a: 1}
     ambientSide: {r: 0.14045098, g: 0.23455687, b: 0.25750586, a: 1}
@@ -192856,8 +192870,8 @@ MonoBehaviour:
     sunAngle: {x: 24, y: -60}
     shadow: {r: 0.30588236, g: 0.3372549, b: 0.4627451, a: 1}
     cloudShadow: 0.25
-    fog: {r: 0.80784315, g: 0.6901961, b: 0.6431373, a: 1}
-    fogRange: {x: 30, y: 640, z: 0.88}
+    fog: {r: 0.64705884, g: 0.54901963, b: 0.68235296, a: 1}
+    fogRange: {x: 30, y: 640, z: 0.94}
     ambientSky: {r: 0.2654118, g: 0.2371765, b: 0.2484706, a: 1}
     ambientSide: {r: 0.17360784, g: 0.17092548, b: 0.20609413, a: 1}
     ambientGround: {r: 0.17, g: 0.12533334, b: 0.09333334, a: 1}
@@ -194911,7 +194925,7 @@ ParticleSystem:
       serializedVersion: 2
       minMaxState: 0
       minColor: {r: 1, g: 1, b: 1, a: 1}
-      maxColor: {r: 1, g: 1, b: 1, a: 0.2}
+      maxColor: {r: 0.8862745, g: 0.9254902, b: 1, a: 0.2}
       maxGradient:
         serializedVersion: 2
         key0: {r: 1, g: 1, b: 1, a: 1}
@@ -217149,6 +217163,86 @@ MonoBehaviour:
   m_EditorClassIdentifier: TinyWorld::TinyWorld.Feel
   maxShakeAngle: 2
   maxShakeOffset: 0.2
+  rumble:
+    ImpulseChannel: 1
+    ImpulseShape: 3
+    CustomImpulseShape:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    ImpulseDuration: 0.5
+    ImpulseType: 0
+    DissipationRate: 0
+    RawSignal: {fileID: 0}
+    AmplitudeGain: 1
+    FrequencyGain: 1
+    RepeatMode: 0
+    Randomize: 1
+    TimeEnvelope:
+      AttackShape:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      DecayShape:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      AttackTime: 0
+      SustainTime: 0.2
+      DecayTime: 0.7
+      ScaleWithImpact: 1
+      HoldForever: 0
+    ImpactRadius: 100
+    DirectionMode: 0
+    DissipationMode: 2
+    DissipationDistance: 100
+    PropagationSpeed: 343
+  knock:
+    ImpulseChannel: 1
+    ImpulseShape: 1
+    CustomImpulseShape:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    ImpulseDuration: 0.26
+    ImpulseType: 0
+    DissipationRate: 0
+    RawSignal: {fileID: 0}
+    AmplitudeGain: 1
+    FrequencyGain: 1
+    RepeatMode: 0
+    Randomize: 1
+    TimeEnvelope:
+      AttackShape:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      DecayShape:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      AttackTime: 0
+      SustainTime: 0.2
+      DecayTime: 0.7
+      ScaleWithImpact: 1
+      HoldForever: 0
+    ImpactRadius: 100
+    DirectionMode: 0
+    DissipationMode: 2
+    DissipationDistance: 100
+    PropagationSpeed: 343
 --- !u!114 &1533343236
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -217200,6 +217294,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TinyWorld::TinyWorld.Hazards
   heatPerSecond: 2
   poisonPerSecond: 3
+  stormPerSecond: 2.5
   lavaPerSecond: 22
   airSeconds: 30
   airRefillSeconds: 2
@@ -220218,7 +220313,7 @@ MonoBehaviour:
     sunAngle: {x: 50, y: -30}
     shadow: {r: 0.26666668, g: 0.4392157, b: 0.61960787, a: 1}
     cloudShadow: 0.25
-    fog: {r: 0.72156864, g: 0.8627451, b: 0.9098039, a: 1}
+    fog: {r: 0.6509804, g: 0.8627451, b: 0.9254902, a: 1}
     fogRange: {x: 70, y: 1600, z: 0.84}
     ambientSky: {r: 0.16094118, g: 0.27529413, b: 0.3331765, a: 1}
     ambientSide: {r: 0.1253255, g: 0.21019214, b: 0.27613333, a: 1}
@@ -221067,10 +221162,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1585283346}
     m_Modifications:
-    - target: {fileID: 5083410163791797522, guid: 6f7a0c1808196db488f832db5865d1c4, type: 3}
-      propertyPath: m_Name
-      value: SlugSnail
-      objectReference: {fileID: 0}
     - target: {fileID: 4335125012402656601, guid: 6f7a0c1808196db488f832db5865d1c4, type: 3}
       propertyPath: m_LocalScale.x
       value: 1.4
@@ -221122,6 +221213,10 @@ PrefabInstance:
     - target: {fileID: 4335125012402656601, guid: 6f7a0c1808196db488f832db5865d1c4, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5083410163791797522, guid: 6f7a0c1808196db488f832db5865d1c4, type: 3}
+      propertyPath: m_Name
+      value: SlugSnail
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -259619,8 +259714,8 @@ MonoBehaviour:
     sunAngle: {x: 46, y: -38}
     shadow: {r: 0.5803922, g: 0.39215687, b: 0.30588236, a: 1}
     cloudShadow: 0
-    fog: {r: 0.93333334, g: 0.8235294, b: 0.63529414, a: 1}
-    fogRange: {x: 50, y: 950, z: 0.88}
+    fog: {r: 0.95686275, g: 0.8, b: 0.53333336, a: 1}
+    fogRange: {x: 50, y: 950, z: 0.93}
     ambientSky: {r: 0.26964706, g: 0.30211768, b: 0.29364708, a: 1}
     ambientSide: {r: 0.24297649, g: 0.20847842, b: 0.18403922, a: 1}
     ambientGround: {r: 0.17, g: 0.15333334, b: 0.11866667, a: 1}
@@ -263156,8 +263251,8 @@ MonoBehaviour:
     sunAngle: {x: 34, y: -44}
     shadow: {r: 0.23529412, g: 0.36862746, b: 0.3137255, a: 1}
     cloudShadow: 0.45
-    fog: {r: 0.7764706, g: 0.76862746, b: 0.54901963, a: 1}
-    fogRange: {x: 35, y: 760, z: 0.86}
+    fog: {r: 0.8666667, g: 0.68235296, b: 0.38431373, a: 1}
+    fogRange: {x: 35, y: 760, z: 0.92}
     ambientSky: {r: 0.23435296, g: 0.28800002, b: 0.2371765, a: 1}
     ambientSide: {r: 0.14469804, g: 0.19745098, b: 0.16511373, a: 1}
     ambientGround: {r: 0.17, g: 0.14933334, b: 0.10666667, a: 1}
@@ -285173,6 +285268,7 @@ MonoBehaviour:
   deepFog: {r: 0.03, g: 0.2, b: 0.34, a: 1}
   light: {r: 0.4, g: 0.72, b: 0.78, a: 1}
   dark: {r: 0.14, g: 0.32, b: 0.42, a: 1}
+  airLight: {r: 0.72, g: 0.82, b: 0.84, a: 1}
   range: {x: 2, y: 135}
   far:
   - {fileID: 1795840544}
@@ -304013,10 +304109,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
-    - target: {fileID: 6122038154673231541, guid: 31fad2f736bbde04496c002eeb85de4f, type: 3}
-      propertyPath: m_Name
-      value: Map Content Sea
-      objectReference: {fileID: 0}
     - target: {fileID: 3334115126035927628, guid: 31fad2f736bbde04496c002eeb85de4f, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -304056,6 +304148,10 @@ PrefabInstance:
     - target: {fileID: 3334115126035927628, guid: 31fad2f736bbde04496c002eeb85de4f, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6122038154673231541, guid: 31fad2f736bbde04496c002eeb85de4f, type: 3}
+      propertyPath: m_Name
+      value: Map Content Sea
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -304086,6 +304182,10 @@ PrefabInstance:
       propertyPath: 'decorations.Array.data[2]'
       value: 
       objectReference: {fileID: 1589306415}
+    - target: {fileID: 4927656917191066873, guid: 82c1ca9973f81464c834a357b0722086, type: 3}
+      propertyPath: m_Name
+      value: Map Content
+      objectReference: {fileID: 0}
     - target: {fileID: 8288270818064568570, guid: 82c1ca9973f81464c834a357b0722086, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -304126,20 +304226,11 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 4927656917191066873, guid: 82c1ca9973f81464c834a357b0722086, type: 3}
-      propertyPath: m_Name
-      value: Map Content
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 82c1ca9973f81464c834a357b0722086, type: 3}
---- !u!4 &1720450102 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 8288270818064568570, guid: 82c1ca9973f81464c834a357b0722086, type: 3}
-  m_PrefabInstance: {fileID: 1720450101}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

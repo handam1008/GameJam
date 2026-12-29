@@ -10,6 +10,7 @@ namespace TinyWorld
         public const int RideLevel = 8;
         const float LeashDistance = 24f;
         const float HomeReach = 4f, HomeSeconds = 10f, ReengageReach = 8f, ChaseSeconds = 4f, FocusReach = 24f;
+        const float FollowFrom = 3.5f, FollowGap = 2.6f, FollowEase = 4f;
 
         public SpeciesData Species { get; private set; }
         public CreatureInstance Instance { get; private set; }
@@ -17,6 +18,7 @@ namespace TinyWorld
         public bool IsGuardian => Rank == Rank.Guardian;
         public bool Covered { get; private set; }
         public bool Ridden { get; private set; }
+        public float Girth { get; set; } = 1f;
         public bool OnBoard => Ridden && Species.surfboard != null;
         public float DeckHeight => Species.seat * transform.localScale.y;
         public float SaddleHeight => (Species.seat + 0.18f) * transform.localScale.y;
@@ -42,7 +44,8 @@ namespace TinyWorld
         float stepLeft;
         float size;
         float homeUntil, chased;
-        bool alerted, sinks;
+        float stride, stepPhase;
+        bool alerted, sinks, walking, following;
         System.Action<bool> onRemoved;
 
         static Creature Build(SpeciesData species)
@@ -190,14 +193,16 @@ namespace TinyWorld
             if (Covered) return;
             attackLeft -= Time.deltaTime * (Slowed ? 0.5f : 1f);
             punch = Mathf.MoveTowards(punch, 0f, 4f * Time.deltaTime);
-            transform.localScale = Vector3.one * Mathf.MoveTowards(transform.localScale.x, Swollen ? size * 1.5f : size, (Species.skill == Skill.Taunt ? 2f : 0.5f) * Time.deltaTime);
+            transform.localScale = Vector3.one * Mathf.MoveTowards(transform.localScale.x, size * Girth * (Swollen ? 1.5f : 1f), (Species.skill == Skill.Taunt ? 2f : 0.5f) * Time.deltaTime);
             AnimateSkill();
             if (dashing) return;
             if (Ridden) { Carried(GameManager.Instance.player); return; }
             float breathe = Mathf.Sin(Time.time * 2.6f + home.x) * 0.025f;
             model.localScale = new Vector3(1f + punch * 0.22f - breathe, 1f - punch * 0.16f + breathe, 1f + punch * 0.22f - breathe);
 
+            walking = false;
             if (mode == Mode.Wild) UpdateWild(); else UpdateAlly();
+            Stride();
             Spin();
         }
 
@@ -281,7 +286,13 @@ namespace TinyWorld
             if (Stunned) Move(Vector3.zero);
             else if (Shelled) Hide();
             else if (target != null) Fight(target);
-            else if (playerDistance > 3.5f) Walk(player.transform.position, Species.moveSpeed * 1.4f);
+            else Follow(player.transform.position, playerDistance);
+        }
+
+        void Follow(Vector3 destination, float distance)
+        {
+            following = distance > (following ? FollowGap + 0.1f : FollowFrom);
+            if (following) Walk(destination, Mathf.Min(Species.moveSpeed * 1.4f, (distance - FollowGap) * FollowEase));
             else Move(Vector3.zero);
         }
 
@@ -328,14 +339,21 @@ namespace TinyWorld
             wanderPoint = home + new Vector3(offset.x, 0f, offset.y);
         }
 
+        void Stride()
+        {
+            stride = Mathf.MoveTowards(stride, walking ? 1f : 0f, 5f * Time.deltaTime);
+            float stretch = Mathf.Sin(stepPhase) * stride;
+            model.localScale = Vector3.Scale(model.localScale, new Vector3(1f - stretch * 0.05f, 1f - stretch * 0.05f, 1f + stretch * 0.12f));
+        }
+
         void Walk(Vector3 destination, float speed)
         {
             Vector3 to = destination - transform.position;
             to.y = 0f;
             Face(to);
             Move(to.normalized * (speed * Pace));
-            float stretch = Mathf.Sin(Time.time * speed * 1.7f + home.z);
-            model.localScale = Vector3.Scale(model.localScale, new Vector3(1f - stretch * 0.05f, 1f - stretch * 0.05f, 1f + stretch * 0.12f));
+            walking = true;
+            stepPhase += speed * 1.7f * Time.deltaTime;
             model.localRotation = Quaternion.identity;
             stepLeft -= Time.deltaTime;
             if (stepLeft <= 0f && speed > 3f)

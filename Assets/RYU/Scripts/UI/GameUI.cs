@@ -29,7 +29,7 @@ namespace TinyWorld
         Creature previousAlly;
 
         // 매 프레임 같은 글을 새로 만들지 않도록, 값이 바뀔 때만 글을 다시 만든다.
-        int shownLevel = -1, shownNets = -1, shownStrongNets = -1, shownCakes = -1, shownMeters = -1, shownChance = -1;
+        int shownLevel = -1, shownNets = -1, shownStrongNets = -1, shownCakes = -1, shownMeters = -1, shownChance = -1, shownGold = -1;
         string chanceLine = "";
         Combatant labelFor;
         string labelSource, labelText;
@@ -46,6 +46,7 @@ namespace TinyWorld
         public RectTransform marker;
         public Text markerText;
         [Tooltip("그물과 꿀떡 개수")] public Text supplies;
+        public Text gold;
         [Tooltip("열기, 독 같은 위험")] public Text danger;
 
         [Header("레벨업")]
@@ -161,6 +162,7 @@ namespace TinyWorld
             if (airBar.isActiveAndEnabled) airBar.Set(game.Hazards.Air);
             airBar.fill.color = game.Hazards.Air < 0.35f ? Palette.Danger : Palette.Cream;
             ShowSupplies(game.Workshop);
+            ShowGold(game.Gold);
             UpdatePrompt(game);
             UpdateControls(game);
             for (int i = 0; i < slots.Length; i++) slots[i].Show(game.Vivarium.Slots[i], game.Ally);
@@ -211,6 +213,14 @@ namespace TinyWorld
             if (strong > 0) line += $"   튼튼한 그물 {strong}";
             if (cakes > 0) line += $"   꿀떡 {cakes}";
             supplies.text = line;
+        }
+
+        void ShowGold(int amount)
+        {
+            if (amount == shownGold) return;
+            if (shownGold >= 0) UiMotion.Pop(gold.transform);
+            shownGold = amount;
+            gold.text = $"골드 {amount}";
         }
 
         void UpdateControls(GameManager game)
