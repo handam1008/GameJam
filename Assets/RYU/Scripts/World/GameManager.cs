@@ -68,7 +68,7 @@ namespace TinyWorld
         public float SpeedScale => Hazards.SpeedScale;
         public bool ShowHud => state == State.Field || state == State.Busy;
         bool AtBase => state == State.Field && Vector3.Distance(player.transform.position, basePoint.position) < WorldLayout.BaseRadius;
-        bool InBattle => boss != null && boss.Engaged || Combatant.All.OfType<Creature>().Any(c => c.IsGuardian && c.IsAggressive);
+        bool InBattle => boss != null && boss.Engaged || Combatant.All.OfType<Creature>().Any(c => c.Rank != Rank.Normal && c.IsAggressive);
 
         void Awake()
         {

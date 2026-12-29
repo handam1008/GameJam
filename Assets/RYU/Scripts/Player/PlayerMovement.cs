@@ -18,7 +18,7 @@ namespace TinyWorld
         public float moveSpeed = 7f;
         public float dodgeSpeed = 17f;
         public float jumpSpeed = 9.4f;
-        public float rideSpeed = 12.5f;
+        public float rideSpeed = 20f;
         public float climbSpeed = 5f;
 
         IMoveInput input;

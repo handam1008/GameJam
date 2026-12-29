@@ -7,14 +7,14 @@ using UnityEngine.UI;
 
 namespace BasePlus
 {
-    /// 새 게임의 첫걸음. 1부는 조작(ControlLesson), 2부는 수집: 풀과 나무 캐기 → 그물 만들기 → 한 마리 잡기 → 첫 비바리움 만들기 → 안에 풀 놓기 → 돌보기.
+    /// 새 게임의 첫걸음. 1부는 조작(ControlLesson), 2부는 수집: 풀과 나무 캐기 → 그물 만들기 → 한 마리 잡기 → 첫 비바리움 만들기 → 안에 풀 놓기 → 돌보기 → 달팽이 꺼내기 → 기술 쓰기 → 도감 보기.
     /// 단계는 가진 것을 보고 정해서, 도중에 그물을 다 써도 알맞은 단계로 돌아간다.
     public class Tutorial
     {
-        public enum Step { Fiber, Wood, Net, Catch, Jar, Plant, Care }
+        public enum Step { Fiber, Wood, Net, Catch, Jar, Plant, Care, Summon, Skill, Dex }
 
         const float SkipSeconds = 0.8f, NearEnough = 6f;
-        static readonly string[] Titles = { "풀 캐기", "나무 캐기", "그물 만들기", "달팽이 잡기", "비바리움 만들기", "풀 놓아 주기", "돌보기" };
+        static readonly string[] Titles = { "풀 캐기", "나무 캐기", "그물 만들기", "달팽이 잡기", "비바리움 만들기", "풀 놓아 주기", "돌보기", "달팽이 꺼내기", "기술 쓰기", "도감 보기" };
 
         readonly Host host;
         readonly RectTransform panel, intro;
@@ -29,7 +29,7 @@ namespace BasePlus
         readonly FirstHome home;
         readonly HomeLesson lesson;
         readonly ControlLesson controls;
-        bool starting, asked, settled;
+        bool starting, asked, settled, skillUsed, dexOpened;
         Mat wanted;
         Vector3? goal;
 
@@ -41,7 +41,7 @@ namespace BasePlus
         /// 지금 필요한 재료가 있는 곳
         public Vector3? GoalPoint => goal;
 
-        public Step Now => Game.CreaturesCaught > 0 ? host.Jars.Bare ? Step.Jar : lesson.Planted ? Step.Care : Step.Plant
+        public Step Now => Game.CreaturesCaught > 0 ? host.Jars.Bare ? Step.Jar : lesson.Done ? skillUsed ? Step.Dex : Game.Ally == null ? Step.Summon : Step.Skill : lesson.Planted ? Step.Care : Step.Plant
             : Game.Workshop.AnyNet ? Step.Catch
             : Bag.Whole(Mat.Fiber) < Need(Mat.Fiber) ? Step.Fiber
             : Bag.Whole(Mat.Wood) < Need(Mat.Wood) ? Step.Wood : Step.Net;
@@ -124,7 +124,7 @@ namespace BasePlus
                 {
                     // 만든 비바리움에 달팽이가 들어가는 모습을 보고, 안에서 풀을 놓고 돌봐 준 다음 끝낸다.
                     if (!settled) { settled = true; if (home.Begin()) return; }
-                    if (lesson.Done || !Bag.Residents.Any()) { Finish(false); return; }
+                    if (dexOpened || !Bag.Residents.Any()) { Finish(false); return; }
                 }
                 else if (heldFiber + heldWood > 0f)
                 {
@@ -190,6 +190,8 @@ namespace BasePlus
         {
             home.Late();
             lesson.Late(Running);
+            skillUsed |= Now == Step.Skill && Game.Ally.SkillLeft > 0f;
+            dexOpened |= Now == Step.Dex && Game.Page == Page.Dex;
             intro.gameObject.SetActive(Game.Page == Host.IntroPage);
             pauseSkip.gameObject.SetActive(Running);
             FindGoal();
@@ -263,6 +265,9 @@ namespace BasePlus
                     return $"{(host.Jars.CanCraft ? "C를 눌러 제작 화면에서 비바리움을 만드세요" : goal != null ? Lead() : "풀밭에서 E를 누르고 있으면 흙과 풀이 나옵니다")}\n{have}";
                 case Step.Plant:
                 case Step.Care: return lesson.FieldHelp;
+                case Step.Summon: return "숫자키로 달팽이를 고르고\nE를 짧게 눌러 꺼내세요";
+                case Step.Skill: return "야생 달팽이를 때려 함께 싸우다가\nR을 눌러 꺼낸 달팽이의 기술을 쓰세요";
+                case Step.Dex: return "B를 눌러 도감을 열어 보세요\n만난 달팽이와 잡은 달팽이가 기록됩니다";
                 default: return $"좌클릭으로 때려 약하게 만든 다음 우클릭으로 잡으세요\n남은 그물   {Game.Workshop.Count(Craft.Net) + Game.Workshop.Count(Craft.StrongNet)}";
             }
         }

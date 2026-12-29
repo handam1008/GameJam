@@ -18,6 +18,7 @@ namespace TinyWorld
         float closedUntil;
         bool Closed => Time.time < closedUntil;
 
+        protected override void Halted() => closedUntil = 0f;
         protected override int Patterns => 2;
         protected override Color Tone => Coral;
 

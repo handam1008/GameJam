@@ -7,7 +7,7 @@ namespace TinyWorld
     {
         public const float CaptureHpRatio = 0.15f;
         const int BossLevel = 100;
-        const float VolleyDamage = 45f, RingDamage = 55f, SlamDamage = 130f;
+        const float VolleyDamage = 75f, RingDamage = 95f, SlamDamage = 230f;
         const float ShotSpeed = 22f, WaveReach = 26f, WaveSeconds = 1.8f, LockSeconds = 0.5f;
         public const string BeatenKey = "beaten.Boss";
         const float ReturnSeconds = 600f;
@@ -137,7 +137,7 @@ namespace TinyWorld
                 if (KeepsWounds) Withdraw(); else ResetFight();
                 return;
             }
-            if (!KeepsWounds && Neglected() && (HpRatio < 1f || ShieldRatio < 1f))
+            if (!KeepsWounds && !Weakened && Neglected() && (HpRatio < 1f || ShieldRatio < 1f))
             {
                 Recover();
                 RaiseShield(0);

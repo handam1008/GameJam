@@ -16,7 +16,7 @@ namespace TinyWorld
         [Tooltip("폭발처럼 사방으로 떨리는 흔들림")] public CinemachineImpulseDefinition rumble = Shape(CinemachineImpulseDefinition.ImpulseShapes.Explosion, 0.5f);
         [Tooltip("맞은 쪽으로 한 번 밀렸다 돌아오는 흔들림")] public CinemachineImpulseDefinition knock = Shape(CinemachineImpulseDefinition.ImpulseShapes.Recoil, 0.26f);
 
-        float fovKick;
+        float fovKick, stopUntil;
         bool stopped, paused;
 
         static CinemachineImpulseDefinition Shape(CinemachineImpulseDefinition.ImpulseShapes shape, float seconds) => new CinemachineImpulseDefinition
@@ -64,14 +64,15 @@ namespace TinyWorld
 
         public static void HitStop(float seconds)
         {
-            if (!instance.stopped) instance.StartCoroutine(instance.Stop(seconds));
+            instance.stopUntil = Mathf.Max(instance.stopUntil, Time.unscaledTime + seconds);
+            if (!instance.stopped) instance.StartCoroutine(instance.Stop());
         }
 
-        IEnumerator Stop(float seconds)
+        IEnumerator Stop()
         {
             stopped = true;
             ApplyTime();
-            yield return new WaitForSecondsRealtime(seconds);
+            while (Time.unscaledTime < stopUntil) yield return null;
             stopped = false;
             ApplyTime();
         }

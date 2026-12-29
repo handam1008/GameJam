@@ -55,9 +55,9 @@ namespace TinyWorld
         public bool Hasted => Time.time < hasteUntil;
         protected float Pace => (Slowed ? 0.35f : 1f) * (Hasted ? 1.5f : 1f);
 
-        public void Slow(float seconds) => slowUntil = Mathf.Max(slowUntil, Time.time + seconds);
-        public void Stun(float seconds) => stunUntil = Mathf.Max(stunUntil, Time.time + seconds);
-        public void Blind(float seconds) => blindUntil = Mathf.Max(blindUntil, Time.time + seconds);
+        public void Slow(float seconds) { if (!Evading) slowUntil = Mathf.Max(slowUntil, Time.time + seconds); }
+        public void Stun(float seconds) { if (!Evading) stunUntil = Mathf.Max(stunUntil, Time.time + seconds); }
+        public void Blind(float seconds) { if (!Evading) blindUntil = Mathf.Max(blindUntil, Time.time + seconds); }
         public void Hasten(float seconds) => hasteUntil = Mathf.Max(hasteUntil, Time.time + seconds);
         protected void ClearStatus() => slowUntil = stunUntil = blindUntil = hasteUntil = 0f;
 
@@ -116,6 +116,7 @@ namespace TinyWorld
 
         public void Push(Vector3 direction, float strength)
         {
+            if (Evading) return;
             direction.y = 0f;
             push = direction.normalized * strength;
         }

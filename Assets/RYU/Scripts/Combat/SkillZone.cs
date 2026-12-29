@@ -50,7 +50,7 @@ namespace TinyWorld
                 if (skill == Skill.Gather && !(c is Boss)) c.Push(to, Mathf.Max(0f, to.magnitude - c.Radius) * 5f);
                 if (touch && (skill == Skill.Slime || skill == Skill.Frost)) c.Slow(0.6f);
                 if (touch && skill == Skill.Sandstorm) c.Blind(1.5f);
-                if (burn) c.TakeDamage(damage, Element.Fire, null);
+                if (burn) c.TakeDamage(damage, skill == Skill.Sandstorm ? Element.Earth : Element.Fire, null);
             }
         }
 

@@ -14,8 +14,8 @@ namespace TinyWorld
         static readonly Color Foam = new Color(0.86f, 0.96f, 1f);
 
         bool channeling;
-        float taken;
 
+        protected override void Halted() => channeling = false;
         protected override int Patterns => 2;
         protected override Color Tone => Palette.Water;
 
@@ -106,7 +106,7 @@ namespace TinyWorld
         IEnumerator Heal()
         {
             channeling = true;
-            taken = 0f;
+            float before = Me.Hp;
             float seconds = 2.5f;
             Fx.Warn(Ground, Me.Radius + 2f, seconds, Palette.Heal);
             Fx.WorldText(Me.Center + Vector3.up * (Me.Radius + 1.2f), "회복 주문! 끊어라", Palette.Heal, 0.2f);
@@ -122,7 +122,7 @@ namespace TinyWorld
                     Fx.Particle(FxKind.Drop, from, (orb - from) * 1.6f, Random.value < 0.5f ? Palette.Water : Palette.Heal, 0.25f, 0.6f);
                 }
                 Fx.Particle(FxKind.Blob, orb, Vector3.zero, Palette.Water, 1f + t / seconds * 1.5f, 0.08f);
-                if (taken >= Me.MaxHp * BreakRatio) { broken = true; break; }
+                if (before - Me.Hp >= Me.MaxHp * BreakRatio) { broken = true; break; }
                 yield return null;
             }
             channeling = false;
@@ -134,11 +134,6 @@ namespace TinyWorld
                 Sfx.Play(Sound.ShieldBreak);
                 Feel.Shake(0.5f, Ground);
                 Me.Stun(3f);
-                for (float t = 0f; t < 3f; t += 0.5f)
-                {
-                    Fx.Dizzy(Me.Center + Vector3.up * Me.Radius, Me.Radius * 0.8f);
-                    yield return new WaitForSeconds(0.5f);
-                }
                 yield break;
             }
             Me.HealBy(0.15f);
@@ -146,12 +141,6 @@ namespace TinyWorld
             Fx.Burst(Me.Center, Palette.Heal, 30, 5f);
             Fx.Ring(Ground, Palette.Heal, Me.Radius * 3f, 0.6f);
             Sfx.Play(Sound.LevelUp, 0.8f);
-        }
-
-        public override float Guard(float amount, Combatant source)
-        {
-            if (channeling) taken += amount;
-            return amount;
         }
 
         protected override void Ambient(Vector3 ground, float radius, bool angry)

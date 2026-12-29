@@ -193,7 +193,7 @@ namespace BasePlus
         }
 
         public bool InBattle =>
-            Game.boss != null && Game.boss.Engaged || Combatant.All.OfType<Creature>().Any(c => c.IsGuardian && c.IsAggressive);
+            Game.boss != null && Game.boss.Engaged || Combatant.All.OfType<Creature>().Any(c => c.Rank != Rank.Normal && c.IsAggressive);
 
         /// 비바리움 내용은 원래 저장과 우리 저장에 나뉘어 있어 항상 함께 적는다.
         public void SaveAll()

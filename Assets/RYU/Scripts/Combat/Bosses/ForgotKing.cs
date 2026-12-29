@@ -75,7 +75,7 @@ namespace TinyWorld
                 hit.Add(c);
                 c.TakeDamage(damage, Element.Grass, Me);
                 c.Slow(2f);
-                Fx.WorldText(c.Center + Vector3.up, "뿌리에 묶임", Moss, 0.15f);
+                if (!c.Evading) Fx.WorldText(c.Center + Vector3.up, "뿌리에 묶임", Moss, 0.15f);
                 for (int k = 0; k < 8; k++)
                 {
                     float a = k / 8f * Mathf.PI * 2f;

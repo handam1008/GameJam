@@ -9,7 +9,7 @@ namespace TinyWorld
     /// 둘레에는 늘 네 속성 구슬이 돌고, 마지막 판에서는 더 크고 화려해진다.
     public partial class Boss
     {
-        const float TornadoDps = 45f, MeteorDamage = 140f, SpikeDamage = 150f;
+        const float TornadoDps = 70f, MeteorDamage = 220f, SpikeDamage = 260f;
         const int AuraRange = 70;
 
         static readonly Element[] Borrowed = { Element.Wind, Element.Fire, Element.Earth };

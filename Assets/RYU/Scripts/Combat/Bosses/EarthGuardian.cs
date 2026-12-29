@@ -93,6 +93,7 @@ namespace TinyWorld
         {
             Fx.Warn(Ground, Me.Radius + 2.5f, Tempo(0.6f), Palette.Danger);
             yield return Charge(0.6f);
+            aimless = true;
             shellUntil = Time.time + ShellSeconds;
             Sfx.Play(Sound.ShieldBlock, 1f, 0f);
             Fx.Ring(Ground, Palette.Earth, Me.Radius * 3f, 0.6f);
@@ -118,6 +119,8 @@ namespace TinyWorld
             }
             shellUntil = 0f;
         }
+
+        protected override void Halted() => shellUntil = 0f;
 
         /// 껍데기에 숨은 동안 앞에서 온 공격은 15%만 들어간다.
         public override float Guard(float amount, Combatant source)

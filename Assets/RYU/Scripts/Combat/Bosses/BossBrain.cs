@@ -79,20 +79,30 @@ namespace TinyWorld
 
         public void Wake(Creature me)
         {
-            StopAllCoroutines();
+            Halt();
             Me = me;
             Foe = null;
-            Busy = Angry = false;
+            Angry = false;
             rest = 0f;
             gap = CalmGap;
             turn = 0;
-            drive = Vector3.zero;
         }
+
+        void Halt()
+        {
+            StopAllCoroutines();
+            Busy = aimless = false;
+            drive = Vector3.zero;
+            Halted();
+        }
+
+        protected virtual void Halted() { }
 
         /// 매 프레임 Creature.Fight에서 부른다. true면 이번 프레임은 패턴이 몸을 움직인다.
         public bool Steer(Combatant foe)
         {
             Foe = foe;
+            if (Angry && Me.HpRatio >= 1f) Angry = false;
             if (!Angry && Me.HpRatio < 0.5f)
             {
                 Angry = true;
@@ -155,13 +165,13 @@ namespace TinyWorld
         void Update()
         {
             if (Me == null) return;
-            if (Busy && (Me.IsDown || Me.Covered))
+            if (Busy && (Me.IsDown || Me.Covered || Me.Stunned))
             {
-                StopAllCoroutines();
-                Busy = false;
-                drive = Vector3.zero;
-                aimless = false;
+                Halt();
+                rest = 0f;
+                gap = Angry ? AngryGap : CalmGap;
             }
+            if (Me.Stunned && Time.frameCount % 2 == 0) Fx.Dizzy(Me.Center + Vector3.up * (Me.Radius + 0.6f * Size), 0.5f * Size);
             if ((ambientLeft -= Time.deltaTime) > 0f) return;
             ambientLeft = 0.1f;
             var player = GameManager.Instance != null ? GameManager.Instance.player : null;
@@ -169,11 +179,7 @@ namespace TinyWorld
             Ambient(Ground, Me.Radius * 2.2f + 1f, Angry);
         }
 
-        void OnDisable()
-        {
-            StopAllCoroutines();
-            Busy = false;
-        }
+        void OnDisable() => Halt();
 
         /// 퍼져 나가는 충격파. 땅에 서 있는 것만 맞는다.
         public static IEnumerator Wave(Combatant source, Vector3 center, float reach, float seconds, float damage, Element element, Color color, Color spark)

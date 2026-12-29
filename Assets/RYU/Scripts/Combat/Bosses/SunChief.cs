@@ -49,17 +49,17 @@ namespace TinyWorld
             drive = Vector3.zero;
             aimless = false;
             Me.Pulse(3f);
-            Fx.Skill(Element.Earth, Ground, 3.5f);
-            Fx.Flash(Ground + Vector3.up, Palette.Sun, 6f, 0.3f);
-            Fx.Ring(Ground, Palette.Gold, 5f, 0.5f);
+            Fx.Skill(Element.Earth, target, 3.5f);
+            Fx.Flash(target + Vector3.up, Palette.Sun, 6f, 0.3f);
+            Fx.Ring(target, Palette.Gold, 5f, 0.5f);
             for (int i = 0; i < 30; i++)
             {
                 var v = Random.onUnitSphere * 5f;
-                Fx.Particle(i % 3 == 0 ? FxKind.Crystal : FxKind.Rock, Ground + Vector3.up * 0.3f, new Vector3(v.x, Random.Range(6f, 12f), v.z), i % 3 == 0 ? Palette.Gold : Sand, Random.Range(0.2f, 0.5f), 1f);
+                Fx.Particle(i % 3 == 0 ? FxKind.Crystal : FxKind.Rock, target + Vector3.up * 0.3f, new Vector3(v.x, Random.Range(6f, 12f), v.z), i % 3 == 0 ? Palette.Gold : Sand, Random.Range(0.2f, 0.5f), 1f);
             }
             Sfx.Play(Sound.Slam);
-            Feel.Shake(0.7f, Ground);
-            Combatant.DamageArea(Ground, 3.5f, Power(1.4f), Element.Earth, Team.Player, Me);
+            Feel.Shake(0.7f, target);
+            Combatant.DamageArea(target, 3.5f, Power(1.4f), Element.Earth, Team.Player, Me);
         }
 
         IEnumerator Beams(int count, float sweep, float seconds)
@@ -71,7 +71,7 @@ namespace TinyWorld
             float spin = Random.value < 0.5f ? 1f : -1f;
             for (int b = 0; b < count; b++)
                 Fx.WarnLine(Ground, Quaternion.Euler(0f, from + b * 180f, 0f) * Vector3.forward, reach, width, Tempo(1f), Palette.Danger);
-            Fx.WorldText(Me.Center + Vector3.up * (Me.Radius + 1.2f), spin > 0 ? "햇빛이 오른쪽으로 돈다" : "햇빛이 왼쪽으로 돈다", Palette.Sun, 0.18f);
+            Fx.WorldText(Me.Center + Vector3.up * (Me.Radius + 1.2f), spin > 0 ? "햇빛이 왼쪽으로 돈다" : "햇빛이 오른쪽으로 돈다", Palette.Sun, 0.18f);
             Sfx.Play(Sound.Beam, 0.7f, 0f, 0.8f);
             yield return Charge(1f);
             seconds = Tempo(seconds);

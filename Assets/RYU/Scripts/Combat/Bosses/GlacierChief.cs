@@ -172,7 +172,7 @@ namespace TinyWorld
                 if (d < inner || d > outer + c.Radius) continue;
                 c.TakeDamage(Power(1.5f), Element.Ice, Me);
                 c.Slow(3f);
-                Fx.WorldText(c.Center + Vector3.up, "얼어붙음", Frost, 0.16f);
+                if (!c.Evading) Fx.WorldText(c.Center + Vector3.up, "얼어붙음", Frost, 0.16f);
             }
             yield return new WaitForSeconds(0.5f);
         }

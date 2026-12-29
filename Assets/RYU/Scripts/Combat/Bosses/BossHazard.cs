@@ -38,10 +38,12 @@ namespace TinyWorld
 
         public void Close() => left = 0f;
 
+        bool Abandoned => source == null || !source.isActiveAndEnabled || source.IsDown || source is Boss { Engaged: false };
+
         void Update()
         {
             left -= Time.deltaTime;
-            if (left <= 0f || GameManager.Instance == null) { Destroy(gameObject); return; }
+            if (left <= 0f || GameManager.Instance == null || Abandoned) { Destroy(gameObject); return; }
 
             if (follow != null && follow.Targetable)
             {
@@ -70,7 +72,7 @@ namespace TinyWorld
                 if (to.magnitude > radius + c.Radius) continue;
                 if (pull != 0f) c.Push(pull > 0f ? to : -to, Mathf.Abs(pull));
                 if (slowSeconds > 0f) c.Slow(slowSeconds);
-                if (hit && damagePerTick > 0f && !c.Evading) c.TakeDamage(damagePerTick, element, source != null && source.isActiveAndEnabled ? source : null);
+                if (hit && damagePerTick > 0f && !c.Evading) c.TakeDamage(damagePerTick, element, source);
             }
         }
     }
