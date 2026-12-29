@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using UnityEngine;
 
 namespace TinyWorld
 {
@@ -71,6 +72,56 @@ namespace TinyWorld
         {
             for (int i = 1; i < Weapon.All.Length; i++)
                 Assert.Greater(Weapon.All[i].damage / Weapon.All[i].interval, Weapon.All[i - 1].damage / Weapon.All[i - 1].interval);
+        }
+
+        [Test]
+        public void DrawnWeapon_NeedsItsBlueprintThenMaterials()
+        {
+            var store = new Vivarium();
+            var workshop = new Workshop();
+            foreach (var weapon in Workshop.Drawn)
+            {
+                foreach (var (mat, count) in Workshop.Recipes[(int)weapon].costs) store.Give(mat, count);
+                Assert.IsFalse(workshop.Make(weapon, store));
+                workshop.Learn(weapon);
+                Assert.IsFalse(workshop.Hold(weapon));
+                Assert.IsTrue(workshop.Make(weapon, store));
+                Assert.IsFalse(workshop.CanMake(weapon, store));
+                Assert.IsTrue(workshop.Hold(weapon));
+                Assert.AreEqual(weapon != Craft.LavaSword, workshop.Weapon.Far);
+            }
+        }
+
+        [Test]
+        public void DrawnWeapon_IsSwitchedAndKeptInTheSave()
+        {
+            var workshop = new Workshop();
+            Assert.IsFalse(workshop.HoldNext());
+            workshop.Learn(Craft.LavaSword);
+            workshop.Learn(Craft.PearlWand);
+            workshop.Give(Craft.LavaSword, 1);
+            Assert.IsTrue(workshop.HoldNext());
+            Assert.AreEqual(Craft.LavaSword, workshop.Held);
+
+            var data = new SaveData();
+            workshop.Save(data);
+            var loaded = new Workshop();
+            loaded.Load(data);
+            Assert.AreEqual(Craft.LavaSword, loaded.Held);
+            Assert.IsTrue(loaded.Knows(Craft.PearlWand));
+            Assert.IsFalse(loaded.Knows(Craft.Slingshot));
+            Assert.IsTrue(loaded.HoldNext());
+            Assert.IsNull(loaded.Held);
+        }
+
+        [Test]
+        public void OldSave_OpensWithoutBlueprints()
+        {
+            var loaded = new Workshop();
+            loaded.Load(JsonUtility.FromJson<SaveData>("{\"crafts\":[3,0,1,1,1,0,0]}"));
+            Assert.AreEqual(1, loaded.WeaponTier);
+            Assert.IsNull(loaded.Held);
+            foreach (var weapon in Workshop.Drawn) Assert.IsFalse(loaded.Knows(weapon));
         }
 
         [Test]

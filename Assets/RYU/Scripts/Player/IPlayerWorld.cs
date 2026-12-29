@@ -32,6 +32,8 @@ namespace TinyWorld
         bool AnyNet { get; }
         int WeaponTier { get; }
         Weapon Weapon { get; }
+        int WeaponLook { get; }
+        float CatchReach { get; }
         int Count(Craft craft);
     }
 }

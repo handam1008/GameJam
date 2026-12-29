@@ -166,8 +166,7 @@ namespace TinyWorld
 
         static readonly Vector2[] RingLine = { new Vector2(265, 602), new Vector2(246, 594), new Vector2(224, 590), new Vector2(203, 595), new Vector2(184, 607), new Vector2(172, 625), new Vector2(180, 645), new Vector2(202, 655), new Vector2(226, 656), new Vector2(244, 648) };
 
-        static void SwimHost(SwimRings run) => Host(run.transform, "Water", "물속 고리 헤엄", On(276f, 576f), 60f,
-            "부표 아래 첫 고리부터 물속 고리를 차례로 지나가요.\n고리를 지나면 헤엄이 빨라지고 숨이 차요. 가장 빠른 기록에 도전해 보세요.", run.Begin);
+        static void SwimHost(SwimRings run) => Host(run.transform, "물속 고리 헤엄", On(276f, 576f), 60f, run.Begin);
 
         static void RingRoad(Transform coral)
         {

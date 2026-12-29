@@ -39,5 +39,6 @@ namespace TinyWorld
         [Tooltip("물에 뜬다")] public bool floats;
         [Tooltip("물에 잠기는 깊이")] public float draft;
         [Tooltip("물길을 막는 타원체들")] public Solid[] solids = new Solid[0];
+        [Tooltip("마을 가게에서만 파는 장식")] public bool sold;
     }
 }

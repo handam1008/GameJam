@@ -10,7 +10,7 @@ namespace TinyWorld
     /// 상자, 채집물, 이정표 건물의 모델. 이슬 초원 마을과 같은 나무, 돌, 물감 재질과 같은 나무, 바위 모델을 쓴다.
     /// 크기와 놓이는 자리는 예전 모델과 같다.
     /// </summary>
-    static class MeadowProps
+    static partial class MeadowProps
     {
         const string Metal = "D9A441", MetalDark = "8A6430", Timber = "7A5233", TimberDark = "5A3A26", Plank = "A8713F";
 
@@ -249,18 +249,7 @@ namespace TinyWorld
                 case "Branch": Grow(t, "Branch_1/Oak", 0.95f, V(0, 0.02f, 0)); break;
                 case "Daisy": Grow(t, "Bloom_1/White", 0.82f); Grow(t, "Bloom_1/White", 0.6f, V(0.22f, 0, 0.12f), 110f); break;
                 case "Bush":
-                    Grow(t, "Bush_1/Green", 0.98f);
-                    Put(t, "Nature Bush Berries", kit =>
-                    {
-                        kit.Use("gem#D8354A");
-                        for (int i = 0; i < 15; i++)
-                        {
-                            float a = i * 137.5f, up = 18f + i % 4 * 17f;
-                            var way = Quaternion.Euler(-up, a, 0) * Vector3.forward;
-                            var at = V(0, 0.28f, 0) + Vector3.Scale(way, V(0.45f, 0.4f, 0.45f));
-                            kit.Tint("D8354A").Ball(at, 0.045f, 14, 9).Tint("FFB6B0").Ball(at + V(-0.012f, 0.026f, 0.018f), 0.014f, 8, 5);
-                        }
-                    });
+                    FruitBush(t, "Nature Bush Berries", 0.98f, 10, 0.04f);
                     break;
                 case "Boulder":
                     FloraBuilder.Boulder("Moss_1", "Moss", t, V(-0.05f, 0.33f, 0), V(0.95f, 0.76f, 0.95f), V(0, 25, 0));

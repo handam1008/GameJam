@@ -128,6 +128,7 @@ namespace TinyWorld
                 materialCells[i].button.onClick.AddListener(() => { if (prop != null) Editor.Select(prop); else Editor.Select(mat); });
             }
             bagProps = Array.FindAll(props, p => !p.fromMaterial);
+            AddCells();
             for (int i = 0; i < bagProps.Length; i++)
             {
                 var prop = bagProps[i];
@@ -136,6 +137,19 @@ namespace TinyWorld
                 propCells[i].tip.body = Describe(prop);
                 propCells[i].button.onClick.AddListener(() => Editor.Select(prop));
             }
+        }
+
+        // 마을에서 파는 장식까지 담을 만큼 칸을 늘린다
+        void AddCells()
+        {
+            var cells = new List<ItemCell>(propCells);
+            while (cells.Count < bagProps.Length)
+            {
+                var cell = Instantiate(propCells[0], propCells[0].transform.parent);
+                cell.name = "Prop" + (cells.Count + 1);
+                cells.Add(cell);
+            }
+            propCells = cells.ToArray();
         }
 
         void Choose(int index)

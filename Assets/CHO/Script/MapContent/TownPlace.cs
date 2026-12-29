@@ -35,11 +35,23 @@ namespace TinyWorld
         }
 
         /// <summary>"물방울구슬 3/5". 모자란 재료는 붉은 글자다</summary>
-        protected static string Price(Cost[] costs) => string.Join("   ", costs.Select(c =>
+        public static string Price(Cost[] costs) => string.Join("   ", costs.Select(c =>
         {
             int have = Game.Vivarium.Whole(c.mat);
             string line = $"{Materials.Name(c.mat)} {have}/{c.count}";
             return have < c.count ? line.Paint(Color.Lerp(Palette.Danger, Palette.Cream, 0.35f)) : line;
         }));
+
+        /// <summary>만들기 표의 재료값도 같은 모양으로 쓴다</summary>
+        public static string Price((Mat mat, int count)[] costs) => Price(costs.Select(c => new Cost { mat = c.mat, count = c.count }).ToArray());
+
+        /// <summary>"300골드". 모자라면 붉은 글자다</summary>
+        public static string GoldPrice(int gold) => Game.Gold < gold ? $"{gold}골드".Paint(Color.Lerp(Palette.Danger, Palette.Cream, 0.35f)) : $"{gold}골드";
+
+        protected static void Earn(int gold)
+        {
+            Game.Gold += gold;
+            Sfx.Play(Sound.Orb, 0.7f, 0.05f, 1.1f);
+        }
     }
 }

@@ -12,11 +12,14 @@ namespace SnailPlus
     public static class TankNature
     {
         static readonly Dictionary<PropData, GameObject> outside = new Dictionary<PropData, GameObject>();
+        // 바깥 모델을 새로 만든 뒤로는 비바리움에도 같은 모델을 놓는다. 예전 비바리움 모델을 쓰려면 true로 바꾼다
+        static readonly bool toys = false;
 
         /// 원본 데이터는 그대로 두고 사본만 고친다. 저장은 이름으로 찾으므로 이름은 같아야 한다.
         public static PropData[] Dress(PropData[] props)
         {
             outside.Clear();
+            if (!toys) return props;
             return props.Select(source =>
             {
                 var model = Resources.Load<GameObject>("TankNature/" + source.name);

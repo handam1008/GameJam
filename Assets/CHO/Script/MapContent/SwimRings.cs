@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 
 namespace TinyWorld
@@ -20,7 +21,11 @@ namespace TinyWorld
         bool running;
         double prizeAt;
 
-        void Start() => Show(false);
+        void Start()
+        {
+            buoy.SetActive(false);
+            foreach (var ring in rings) ring.gameObject.SetActive(false);
+        }
 
         public void Begin()
         {
@@ -35,8 +40,9 @@ namespace TinyWorld
         void Show(bool on)
         {
             running = on;
-            buoy.SetActive(on);
-            foreach (var ring in rings) ring.gameObject.SetActive(on);
+            var all = new[] { buoy.transform }.Concat(rings).ToArray();
+            if (on) PopIn.Show(all);
+            else PopIn.Hide(all);
         }
 
         void Light()

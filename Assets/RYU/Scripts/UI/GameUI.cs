@@ -29,7 +29,7 @@ namespace TinyWorld
         Creature previousAlly;
 
         // 매 프레임 같은 글을 새로 만들지 않도록, 값이 바뀔 때만 글을 다시 만든다.
-        int shownLevel = -1, shownNets = -1, shownStrongNets = -1, shownCakes = -1, shownMeters = -1, shownChance = -1;
+        int shownLevel = -1, shownNets = -1, shownStrongNets = -1, shownCakes = -1, shownMeters = -1, shownChance = -1, shownGold = -1;
         string chanceLine = "";
         Combatant labelFor;
         string labelSource, labelText;
@@ -160,7 +160,7 @@ namespace TinyWorld
             airBar.gameObject.SetActive(game.Hazards.Air < 1f);
             if (airBar.isActiveAndEnabled) airBar.Set(game.Hazards.Air);
             airBar.fill.color = game.Hazards.Air < 0.35f ? Palette.Danger : Palette.Cream;
-            ShowSupplies(game.Workshop);
+            ShowSupplies(game.Workshop, game.Gold);
             UpdatePrompt(game);
             UpdateControls(game);
             for (int i = 0; i < slots.Length; i++) slots[i].Show(game.Vivarium.Slots[i], game.Ally);
@@ -202,14 +202,15 @@ namespace TinyWorld
             UiMotion.Appear(objective, 0.2f);
         }
 
-        void ShowSupplies(Workshop workshop)
+        void ShowSupplies(Workshop workshop, int gold)
         {
             int nets = workshop.Count(Craft.Net), strong = workshop.Count(Craft.StrongNet), cakes = workshop.Count(Craft.Cake);
-            if (nets == shownNets && strong == shownStrongNets && cakes == shownCakes) return;
-            (shownNets, shownStrongNets, shownCakes) = (nets, strong, cakes);
+            if (nets == shownNets && strong == shownStrongNets && cakes == shownCakes && gold == shownGold) return;
+            (shownNets, shownStrongNets, shownCakes, shownGold) = (nets, strong, cakes, gold);
             string line = $"그물 {nets}";
             if (strong > 0) line += $"   튼튼한 그물 {strong}";
             if (cakes > 0) line += $"   꿀떡 {cakes}";
+            line += $"   골드 {gold}";
             supplies.text = line;
         }
 

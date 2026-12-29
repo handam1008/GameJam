@@ -56,13 +56,21 @@ namespace TinyWorld
             if (tier == index) return;
             tier = index;
             if (weapon != null) Object.Destroy(weapon);
-            weapon = Object.Instantiate(weapons[index], netModel);
+            weapon = Object.Instantiate(ModelOf(index), netModel);
             netParts = System.Array.FindAll(weapon.GetComponentsInChildren<Transform>(), t => t.name == "Torus" || t.name == "Cone");
+        }
+
+        // 채 네 가지 다음 차례는 설계도 무기다. 모양이 아직 없으면 들고 있던 채를 보여 준다.
+        GameObject ModelOf(int index)
+        {
+            if (index < Weapon.All.Length) return weapons[index];
+            var made = VillageGoods.Weapon(Workshop.Drawn[index - Weapon.All.Length]);
+            return made != null ? made : weapons[supplies.WeaponTier];
         }
 
         void ShowNet(float reach)
         {
-            Hold(supplies.WeaponTier);
+            Hold(supplies.WeaponLook);
             netModel.gameObject.SetActive(!net.Covering);
             foreach (var part in netParts) part.gameObject.SetActive(supplies.AnyNet);
             netModel.localPosition = supplies.Weapon.shoots ? netHome + Vector3.back * (reach * 0.35f) : netHome;
@@ -71,7 +79,7 @@ namespace TinyWorld
                 netModel.localRotation = Quaternion.Euler(-reach * 18f, 0f, 0f);
                 return;
             }
-            netModel.localRotation = Quaternion.Euler(0f, Mathf.Lerp(-95f, 75f, net.Swinging) * reach, 0f) * netRest * Quaternion.Euler(reach * 82f, 0f, 0f);
+            netModel.localRotation = Quaternion.Euler(0f, Mathf.Lerp(-95f, 75f, net.Swinging) * reach * net.Side, 0f) * netRest * Quaternion.Euler(reach * 82f, 0f, 0f);
         }
 
         void ShowBody(float reach, bool riding)
@@ -92,7 +100,7 @@ namespace TinyWorld
             float hop = Mathf.Abs(Mathf.Sin(cycle)) * (riding ? 0.07f : 0.13f) * RunBlend;
             float lean = RunBlend * (riding ? 5f : 11f) + swim * 62f + reach * 9f + Ease.OutCubic(1f - pose.Spin) * 360f;
             model.localPosition = Vector3.up * (lift - skin + hop) + Vector3.back * (swim * 0.8f);
-            model.localRotation = Quaternion.Euler(lean, reach * (net.Swinging - 0.5f) * 50f, Mathf.Sin(cycle) * 4f * RunBlend);
+            model.localRotation = Quaternion.Euler(lean, reach * (net.Swinging - 0.5f) * 50f * net.Side + (net.Whirling ? Ease.OutCubic(1f - net.Swinging) * -360f : 0f), Mathf.Sin(cycle) * 4f * RunBlend);
             model.localScale = new Vector3(1f + press, 1f - press, 1f + press);
         }
     }

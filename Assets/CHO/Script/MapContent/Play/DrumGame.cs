@@ -48,6 +48,7 @@ namespace TinyWorld
             float beat = Mathf.Lerp(0.62f, 0.36f, cleared / 8f);
             foreach (int i in song)
             {
+                while (!Game.CanControl) yield return null;
                 drums[i].Ring();
                 yield return new WaitForSeconds(beat);
             }

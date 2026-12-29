@@ -5,24 +5,11 @@ namespace TinyWorld
     /// <summary>조개 도시 촌장: 깊은 구멍과 거울 신전 이야기를 하고 부탁을 하나 한다.</summary>
     public class SeaChief : TownPlace
     {
+        const string Village = "조개 도시";
         const string Key = "조개 도시 촌장";
-        const float Bottom = -52f;
-
-        [Tooltip("깊은 구멍 한가운데")] public Vector2 hole;
-        public float holeRadius = 34f;
 
         // 0 처음, 1 부탁을 받음, 2 바닥에 다녀옴, 3 선물을 받음
-        static int Step { get => Game.Places[Key]; set => Game.Places[Key] = value; }
-
-        void Update()
-        {
-            if (Step != 1 || !Game.CanControl) return;
-            var at = Game.player.transform.position;
-            if (at.y > Bottom || (new Vector2(at.x, at.z) - hole).sqrMagnitude > holeRadius * holeRadius) return;
-            Step = 2;
-            Sfx.Play(Sound.Fanfare, 0.6f, 0f);
-            GameUI.Instance.Banner("깊은 구멍 바닥", "조개 도시 촌장에게 알려 주세요");
-        }
+        public static int Step { get => Game.Places[Key]; set => Game.Places[Key] = value; }
 
         protected override void Open()
         {
@@ -35,11 +22,11 @@ namespace TinyWorld
                     "부탁이 하나 있어요. 깊은 구멍 바닥까지 내려가서 무엇이 있는지 보고 와 줄래요?"
                 }, new PlaceChoice { name = "다녀올게요", pick = () => { Step = 1; Game.ClosePage(); GameUI.Instance.Toast("깊은 구멍 바닥까지 내려가 보세요"); } }, PlacePage.Close("다음에 할게요"));
             else if (Step == 1)
-                PlacePage.Talk(title, new[] { "깊은 구멍은 도시 동쪽에 있어요. 숨이 모자라면 숨 공방에서 먼저 늘리고 가세요." });
+                PlacePage.Talk(title, new[] { "깊은 구멍은 도시 동쪽에 있어요. 숨이 모자라면 숨 공방에서 먼저 늘리고 가세요." }, Errands.Choice(title, Village), PlacePage.Close("알겠어요"));
             else if (Step == 2)
                 PlacePage.Talk(title, new[] { "바닥에 빛나는 수정과 동굴이 있었다고요? 그 동굴은 산호 군도로 이어진다는 옛이야기가 있어요.", "정말 고마워요. 이걸 받으세요." },
                     new PlaceChoice { name = "튼튼한 그물 3개와 물방울구슬 5개 받기", pick = Reward });
-            else PlacePage.Talk(title, new[] { Hint });
+            else PlacePage.Talk(title, new[] { Hint }, Errands.Choice(title, Village), PlacePage.Close("알겠어요"));
         }
 
         static void Reward()

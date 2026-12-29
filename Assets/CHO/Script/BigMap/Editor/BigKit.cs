@@ -499,11 +499,12 @@ namespace TinyWorld
                 case "bubble": return BigMapBuilder.BubbleSkin;
                 case "drop": return BigMapBuilder.DropSkin;
                 case "water": return BigMapBuilder.PoolSkin(hex);
+                case "spring": return Big.Material("BigSpring", "BigSpring", m => { m.SetTexture("_WaveMap", Big.Picture("SeaWaves")); m.SetTexture("_FoamMap", Big.Picture("SeaFoam")); });
                 default: throw new ArgumentException("모르는 재질 " + key);
             }
         }
 
-        static bool SeeThrough(string key) => key.StartsWith("glass") || key.StartsWith("bubble") || key.StartsWith("drop") || key.StartsWith("water");
+        static bool SeeThrough(string key) => key.StartsWith("glass") || key.StartsWith("bubble") || key.StartsWith("drop") || key.StartsWith("water") || key == "spring";
 
         public int Count => skins.Values.Sum(s => s.points.Count);
 

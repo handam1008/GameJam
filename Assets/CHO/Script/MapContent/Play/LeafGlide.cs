@@ -19,8 +19,9 @@ namespace TinyWorld
         float air;
         bool flying;
 
-        void Awake()
+        protected override void Awake()
         {
+            base.Awake();
             leaf.gameObject.SetActive(false);
             Light(-1);
         }
@@ -36,8 +37,10 @@ namespace TinyWorld
 
         protected override IEnumerator Ready()
         {
+            Game.player.Dismount();
             if (Vector3.Distance(Game.player.transform.position, top.position) > 8f) yield return Game.TravelTo(top.position, top.eulerAngles.y);
             Light(0);
+            yield return new WaitForSeconds(PopIn.Show(rings));
         }
 
         protected override void Begin()
@@ -57,6 +60,7 @@ namespace TinyWorld
             flying = false;
             wind.Push = Vector3.zero;
             leaf.gameObject.SetActive(false);
+            PopIn.Hide(rings);
             Light(-1);
         }
 

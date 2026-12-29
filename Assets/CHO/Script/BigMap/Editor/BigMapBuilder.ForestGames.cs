@@ -17,10 +17,10 @@ namespace TinyWorld
             GiantTrees(forest); MotherTree(forest); Acorns(forest); Drums(forest); River(forest);
         }
 
-        static T Game<T>(Transform t, string title, Vector3 step, float reach, string rule, string unit, int[] goals, Mat small, TownPlace.Cost[] bronze, TownPlace.Cost[] silver, TownPlace.Cost[] gold) where T : MiniGame
+        static T Game<T>(Transform t, string title, Vector3 step, float reach, string unit, int[] goals, Mat small, TownPlace.Cost[] bronze, TownPlace.Cost[] silver, TownPlace.Cost[] gold) where T : MiniGame
         {
             var game = Spot<T>(t, title, step, reach);
-            game.rule = rule; game.unit = unit; game.goals = goals; game.small = small;
+            game.unit = unit; game.goals = goals; game.small = small;
             game.bronze = bronze; game.silver = silver; game.gold = gold;
             return game;
         }
@@ -32,12 +32,10 @@ namespace TinyWorld
             Wobble(body, 2.4f, default, default, V(-0.02f, 0.035f, -0.02f), default, at.x);
         }
 
-        static void Host(Transform parent, string friend, string title, Vector3 at, float yaw, string rule, UnityEngine.Events.UnityAction begin)
+        static void Host(Transform parent, string title, Vector3 at, float yaw, UnityEngine.Events.UnityAction begin)
         {
             var t = Group(title, parent, at, V(0, yaw, 0));
-            Watcher(t, friend, Vector3.zero, 0f);
             var host = Spot<PlayHost>(t, title, V(0, 0.4f, 1.4f), 3.2f);
-            host.rule = rule;
             UnityEditor.Events.UnityEventTools.AddPersistentListener(host.begin, begin);
         }
 
@@ -182,7 +180,7 @@ namespace TinyWorld
 
             // 활강
             var start = Group("단풍잎 활강", nest, V(2.1f, 0.1f, 0.6f), V(0, -18f, 0));
-            var glide = Game<LeafGlide>(start, "단풍잎 활강", V(0, 0.4f, 0), 1.9f, "단풍잎을 들고 뛰어내려 고리를 지나가요.\n보는 쪽으로 날고, 아래를 보면 빨리 내려가요.", "개", new[] { 4, 6, 9 }, Mat.Fiber, Costs((Mat.Fiber, 8)), Costs((Mat.Wood, 8), (Mat.Honey, 4)), Costs((Mat.Glow, 8), (Mat.Pearl, 5)));
+            var glide = Game<LeafGlide>(start, "단풍잎 활강", V(0, 0.4f, 0), 1.9f, "개", new[] { 4, 6, 9 }, Mat.Fiber, Costs((Mat.Fiber, 8)), Costs((Mat.Wood, 8), (Mat.Honey, 4)), Costs((Mat.Glow, 8), (Mat.Pearl, 5)));
             var line = new[] { V(354f, 61f, 30f), V(376f, 58f, 44f), V(394f, 55f, 63f), V(405f, 52f, 84f), V(408f, 49f, 107f), V(403f, 46f, 129f), V(396f, 43f, 149f), V(391f, 40f, 169f), V(393f, 37f, 188f) };
             var ring = GlideRing(); var rings = new List<Transform>(); var lights = new List<GameObject>();
             var course = Group("활강 고리", forest);
@@ -275,8 +273,7 @@ namespace TinyWorld
                 for (int i = 0; i < 17; i++) { float a = i * 137f, r = 0.98f * Mathf.Sqrt(i / 17f); kit.Within(Quaternion.Euler(0, a, 0) * V(0, 1.12f + 0.42f * (1f - r), r), V(i * 53f, a, i * 31f), Vector3.one, () => AcornShape(kit, 0.3f, i % 6 == 2 ? "FFC83A" : "C98A3E", "7A5238", false)); }
                 kit.Within(V(-1.9f, 0.34f, 0.5f), V(74f, 40f, 0), Vector3.one, () => AcornShape(kit, 0.34f, "C98A3E", "7A5238", false)).Within(V(1.8f, 0.3f, 0.9f), V(80f, -60f, 0), Vector3.one, () => AcornShape(kit, 0.3f, "D89A4A", "7A5238", false));
             }, true), spot, Vector3.zero);
-            Watcher(spot, "Apple", V(-2.7f, 0.05f, -0.5f), 20f);
-            var game = Game<AcornCatch>(spot, "도토리 받기", V(0, 0.4f, 2f), 3f, "떨어지는 도토리를 땅에 닿기 전에 몸으로 받아요.\n금빛 도토리는 5개로 치고, 밤송이에 맞으면 3개를 잃어요.", "개", new[] { 12, 22, 34 }, Mat.Honey, Costs((Mat.Honey, 5)), Costs((Mat.Honey, 6), (Mat.Wood, 8)), Costs((Mat.Honey, 8), (Mat.Glow, 6)));
+            var game = Game<AcornCatch>(spot, "도토리 받기", V(0, 0.4f, 2f), 3f, "개", new[] { 12, 22, 34 }, Mat.Honey, Costs((Mat.Honey, 5)), Costs((Mat.Honey, 6), (Mat.Wood, 8)), Costs((Mat.Honey, 8), (Mat.Glow, 6)));
             game.yard = yard; game.kinds = new[] { acorn, golden, burr }; game.mark = mark;
         }
 
@@ -285,7 +282,7 @@ namespace TinyWorld
         static void Drums(Transform forest)
         {
             var root = Group("버섯 북", forest, WorldLayout.OnGround(DrumAt));
-            var game = Game<DrumGame>(root, "버섯 북 따라 치기", V(0, 0.4f, -2.6f), 2.8f, "버섯이 빛나는 차례를 잘 보고, 같은 차례로 때려요.\n한 판을 맞힐 때마다 하나씩 길어져요.", "판", new[] { 2, 4, 7 }, Mat.Wood, Costs((Mat.Wood, 8)), Costs((Mat.Wood, 8), (Mat.Pearl, 4)), Costs((Mat.Glow, 8), (Mat.Pearl, 6)));
+            var game = Game<DrumGame>(root, "버섯 북 따라 치기", V(0, 0.4f, -2.6f), 2.8f, "판", new[] { 2, 4, 7 }, Mat.Wood, Costs((Mat.Wood, 8)), Costs((Mat.Wood, 8), (Mat.Pearl, 4)), Costs((Mat.Glow, 8), (Mat.Pearl, 6)));
             var tones = new[] { ("E8504A", 1f), ("F2A03C", 1.122f), ("F2D24A", 1.26f), ("5FBF72", 1.498f), ("4FA3E0", 1.682f) };
             var drums = new List<MushroomDrum>();
             for (int i = 0; i < tones.Length; i++)
@@ -310,7 +307,6 @@ namespace TinyWorld
                 drums.Add(drum);
             }
             game.drums = drums.ToArray();
-            game.before = Group("Edge", root).gameObject; // 북이 잘 보이게 파란 테두리를 두르지 않는다
             // 지휘하는 달팽이와 둘러앉은 관객
             Set(Kit.Model("Drum Stage", kit =>
             {
@@ -355,10 +351,8 @@ namespace TinyWorld
                 // 물보라 모양으로 감긴 난간 장식
                 foreach (int s in new[] { -1, 1 }) kit.Use("glow#9FE3F2").Tube(Enumerable.Range(0, 26).Select(i => { float a = i * 0.36f, r = 0.62f - i * 0.021f; return V(s * (2.1f - Mathf.Cos(a) * r * 0.9f), 2.35f + Mathf.Sin(a) * r, 3.42f); }).ToArray(), q => 0.05f, 6);
             }, true, p => Lamp(p, V(0, 3f, 3.6f), Big.Hex("FFC060"), 11f, 7f)), dock, Vector3.zero);
-            var waiting = Set(LogBoat(), Group("Waiting Log", dock, V(0, 1.72f, 0.1f), V(9f, 0, 0)), Vector3.zero);
-            Watcher(dock, "Water", V(-2.9f, 0.05f, -0.4f), 50f, 1.25f);
-            var game = Game<LogRide>(dock, "통나무 급류", V(2f, 0.4f, -0.6f), 3.2f, "통나무를 타고 강을 내려가며 도토리를 모아요.\n좌우로 움직여 바위를 피하고, 스페이스로 가로놓인 통나무를 뛰어넘어요.", "개", new[] { 15, 28, 40 }, Mat.Wood, Costs((Mat.Wood, 8)), Costs((Mat.Wood, 8), (Mat.Water, 6)), Costs((Mat.Pearl, 6), (Mat.Glow, 6)));
-            game.before = waiting.gameObject;
+            Set(LogBoat(), Group("Waiting Log", dock, V(0, 1.72f, 0.1f), V(9f, 0, 0)), Vector3.zero);
+            var game = Game<LogRide>(dock, "통나무 급류", V(2f, 0.4f, -0.6f), 3.2f, "개", new[] { 15, 28, 40 }, Mat.Wood, Costs((Mat.Wood, 8)), Costs((Mat.Wood, 8), (Mat.Water, 6)), Costs((Mat.Pearl, 6), (Mat.Glow, 6)));
             game.river = path.ToArray();
             game.log = Set(LogBoat(), Group("Riding Log", root, path[0]), Vector3.zero).parent;
             game.back = Group("Back", dock, V(2.2f, 0.4f, -2.4f));

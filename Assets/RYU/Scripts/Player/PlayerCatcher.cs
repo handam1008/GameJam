@@ -13,7 +13,7 @@ namespace TinyWorld
         PlayerAim aim;
         bool held;
 
-        public IShrinkable Aimed => aim.Shrinkable(supplies.Weapon.catchReach);
+        public IShrinkable Aimed => aim.Shrinkable(supplies.CatchReach);
 
         public void Init(ICatchInput input, IMotor motor, IRider rider, ISupplies supplies, PlayerNet net, PlayerAim aim)
         {

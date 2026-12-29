@@ -174,8 +174,10 @@ namespace TinyWorld
             if (strong) Ring(position + Vector3.down * 0.5f, Palette.Cream, 2.2f, 0.35f);
         }
 
-        public static void Slash(Vector3 center, Vector3 forward, float reach) =>
-            Emit(instance.swooshes, center + forward * 0.4f, Vector3.zero, Palette.Cream, reach * 2f, 0.26f, Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg);
+        public static void Slash(Vector3 center, Vector3 forward, float reach) => Slash(center, forward, reach, Palette.Cream);
+
+        public static void Slash(Vector3 center, Vector3 forward, float reach, Color color) =>
+            Emit(instance.swooshes, center + forward * 0.4f, Vector3.zero, color, reach * 2f, 0.26f, Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg);
 
         static bool IsGrassy(Vector3 at)
         {

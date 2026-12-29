@@ -108,6 +108,38 @@ namespace TinyWorld
         }
 
         [Test]
+        public void NoticeBoard_PaysTheSameForTheSamePaper()
+        {
+            for (int number = 1; number <= 60; number++)
+            {
+                Job job = NoticeBoard.Paper(number), again = NoticeBoard.Paper(number);
+                Assert.Greater(job.count, 0);
+                Assert.Greater(job.gold, 0);
+                Assert.AreEqual((job.kind, job.mat, job.count, job.gold), (again.kind, again.mat, again.count, again.gold));
+            }
+        }
+
+        [Test]
+        public void VillageGoods_FillEveryShelf()
+        {
+            var goods = AssetDatabase.LoadAssetAtPath<VillageGoods>("Assets/CHO/MapContent/Resources/Village Goods.asset");
+            Assume.That(goods != null, "TinyWorld/마을 물건 만들기를 아직 돌리지 않았습니다");
+            var database = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/RYU/Data/GameDatabase.asset");
+            foreach (var weapon in goods.weapons) Assert.IsTrue(weapon != null);
+            foreach (string shop in new[] { "잡화점", "산호 꽃집", "등불 가게", "용암 공방" })
+            {
+                var shelf = System.Array.Find(goods.shelves, s => s.shop == shop);
+                Assert.IsNotNull(shelf, shop);
+                Assert.AreEqual(shelf.props.Length, shelf.prices.Length, shop);
+                foreach (var prop in shelf.props)
+                {
+                    Assert.IsTrue(prop.sold && prop.bonus > 0f && prop.model != null, prop.displayName);
+                    Assert.AreSame(prop, database.PropNamed(prop.name));
+                }
+            }
+        }
+
+        [Test]
         public void EveryNpc_CanTalk()
         {
             var content = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CHO/MapContent/Map Content.prefab");

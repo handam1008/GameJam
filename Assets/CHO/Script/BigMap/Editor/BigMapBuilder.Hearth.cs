@@ -713,26 +713,61 @@ namespace TinyWorld
             lava.Put("Aqueduct Lava", t);
         }
 
+        [MenuItem("TinyWorld/온천 다시 만들기")]
+        static void SpringOnly()
+        {
+            Big.Begin();
+            var t = new GameObject("온천").transform;
+            HotSpring(t, Vector3.zero);
+            UnityEngine.Object.DestroyImmediate(t.gameObject);
+            AssetDatabase.SaveAssets();
+        }
+
         static void HotSpring(Transform t, Vector3 at)
         {
             var spa = Kit.Model("Hot Spring", kit =>
             {
-                void Pool(Vector3 p, float r, int stones, int seed) => kit.Within(p, 0f, () =>
+                // 돌을 두른 탕. 바닥에는 납작한 자갈이 깔려 물 밑으로 비친다. rim은 물가 돌의 높이, level은 물 높이
+                void Pool(Vector3 p, float r, float floor, float level, int stones, int seed) => kit.Within(p, 0f, () =>
                 {
-                    kit.Use("stone").Tint("6C5E66").Lathe(V(0, -1.2f, 0), 34, new[] { Kit.P(r * 1.12f, 0), Kit.P(r * 1.1f, 1.45f), Kit.P(r * 1.02f, 1.62f), Kit.P(r * 0.9f, 1.55f), Kit.P(r * 0.84f, 1.2f) });
-                    kit.Use("water#4FD0D4").Drum(V(0, 0.1f, 0), r * 0.92f, 0.2f, 36, 0.02f);
                     var random = new System.Random(seed);
-                    for (int i = 0; i < stones; i++) { float a = i * 360f / stones; float z = Mathf.Lerp(0.85f, 1.25f, (float)random.NextDouble()); kit.Use("stone").Tint(i % 3 == 0 ? "B5A7AD" : i % 3 == 1 ? "A0939A" : "8E8189").Ball(Quaternion.Euler(0, a, 0) * V(0, 0.42f, r * 1.04f), V(1.02f, 0.62f, 0.78f) * z, V((float)random.NextDouble() * 14f, a + (float)random.NextDouble() * 30f, 0), 10, 7); }
+                    float Next(float a, float b) => Mathf.Lerp(a, b, (float)random.NextDouble());
+                    kit.Use("stone").Surface(72, 14, (u, v) => { float a = u * Mathf.PI * 2f, k = r * 1.04f * v; return V(Mathf.Sin(a) * k, floor + (level - floor + 0.05f) * Mathf.Pow(v, 7f), Mathf.Cos(a) * k); }, (u, v) => Color.Lerp(Kit.Hex("5E7472"), Kit.Hex("C9BFAE"), v * v), true, false, 1);
+                    for (int i = 0; i < r * r * 2.3f; i++)
+                    {
+                        float a = i * 137.5f, far = r * 0.86f * Mathf.Sqrt((i + 0.5f) / (r * r * 2.3f)), size = Next(0.2f, 0.46f);
+                        kit.Use("shell").Tint(i % 4 == 0 ? "D8CDB8" : i % 4 == 1 ? "9FB0AA" : i % 4 == 2 ? "B8A695" : "7F918E").Ball(Quaternion.Euler(0, a, 0) * V(0, floor + 0.01f, far), V(size, Next(0.05f, 0.1f), size * Next(0.7f, 1f)), V(0, Next(0f, 180f), 0), 20, 9);
+                    }
+                    kit.Use("spring").Surface(72, 1, (u, v) => { float a = u * Mathf.PI * 2f; return V(Mathf.Sin(a) * r * v, level, Mathf.Cos(a) * r * v); }, null, true, false, 1);
+                    for (int i = 0; i < stones; i++)
+                    {
+                        float a = (i + Next(-0.18f, 0.18f)) * 360f / stones, size = Next(0.86f, 1.22f);
+                        string low = i % 3 == 0 ? "6E6169" : i % 3 == 1 ? "5F545C" : "7A6A68", high = i % 3 == 0 ? "C4B7B4" : i % 3 == 1 ? "A99CA0" : "B9A598";
+                        kit.Use("stone").Rock(Quaternion.Euler(0, a, 0) * V(0, level * 0.55f, r * 1.05f), V(r * 3.5f / stones, level * 0.5f + 0.2f, 0.62f) * size, low, high, seed * 40 + i, V(Next(-6f, 6f), a, Next(-5f, 5f)), 0.09f, i % 5 == 2 ? "7C9A4E" : null, 30, 20);
+                        if (i % 2 == 0) kit.Use("stone").Rock(Quaternion.Euler(0, a + 180f / stones, 0) * V(0, level * 0.2f, r * 1.05f + 0.62f), V(0.42f, 0.34f, 0.36f) * size, low, high, seed * 70 + i, V(0, Next(0f, 180f), 0), 0.12f, null, 22, 14);
+                    }
                 });
-                Pool(V(0, 0, 0), 5.2f, 13, 4);
-                Pool(V(5.4f, 0.35f, -4.4f), 2.6f, 9, 9);
-                kit.Use("wood").Tint("8FAE5A").Rod(V(3.9f, 1.7f, -3.4f), V(2.1f, 1.05f, -2f), 0.17f, 0.17f, 9);
-                kit.Use("water#8FE8EA").Tube(new[] { V(2.1f, 1f, -2f), V(1.8f, 0.7f, -1.8f), V(1.7f, 0.2f, -1.7f) }, q => 0.12f, 7);
-                kit.Use("wood").Tint("A87A50").Box(V(-1f, 0.1f, -7f), V(5.6f, 0.24f, 2.4f), default, 0.04f);
+                Pool(V(0, 0, 0), 5.2f, 0.05f, 0.62f, 19, 4);
+                Pool(V(5.4f, 0, -4.4f), 2.6f, 0.45f, 1.05f, 12, 9);
+                // 탕 안에 솟은 바위. 기대어 쉬기 좋다
+                kit.Use("stone").Rock(V(-2.05f, 0.42f, -1.25f), V(0.95f, 0.72f, 0.8f), "5F545C", "C4B7B4", 77, V(4f, 30f, -5f), 0.09f, "7C9A4E", 40, 26).Rock(V(-1.05f, 0.24f, -1.75f), V(0.5f, 0.42f, 0.46f), "6E6169", "B9A598", 78, V(0, 80f, 6f), 0.1f, null, 30, 20);
+                // 윗탕의 물이 대나무를 타고 아랫탕으로 떨어진다
+                kit.Within(Vector3.zero, 0f, () =>
+                {
+                    Vector3 from = V(4.35f, 1.62f, -3.55f), to = V(2.55f, 1.3f, -2.1f), along = (to - from).normalized;
+                    kit.Use("wood").Tint("9DB45E").Rod(from, to, 0.19f, 0.19f, 28);
+                    foreach (float k in new[] { 0.06f, 0.5f, 0.92f }) kit.Tint("7F9648").Tube(new[] { Vector3.Lerp(from, to, k) - along * 0.035f, Vector3.Lerp(from, to, k) + along * 0.035f }, q => 0.21f, 28);
+                    kit.Use("paint").Tint("3E4A2C").Tube(new[] { to - along * 0.01f, to + along * 0.012f }, q => 0.15f, 24);
+                    foreach (int s in new[] { -1, 1 }) kit.Use("wood").Tint("7A5638").Rod(V(3.25f, 0.2f, -2.65f) + V(0.62f, 0, 0.78f) * (0.42f * s), V(3.25f, 1.55f, -2.65f) - V(0.62f, 0, 0.78f) * (0.16f * s), 0.06f, 0.05f, 16);
+                    var way = V(along.x, 0, along.z).normalized;
+                    kit.Use("spring").Tube(Enumerable.Range(0, 12).Select(i => { float q = i / 11f; return to + way * (0.5f * q) + V(0, -0.68f * q * q, 0); }).ToArray(), q => 0.13f + 0.05f * q, 24);
+                });
+                // 나무 발판
+                for (int i = 0; i < 9; i++) kit.Use("wood").Tint(i % 3 == 0 ? "A87A50" : i % 3 == 1 ? "B98A5E" : "9C6F48").Box(V(-3.6f + i * 0.64f, 0.12f, -7.2f), V(0.6f, 0.2f, 2.4f), V(0, (i * 5 % 3 - 1) * 0.5f, 0), 0.035f);
                 kit.Within(V(-6.8f, 0.2f, -3.2f), -45f, () =>
                 {
-                    foreach (int s in new[] { -1, 1 }) kit.Use("wood").Tint("6E472D").Rod(V(1.3f * s, 0, 0), V(1.3f * s, 1.7f, 0), 0.07f, 0.06f, 7);
-                    kit.Rod(V(-1.5f, 1.62f, 0), V(1.5f, 1.62f, 0), 0.055f, 0.055f, 7);
+                    foreach (int s in new[] { -1, 1 }) kit.Use("wood").Tint("6E472D").Rod(V(1.3f * s, 0, 0), V(1.3f * s, 1.7f, 0), 0.07f, 0.06f, 18);
+                    kit.Rod(V(-1.5f, 1.62f, 0), V(1.5f, 1.62f, 0), 0.055f, 0.055f, 18);
                     foreach (var (x, c) in new[] { (-0.8f, "FFF7EC"), (0.05f, "FF9D8A"), (0.85f, "8FD3E8") }) kit.Use("paint").Tint(c).Box(V(x, 1.2f, 0), V(0.62f, 0.9f, 0.12f), default, 0.03f);
                 });
                 // 온천 정자
@@ -741,7 +776,7 @@ namespace TinyWorld
                     foreach (int s in new[] { -1, 1 }) foreach (int e in new[] { -1, 1 }) kit.Use("wood").Tint("5A3D33").Box(V(s * 2.6f, 1.7f, 6.4f + e * 1.2f), V(0.26f, 3.6f, 0.26f), default, 0.04f);
                     TileRoof(kit, V(0f, 3.4f, 6.4f), 6.8f, 4.4f, 1.6f, "3F8078", 91, "3A2E38", 4);
                 });
-            }, true, p => { Smoke(p, V(0, 1.2f, 0), 4.2f, Color.white.Alpha(0.34f), 5f, 1.1f, V(6.5f, 0.3f, 6.5f), 6f); Lamp(p, V(0, 2.5f, 0), Big.Hex("7FE6E6"), 12f, 4f); });
+            }, true, p => { Smoke(p, V(0, 1.1f, 0), 2.6f, Color.white.Alpha(0.24f), 6f, 0.8f, V(7f, 0.2f, 7f), 5f); Lamp(p, V(0, 2.5f, 0), Big.Hex("7FE6E6"), 12f, 4f); });
             Set(spa, t, at, 1f, 0f);
         }
     }

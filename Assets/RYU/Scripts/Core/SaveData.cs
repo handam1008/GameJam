@@ -88,6 +88,8 @@ namespace TinyWorld
         public int creaturesCaught, propsCaught, births;
         public bool openedVivarium, summoned;
         public int[] crafts;
+        public int[] blueprints;
+        public int held = -1;
         public float[] mats;
         public CreatureRecord[] slots, box;
         public EggRecord[] eggs;

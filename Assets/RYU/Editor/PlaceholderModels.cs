@@ -96,54 +96,15 @@ namespace TinyWorld
 
         public static GameObject Friend(string name) => AssetDatabase.LoadAssetAtPath<GameObject>($"{Root}/Models/Friends/{name}Snail.prefab");
 
-        public static GameObject Crown() => Prefab($"{Root}/Prefabs/Crown.prefab", t =>
-        {
-            Wobble(t, 1f, default, V(0, 0.03f, 0), default, V(0, 40, 0));
-            Part("Torus", t, V(0, 0.16f, 0), V(0.62f, 1.5f, 0.62f), Gold);
-            for (int i = 0; i < 5; i++)
-            {
-                var turn = Quaternion.Euler(0, i * 72, 0);
-                Part("Cone", t, turn * V(0, 0.18f, 0.27f), V(0.17f, 0.3f, 0.12f), Gold, (turn * Quaternion.Euler(12, 0, 0)).eulerAngles);
-                Part("Ball", t, turn * V(0, 0.5f, 0.34f), 0.1f, Bright(Element.Fire));
-            }
-        });
+        public static GameObject Crown() => Meadow($"{Root}/Prefabs/Crown.prefab", MeadowProps.Crown);
 
-        public static GameObject Saddle() => Prefab($"{Root}/Prefabs/Saddle.prefab", t =>
-        {
-            var cloth = Toon("SaddleCloth", Color.Lerp(Palette.Danger, Palette.Fire, 0.3f));
-            Part("Ball", t, V(0, -0.06f, 0), V(0.86f, 0.22f, 0.78f), cloth);
-            Part("Ball", t, V(0, 0.04f, 0), V(0.56f, 0.2f, 0.56f), Wood);
-            Part("Ball", t, V(0, 0.16f, -0.27f), V(0.46f, 0.3f, 0.14f), WoodDark, V(-18, 0, 0));
-            Part("Ball", t, V(0, 0.2f, 0.28f), V(0.12f, 0.26f, 0.12f), Gold);
-            foreach (int s in new[] { -1, 1 })
-            {
-                Part("Rod", t, V(0.42f * s, -0.24f, 0.06f), V(0.05f, 0.34f, 0.05f), WoodDark, V(0, 0, 10 * s));
-                Part("Torus", t, V(0.45f * s, -0.44f, 0.06f), V(0.18f, 0.5f, 0.18f), Gold, V(90, 0, 0));
-            }
-        });
+        public static GameObject Saddle() => Meadow($"{Root}/Prefabs/Saddle.prefab", MeadowProps.Saddle);
 
         public static GameObject Egg() => Meadow($"{Root}/Prefabs/Egg.prefab", MeadowProps.Egg);
 
-        public static GameObject Berry() => Prefab($"{Root}/Prefabs/Berry.prefab", t =>
-        {
-            Part("Ball", t, V(0, 0.3f, 0), V(1f, 0.66f, 0.95f), LeafDark);
-            Part("Ball", t, V(0.26f, 0.36f, 0.1f), V(0.6f, 0.5f, 0.6f), Leaf);
-            var fruit = Toon("BerryFruit", Palette.Danger, null, 0f, 0.25f);
-            for (int i = 0; i < 8; i++)
-            {
-                var turn = Quaternion.Euler(-18 - i % 3 * 22, i * 45, 0);
-                Part("Ball", t, V(0, 0.32f, 0) + Vector3.Scale(turn * Vector3.forward, V(0.54f, 0.4f, 0.52f)), 0.2f, fruit);
-            }
-        });
+        public static GameObject Berry() => Meadow($"{Root}/Prefabs/Berry.prefab", MeadowProps.Berry);
 
-        public static GameObject Cake() => Prefab($"{Root}/Prefabs/Cake.prefab", t =>
-        {
-            Part("Rod", t, V(0, 0.04f, 0), V(1.2f, 0.05f, 1.2f), Leaf);
-            for (int i = 0; i < 3; i++) Part("Ball", t, Quaternion.Euler(0, i * 120, 0) * V(0, 0.26f, 0.27f), V(0.5f, 0.42f, 0.5f), White);
-            Part("Ball", t, V(0, 0.56f, 0), V(0.52f, 0.44f, 0.52f), White);
-            Part("Ball", t, V(0, 0.7f, 0), V(0.44f, 0.24f, 0.44f), Gold);
-            foreach (float a in new[] { 20f, 150f, 260f }) Part("Ball", t, Quaternion.Euler(0, a, 0) * V(0, 0.54f, 0.23f), V(0.12f, 0.3f, 0.1f), Gold);
-        });
+        public static GameObject Cake() => Meadow($"{Root}/Prefabs/Cake.prefab", MeadowProps.Cake);
 
         public static GameObject Chest(bool open) => Meadow($"{Root}/Prefabs/{(open ? "ChestOpen" : "ChestClosed")}.prefab", t => MeadowProps.Chest(t, open));
 

@@ -27,6 +27,7 @@ namespace TinyWorld
             running = true;
             score = 0;
             Light(0);
+            PopIn.Show(rings);
             Sfx.Play(Sound.Wind, 0.7f);
             GameUI.Instance.Toast("활공대에서 뛰어 고리를 차례로 지나가세요");
         }
@@ -34,6 +35,7 @@ namespace TinyWorld
         void End()
         {
             running = false;
+            PopIn.Hide(rings);
             Light(rings.Length);
         }
 
@@ -50,7 +52,8 @@ namespace TinyWorld
         {
             var player = Game.player;
             var motor = (IMotor)player;
-            if (!Game.CanControl) { if (flying) Land(); return; }
+            // 화면을 열어 둔 동안에는 바람만 멎고, 닫으면 이어서 난다
+            if (!Game.CanControl) { wind.Push = Vector3.zero; return; }
             float far = Vector3.Distance(player.transform.position, deck.position);
             if (!warned && far < 9f)
             {

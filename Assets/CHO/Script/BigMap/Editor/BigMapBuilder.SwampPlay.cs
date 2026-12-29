@@ -18,16 +18,20 @@ namespace TinyWorld
         {
             var shrine = SunkenShrine(swamp);
             shrine.lamps = DeadLamps.Select(q => DeadLamp(swamp, shrine, q.title, q.x, q.z)).ToArray();
-            LanternTown(swamp, shrine);
+            LanternTown(swamp);
             LampRoad(swamp);
             TrailSlugs(swamp);
             Rain(swamp);
+            HeldLantern(swamp);
+        }
 
+        // 늪 등불을 받으면 옆에서 따라다니는 등
+        static void HeldLantern(Transform swamp)
+        {
             var held = Group("늪 등불", swamp).gameObject.AddComponent<SwampLantern>();
             held.lantern = Set(Kit.Model("Swamp Lantern", kit =>
             {
-                LampHead(kit, V(0, 0, 0), "FFC03A", "5E3C26", 0.2f);
-                kit.Use("paint").Tint("5E3C26").Ring(V(0, 0.42f, 0), 0.1f, 0.022f, V(90, 0, 0), 16, 6);
+                PaperLamp(kit, V(0, 0, 0), "FFC03A", "5E3C26", 0.22f);
             }, false, t => Lamp(t, V(0, 0.1f, 0), Big.Hex("FFC060"), 15f, 7f)), held.transform, Vector3.zero);
             held.lantern.gameObject.SetActive(false);
         }
@@ -98,7 +102,10 @@ namespace TinyWorld
 
         // ---------- 등불마을 ----------
 
-        static void LanternTown(Transform swamp, SwampShrine shrine)
+        // 뱃사공의 배가 닿는 버섯마을 쪽 강가
+        static CurrentStop.Goal ToMeadow() => new CurrentStop.Goal { name = "버섯마을 강가 나루", help = "이슬 초원. 처음 마을 바로 옆이에요", at = WorldLayout.OnGround(new Vector2(-45.5f, -41f)) + V(0, 0.2f, 0), yaw = 90f };
+
+        static void LanternTown(Transform swamp)
         {
             const float deck = 1.46f;
             var c = P(618, 1064);
@@ -107,26 +114,20 @@ namespace TinyWorld
             // 집을 놓은 자리와 방향은 LanternVillage와 같다
             Transform House(string title, float hx, float hy, float fx, float fy) => Group(title, town, town.InverseTransformPoint(World(hx, hy)), V(0, Toward(World(hx, hy), World(fx, fy)), 0));
             void Guest(Transform t, string friend, Vector3 at, float yaw, float scale = 1.2f) { var snail = Set(M.Friend(friend), Group("Friend", t, at, V(0, yaw, 0)), Vector3.zero, scale); Wobble(snail, 1.6f, V(0, 0, 1.2f), default, V(-0.012f, 0.022f, -0.012f), default, t.position.x + t.position.z); }
-            Vector3 door = V(-0.5f, 0.3f, 3f);
+            Vector3 door = V(-1.35f, 0.3f, 3.1f);
 
             var chief = House("촌장 집", 586.6f, 1080.2f, 590.2f, 1073f);
-            Guest(chief, "Ground", V(0.8f, 0, 2.6f), -8f);
-            Spot<SwampChief>(chief, "촌장 집", door, 3.2f).shrine = shrine;
+            Enter(chief, SwampChiefRoom(), door);
 
             var lantern = House("등불 가게", 593.5f, 1057.6f, 600.6f, 1066.8f);
-            Guest(lantern, "Fire", V(0.8f, 0, 2.6f), -8f);
-            Spot<LanternShop>(lantern, "등불 가게", door, 3.2f);
+            Display(lantern, "PaperStand", V(-2.5f, 0, 2.9f)); Display(lantern, "LotusLamp", V(2.5f, 0, 2.9f), 0.9f);
+            Enter(lantern, LanternRoom(), door);
 
-            var herb = House("약초 집", 643.4f, 1057.2f, 636.4f, 1064.4f);
-            Guest(herb, "Nomal", V(0.9f, 0, 2.6f), -8f);
-            Spot<HerbShop>(herb, "약초 집", door, 3.2f);
-
-            var rest = House("쉼터", 648.6f, 1076.2f, 646.4f, 1084.4f);
-            Guest(rest, "Ground", V(0.8f, 0, 2.6f), -8f);
-            Spot<SnailInn>(rest, "쉼터", door, 3.2f);
+            var rest = House("머드 쉼터", 648.6f, 1076.2f, 646.4f, 1084.4f);
+            Set(MudTub(), rest, V(2.75f, 0, 2.95f));
+            Enter(rest, MudRestRoom(), door);
 
             var boat = House("뱃사공", 634.6f, 1092.6f, 632.6f, 1084.2f);
-            Guest(boat, "Water", V(1f, 0, 2.6f), -8f);
 
             // 노점은 서쪽 길로 들어오는 어귀에 있다
             var at = Spot(town, 577f, 1063.6f, 1.4f);
@@ -144,7 +145,6 @@ namespace TinyWorld
             };
 
             // 배: 등불마을 ↔ 버섯마을
-            var bank = WorldLayout.OnGround(new Vector2(-45.5f, -41f));
             var dock = Group("강가 나루", swamp, V(-51.5f, 0.55f, -41f), V(0, -90, 0));
             Set(Kit.Model("Ferry Pier", kit =>
             {
@@ -157,14 +157,32 @@ namespace TinyWorld
             Wobble(hull, 0.6f, V(1.4f, 0f, 1.8f), V(0f, 0.04f, 0f));
             Guest(dock, "Water", V(-0.7f, 0.1f, 1f), 180f);
 
-            var here = Spot<CurrentStop>(boat, "뱃사공", door, 3.2f);
-            here.words = "마을 사이를 다니는 배예요. 어디로 갈까요?";
-            here.goals = new[] { new CurrentStop.Goal { name = "버섯마을 강가 나루", help = "이슬 초원. 처음 마을 바로 옆이에요", at = bank + V(0, 0.2f, 0), yaw = 90f } };
+            Show(boat, SlingModel(), V(-2.85f, 0, 2.9f), 1.5f, "6F7A70", "E9B949", 1.5f);
+            Enter(boat, BoatmanRoom(), door);
             var there = Spot<CurrentStop>(dock, "강가 나루", V(0.2f, 0.3f, -0.8f), 3.2f);
             there.words = "마을 사이를 다니는 배예요. 어디로 갈까요?";
             var land = World(632.6f, 1084.2f);
             there.goals = new[] { new CurrentStop.Goal { name = "등불마을", help = "안개 늪. 독웅덩이와 짙은 안개를 조심하세요", at = land + V(0, 0.3f, 0), yaw = Toward(land, World(617.4f, 1080f)) } };
+
+            Vector3 Deck(float x, float y) => town.InverseTransformPoint(World(x, y));
+            Vector3 Hub(float degrees, float r) => Deck(617.4f, 1080f) + Quaternion.Euler(0, degrees, 0) * V(0, 0, r);
+            Residents(town, new[]
+            {
+                "초록 달팽이: 등불 가게에서 늪 등불을 그냥 나눠 준대요.", "초록 달팽이: 뱃사공이 만든 새총은 돌이 두 번이나 튀어요!", "초록 달팽이: 머드 쉼터의 진흙은 껍데기에 정말 좋아요.",
+                "초록 달팽이: 안개가 짙을 땐 등불을 따라 걸으세요.", "초록 달팽이: 촌장님이 꺼진 등불을 걱정하고 계세요."
+            },
+                Route(Hub, (20f, 4f), (70f, 4f), (115f, 4f)), Route(Hub, (215f, 4f), (260f, 4f)), Route(Deck, (593f, 1073.7f), (600f, 1075.8f), (606f, 1077.2f)), Route(Deck, (627f, 1081.3f), (634f, 1082.3f), (641f, 1083.4f)),
+                Route(Deck, (627f, 1043.6f), (616.6f, 1042.4f), (606f, 1044.6f)), Route(Deck, (619f, 1099f), (622.4f, 1104f), (630f, 1106.4f)), Route(Deck, (626f, 1065.5f), (630f, 1058.5f), (633f, 1053.2f)));
         }
+
+        // 머드 쉼터 앞의 진흙 목욕통
+        static GameObject MudTub() => Kit.Model("Mud Tub", kit =>
+        {
+            for (int i = 0; i < 18; i++) kit.Use("wood").Tint(i % 3 == 0 ? "8A6E4C" : i % 3 == 1 ? "A2855F" : "967A56").Box(Quaternion.Euler(0, i * 20f, 0) * V(0, 0.3f, 0.62f), V(0.215f, 0.62f, 0.07f), V(0, i * 20f, 0), 0.02f);
+            foreach (float y in new[] { 0.12f, 0.48f }) kit.Use("paint").Tint("B98A4A").Ring(V(0, y, 0), 0.665f, 0.022f, default, 48, 8);
+            kit.Use("paint").Ball(V(0, 0.5f, 0), V(0.6f, 0.07f, 0.6f), default, 40, 12, d => Color.Lerp(Kit.Hex("5E4632"), Kit.Hex("9A7650"), 0.5f + 0.5f * Mathf.Sin(Mathf.Sqrt(d.x * d.x + d.z * d.z) * 14f)));
+            foreach (var (x, z, r) in new[] { (0.2f, 0.12f, 0.12f), (-0.24f, 0.2f, 0.08f), (-0.05f, -0.26f, 0.1f), (0.32f, -0.2f, 0.06f) }) kit.Tint("A8845C").Ball(V(x, 0.55f, z), V(r, r * 0.8f, r), default, 22, 14);
+        }, true, t => Smoke(t, V(0, 0.8f, 0), 0.8f, Kit.Hex("F2EAD8").Alpha(0.3f), 2f, 0.6f, V(0.5f, 0.1f, 0.5f), 3f));
 
         // ---------- 물에 잠긴 사당 ----------
 

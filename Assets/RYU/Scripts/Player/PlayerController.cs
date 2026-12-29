@@ -143,7 +143,9 @@ namespace TinyWorld
             transform.SetPositionAndRotation(position, rotation);
         }
         void IMotor.Face(Vector3 direction, float speed) => Face(direction, speed);
-        void IStriker.Strike(Combatant target) => target.TakeDamage(Attack, Element.None, this);
+        void IStriker.Strike(Combatant target, float share) => target.TakeDamage(Attack * share, game.Workshop.Weapon.element, this);
+        void IStriker.Launch(ShotKind kind, Vector3 from, Vector3 direction, float share, Combatant target) =>
+            WeaponShot.Launch(kind, this, game.Workshop.Weapon, Attack * share, from, direction, target);
         void IStriker.Shoot(Vector3 from, Vector3 direction, float speed, float range, Combatant target) =>
             Projectile.Launch(this, from, direction, speed, Attack, Element.None, target, game.database.cotton, range / speed);
 

@@ -41,6 +41,16 @@ namespace TinyWorld
             GameManager.Instance.TogglePage(Page.Talk);
         }
 
+        /// <summary>대화 파일 없이 바로 하는 말</summary>
+        public void Open(string name, string[] lines, params TalkOption[] options)
+        {
+            npc = null;
+            speaker.text = name;
+            foreach (var option in options) Link(option);
+            Say(lines, options.ToList());
+            GameManager.Instance.TogglePage(Page.Talk);
+        }
+
         void Say(string[] lines, List<TalkOption> options)
         {
             this.lines = lines;
@@ -118,7 +128,7 @@ namespace TinyWorld
 
         void Close()
         {
-            npc.Remember();
+            if (npc != null) npc.Remember();
             GameManager.Instance.ClosePage();
         }
     }

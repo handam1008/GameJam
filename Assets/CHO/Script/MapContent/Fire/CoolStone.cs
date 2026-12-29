@@ -3,10 +3,11 @@ using UnityEngine;
 
 namespace TinyWorld
 {
-    /// <summary>화구 문에 끼우는 식은 돌. 아직 뜨거우면 몇 번 두드려 식혀야 집을 수 있다.</summary>
+    /// <summary>화산에서 난 식은 돌. 깨면 용암 이빨 검의 재료가 나온다. 아직 뜨거우면 몇 번 두드려 식혀야 집을 수 있다.</summary>
     public class CoolStone : Landmark
     {
         public const int Needed = 2;
+        const int Rubble = 8, Embers = 3;
         static readonly string[] keys = { "식은 돌 대장간", "식은 돌 동굴" };
 
         [Tooltip("keys에서 몇 번째 돌인지")] public int number;
@@ -41,8 +42,10 @@ namespace TinyWorld
             if (left > 0) { Knock(); return true; }
             Game.Places[keys[number]] = 1;
             Finish();
+            Game.Vivarium.Give(Mat.Stone, Rubble);
+            Game.Vivarium.Give(Mat.Glow, Embers);
             Sfx.Play(Sound.Birth, 0.8f, 0f);
-            GameUI.Instance.Banner($"식은 돌 {Count}/{Needed}", Count < Needed ? "잿불 화구의 문에 끼우는 돌입니다. 하나가 더 있습니다" : "잿불 화구의 문을 열 수 있습니다");
+            GameUI.Instance.Banner($"식은 돌 {Count}/{Needed}", $"돌 {Rubble}개와 빛가루 {Embers}개를 얻었습니다. 용암 이빨 검의 재료입니다");
             return true;
         }
 

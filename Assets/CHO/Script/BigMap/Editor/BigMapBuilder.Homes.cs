@@ -19,6 +19,8 @@ namespace TinyWorld
             public string prefab, title;
             public float size = 1f;
             public Func<GameObject> room;
+            // 닫힌 집은 모양만 있고 들어가지 못한다
+            public bool closed;
         }
 
         static Home[] MeadowHomes => new[]
@@ -27,7 +29,7 @@ namespace TinyWorld
             new Home { prefab = "House Net", title = "그물 공방", room = NetRoom },
             new Home { prefab = "House Shop", title = "잡화점", room = ShopRoom },
             new Home { prefab = "House Rest", title = "달팽이 쉼터", size = 1.08f, room = RestRoom },
-            new Home { prefab = "House Hatchery", title = "알 부화장", size = 1.04f, room = HatcheryRoom }
+            new Home { prefab = "House Hatchery", title = "알 부화장", size = 1.04f, room = HatcheryRoom, closed = true }
         };
 
         // 씬은 건드리지 않고 프리팹만 고친다. 이 프리팹을 쓰는 씬에는 저절로 나타난다
@@ -43,14 +45,17 @@ namespace TinyWorld
             var root = PrefabUtility.LoadPrefabContents(path);
             foreach (var old in root.transform.Cast<Transform>().Where(c => c.name == "Sign" || c.name == "Plank" || c.name == "Door").ToArray()) Object.DestroyImmediate(old.gameObject);
 
-            float r = 2.7f * home.size * 1.06f;
-            var door = Group("Door", root.transform, V(0, 0, 0));
-            var mark = door.gameObject.AddComponent<HouseDoor>();
-            mark.kind = LandmarkKind.Door;
-            mark.title = home.title;
-            mark.point = Group("Step", door, V(0, 0.2f, r + 2.4f));
-            mark.reach = 3.1f;
-            mark.room = room.GetComponent<HouseRoom>();
+            if (!home.closed)
+            {
+                float r = 2.7f * home.size * 1.06f;
+                var door = Group("Door", root.transform, V(0, 0, 0));
+                var mark = door.gameObject.AddComponent<HouseDoor>();
+                mark.kind = LandmarkKind.Door;
+                mark.title = home.title;
+                mark.point = Group("Step", door, V(0, 0.2f, r + 2.4f));
+                mark.reach = 3.1f;
+                mark.room = room.GetComponent<HouseRoom>();
+            }
             PrefabUtility.SaveAsPrefabAsset(root, path);
             PrefabUtility.UnloadPrefabContents(root);
         }
@@ -59,7 +64,7 @@ namespace TinyWorld
 
         static GameObject Room(string name, string tone, Action<Kit> build, Action<Transform> more, Action<Kit> own = null, string glow = "FFC98A") => Big.Prefab("Room " + name, t =>
         {
-            var room = t.gameObject.AddComponent<HouseRoom>();
+            if (!t.TryGetComponent(out HouseRoom room)) room = t.gameObject.AddComponent<HouseRoom>();
             room.arrive = Group("Arrive", t, V(0, 0.05f, RoomR - 3.8f));
             room.exit = Group("Exit", t, V(0, 0.2f, RoomR - 0.9f));
 
@@ -93,9 +98,9 @@ namespace TinyWorld
 
         static void Around(Kit kit, float degrees, float r, Action build) => kit.Within(Quaternion.Euler(0, degrees, 0) * V(0, 0, r), degrees + 180f, build);
 
-        static void RoomShell(Kit kit, string tone)
+        // 나무판을 어긋나게 깐 둥근 마루
+        static void Planks(Kit kit, params string[] planks)
         {
-            string[] planks = { "B98A5E", "C79A68", "AD7F54", "C08F60" };
             for (int i = -10; i <= 10; i++)
             {
                 float x = i * 0.62f, half = Mathf.Sqrt(Mathf.Max(0f, (RoomR + 0.1f) * (RoomR + 0.1f) - x * x));
@@ -104,6 +109,11 @@ namespace TinyWorld
                 kit.Use("wood").Tint(planks[(i + 20) % 4]).Box(V(x, -0.1f, (joint - half) / 2f), V(0.605f, 0.2f, joint + half - 0.02f), default, 0.012f);
                 kit.Tint(planks[(i + 22) % 4]).Box(V(x, -0.1f, (joint + half) / 2f), V(0.605f, 0.2f, half - joint - 0.02f), default, 0.012f);
             }
+        }
+
+        static void RoomShell(Kit kit, string tone)
+        {
+            Planks(kit, "B98A5E", "C79A68", "AD7F54", "C08F60");
             kit.Use("paint").Surface(60, 8, (u, v) => { float a = u * Mathf.PI * 2f, r = RoomR * (1f + 0.025f * Mathf.Sin(v * Mathf.PI)); return V(Mathf.Sin(a) * r, v * (RoomH + 0.1f), Mathf.Cos(a) * r); }, (u, v) => Color.Lerp(Kit.Hex("CDB48A"), Kit.Hex("FBEBCB"), v * 1.5f), true, false, 1);
             for (int i = 1; i < 44; i++)
             {
@@ -258,6 +268,13 @@ namespace TinyWorld
         }, t =>
         {
             Guest(t, "Nomal", V(0, 0.68f, -4.4f), 0f, 0.95f);
+            var chief = Spot<VillageChief>(Group("촌장", t), "촌장 집", V(0, 0.2f, -0.9f), 3f, false);
+            chief.village = "버섯마을";
+            chief.hello = new[]
+            {
+                "버섯마을에 온 걸 환영해요! 나는 이 마을 촌장이에요.", "잡화점에서는 비바리움 꾸미기 용품을 팔고, 쉼터에서는 다친 달팽이를 모두 낫게 해 줘요.",
+                "집 옆 밭의 양배추는 마음껏 뽑아 가요. 달팽이가 아주 좋아한답니다.", "괜찮다면 마을 일을 조금 도와줄래요?"
+            };
             Box(t, V(0, 0.5f, -0.9f), V(2.2f, 1.05f, 2.2f)); Box(t, V(0, 1.2f, -4.7f), V(2f, 2.4f, 2f));
             Solid(t, -90f, RoomR - 0.6f, 3f, 2.2f, 1.3f); Solid(t, 142f, RoomR - 0.5f, 2.5f, 2.7f, 0.7f); Solid(t, -142f, RoomR - 0.5f, 2.5f, 2.7f, 0.7f); Solid(t, 90f, RoomR - 0.9f, 2.3f, 1f, 1f);
             Lamp(t, V(-RoomR + 1.5f, 0.9f, 0), Big.Hex("FF8A3A"), 5.5f, 6f);
@@ -315,6 +332,7 @@ namespace TinyWorld
         }, t =>
         {
             Guest(t, "Water", V(2.9f, 0.02f, -1.7f), -48f, 1.05f);
+            Spot<NetWorkshop>(Group("그물 작업대", t), "그물 공방", V(0, 0.2f, -1.4f), 3f, false);
             Box(t, V(0, 0.5f, -2.6f), V(4.3f, 1.1f, 1.4f));
             Solid(t, 138f, RoomR - 0.5f, 2.5f, 2.6f, 0.7f); Solid(t, -138f, RoomR - 1f, 1.1f, 1.2f, 1.1f); Box(t, V(-3.9f, 0.5f, 3.2f), V(1.8f, 1f, 1.6f), 40f);
         });
@@ -351,6 +369,10 @@ namespace TinyWorld
         }, t =>
         {
             Guest(t, "Cheating", V(-0.1f, 0.45f, -3.2f), 0f, 1.1f);
+            var shop = Spot<DecorShop>(Group("계산대", t), "잡화점", V(0, 0.2f, -1.2f), 2.9f, false);
+            shop.shelf = "잡화점";
+            shop.buys = true;
+            shop.words = "비바리움을 꾸밀 물건을 팔아요. 남는 재료와 양배추는 골드로 사 드릴게요.";
             Box(t, V(0, 0.55f, -1.9f), V(4.9f, 1.15f, 1.2f)); Solid(t, 180f, RoomR - 0.5f, 3.5f, 2.8f, 0.7f); Solid(t, 128f, RoomR - 0.5f, 2.3f, 2.4f, 0.7f); Solid(t, -128f, RoomR - 0.5f, 2.3f, 2.4f, 0.7f);
             foreach (int s in new[] { -1, 1 }) { Box(t, V(4.05f * s, 0.4f, 2.25f), V(1.1f, 0.8f, 2.5f), -12f * s); Box(t, V(2.5f * s, 0.5f, 4.6f), V(0.9f, 1.05f, 0.9f)); }
         });
@@ -390,6 +412,7 @@ namespace TinyWorld
             Pot(kit, V(3.5f, 0, 4f), 1f, 2); Pot(kit, V(-3.5f, 0, 4.1f), 0.9f, 7);
         }, t =>
         {
+            Spot<SnailInn>(Group("침대", t), "달팽이 쉼터", V(0, 0.2f, -1.1f), 3.2f, false);
             Guest(t, "Moon", V(-3.6f, 0.36f, -1.4f), 65f, 0.8f); Guest(t, "Wind", V(3.6f, 0.36f, -1.4f), -65f, 0.8f);
             foreach (var (x, z) in new[] { (-3.7f, -1.5f), (0f, -4.2f), (3.7f, -1.5f) }) { var bed = Group("Bed", t, V(x, 0.2f, z)).gameObject.AddComponent<CapsuleCollider>(); bed.radius = 1.3f; bed.height = 0.5f; Object.DestroyImmediate(bed); Box(t, V(x, 0.17f, z), V(2.3f, 0.34f, 2.3f), 45f); }
             foreach (int s in new[] { -1, 1 }) Box(t, V(2.2f * s, 0.5f, -3.7f), V(0.7f, 1f, 0.7f));

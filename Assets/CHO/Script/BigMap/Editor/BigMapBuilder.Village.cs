@@ -267,7 +267,9 @@ namespace TinyWorld
             }
         }
 
-        static GameObject Cabbage() => Kit.Model("Cabbage", kit =>
+        static GameObject Cabbage() => Kit.Model("Cabbage", CabbageShape, false, t => t.gameObject.AddComponent<CabbagePlant>().reach = 2.6f);
+
+        static void CabbageShape(Kit kit)
         {
             kit.Use("paint").Tint("C6E27A").Ball(V(0, 0.42f, 0), V(0.4f, 0.38f, 0.4f), default, 14, 9);
             for (int ring = 0; ring < 2; ring++)
@@ -281,7 +283,7 @@ namespace TinyWorld
                         return V(x * w, up + x * x * 0.1f + 0.025f * Mathf.Sin(x * 9f), out_ - x * x * 0.13f);
                     }, (u, v) => Color.Lerp(Kit.Hex("8FC457"), Kit.Hex(ring == 0 ? "C2E07C" : "6FAE48"), v) * (Mathf.Abs(u - 0.5f) < 0.07f ? 1.18f : 1f), false, false, 1));
                 }
-        });
+        }
 
         static void MushroomVillage()
         {
