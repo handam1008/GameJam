@@ -99,6 +99,15 @@ namespace TinyWorld
         }
 
         [Test]
+        public void KillerSnail_OnlyComesFromSurvivingThirtyMinutes()
+        {
+            var content = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CHO/MapContent/Map Content.prefab");
+            Assert.AreEqual(1800f, content.GetComponentInChildren<KillerSnail>().friendSeconds);
+            var database = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/RYU/Data/GameDatabase.asset");
+            Assert.IsTrue(database.SpeciesNamed("Snail_Killer").notWild);
+        }
+
+        [Test]
         public void EveryNpc_CanTalk()
         {
             var content = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CHO/MapContent/Map Content.prefab");

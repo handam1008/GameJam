@@ -6,12 +6,14 @@ namespace TinyWorld
 {
     public class KillerSnail : SnailNpc
     {
-        const string ChaseKey = "killer.chase";
+        const string ChaseKey = "killer.chase", EscapedKey = "killer.escaped", FriendKey = "killer.friend";
         const float Speed = 1.2f, ClimbSpeed = 1.5f, Touch = 1.6f, TouchHeight = 2.5f, Near = 4f;
         const float StartDistance = 60f, DoorDistance = 6f, ShoutRange = 25f, SideView = 40f;
 
         [Tooltip("친구가 되면 꺼내 드는 칼")] public Transform[] knives;
         [Tooltip("가까이 쫓아오면서 하는 말")] public string[] shouts;
+        [Tooltip("집 밖에서 이만큼(초) 잡히지 않으면 친구가 되어 살인달팽이를 얻는다. 시험할 때는 짧게")] public float friendSeconds = 1800f;
+        [Tooltip("버틴 시간을 알려 주는 간격(초)")] public float noticeSeconds = 600f;
 
         bool shown = true, killed;
         float shoutLeft;
@@ -24,6 +26,7 @@ namespace TinyWorld
         protected override void Start()
         {
             base.Start();
+            if (Game.Notes.Has(FriendKey)) { gameObject.SetActive(false); return; }
             foreach (var knife in knives) knife.gameObject.SetActive(Chasing);
             if (Chasing) Show(false);
         }
@@ -54,6 +57,28 @@ namespace TinyWorld
             if (!shown || killed && Vector3.Distance(transform.position, Goal) < StartDistance) Appear();
             killed = false;
             Chase();
+            if (HouseDoor.Inside == null && !Game.player.IsDown) Escape();
+        }
+
+        void Escape()
+        {
+            float before = Game.Notes.Has(EscapedKey) ? Game.Notes.Read(EscapedKey) : 0f, now = before + Time.deltaTime;
+            Game.Notes.Write(EscapedKey, now);
+            if (now >= friendSeconds) { Befriend(); return; }
+            if (before == 0f) GameUI.Instance.Toast($"{dialogue.speaker}에게 {Span(friendSeconds)} 동안 잡히지 마세요");
+            else if (noticeSeconds > 0f && (int)(before / noticeSeconds) < (int)(now / noticeSeconds))
+                GameUI.Instance.Toast($"{dialogue.speaker}에게서 {Span(now)} 버텼습니다. {Span(friendSeconds - now)} 남았습니다");
+        }
+
+        static string Span(float seconds) => seconds >= 60f ? $"{Mathf.RoundToInt(seconds / 60f)}분" : $"{Mathf.CeilToInt(seconds)}초";
+
+        void Befriend()
+        {
+            Game.Notes.Write(FriendKey, 1f);
+            Fx.LevelUp(transform.position, 1.8f);
+            Game.Befriend(Game.database.SpeciesNamed("Snail_Killer"));
+            GameUI.Instance.Banner(dialogue.speaker, "끝까지 잡히지 않아 진짜 친구가 되었습니다");
+            gameObject.SetActive(false);
         }
 
         void DrawKnives()
@@ -117,6 +142,7 @@ namespace TinyWorld
             var player = Game.player;
             player.TakeDamage(player.MaxHp, Element.None, null);
             if (!player.IsDown) return;
+            Game.Notes.Write(EscapedKey, 0f);
             Fx.Slash(player.Center, transform.forward, 2f);
             Sfx.Play(Sound.StrongHit);
         }

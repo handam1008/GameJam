@@ -102,7 +102,9 @@ namespace TinyWorld
             }
             bool alpha = spot.rank == Rank.Alpha;
             var game = GameManager.Instance;
-            var kind = game.PickSpecies(species);
+            var wild = System.Array.FindAll(species, s => s != null && !s.notWild);
+            if (wild.Length == 0) return;
+            var kind = game.PickSpecies(wild);
             int level = alpha ? Random.Range(minLevel, maxLevel + 1) : game.PickLevel(kind, this);
             spot.live = Creature.SpawnWild(kind, level, spot.rank, alpha ? alphaName : kind.displayName,
                 RandomPoint(radius), captured => Clear(spot, alpha ? respawnSeconds * 9f : respawnSeconds));
