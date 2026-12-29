@@ -1,5 +1,4 @@
 using System;
-using System.Reflection;
 using SnailPlus;
 using TinyWorld;
 using UnityEngine;
@@ -15,9 +14,6 @@ namespace BasePlus
         const float SummonCooldown = 2f;
         const float TapSeconds = 0.25f, WheelGap = 0.07f;
         const float Picked = 1.4f, Unpicked = 0.88f, OutScale = 1.25f, PickedInside = 1.28f;
-
-        /// E는 길게 누르면 원래대로 흙을 푼다. 짧게 눌렀는지 알 때까지만 흙 푸기를 미룬다.
-        static readonly FieldInfo ScoopLeft = typeof(PlayerController).GetField("scoopLeft", BindingFlags.Instance | BindingFlags.NonPublic);
 
         readonly Host host;
         readonly NumberKeys numbers = new NumberKeys();
@@ -158,7 +154,8 @@ namespace BasePlus
             }
         }
 
-        void HoldScoop(float seconds) => ScoopLeft?.SetValue(Game.player, seconds);
+        /// E는 길게 누르면 원래대로 흙을 푼다. 짧게 눌렀는지 알 때까지만 흙 푸기를 미룬다.
+        void HoldScoop(float seconds) => Game.player.DelayScoop(seconds);
 
         void Toggle()
         {

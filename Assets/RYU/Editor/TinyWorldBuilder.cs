@@ -387,6 +387,7 @@ namespace TinyWorld
             player.model = model;
             manager.tank = BuildTank(Group("Back", offset, V(0, 0.62f, -0.36f)));
             player.view = view;
+            player.input = AssetDatabase.LoadAssetAtPath<InputReader>($"{Root}/Data/InputReader.asset");
             view.target = root;
             manager.player = player;
         }

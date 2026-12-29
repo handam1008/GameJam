@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace TinyWorld
 {
@@ -19,12 +18,17 @@ namespace TinyWorld
 
         Camera cam;
         float currentDistance;
+        Vector2 look;
         const float RevealSeconds = 2.2f;
         const float CloseFov = 37f;
         const float SnailSize = 1.43f;
         float reveal;
         Transform titleSnail;
         public bool RevealComplete => reveal >= 1f;
+
+        public void Connect(ILookInput input) => input.Looked += Look;
+        public void Disconnect(ILookInput input) => input.Looked -= Look;
+        void Look(Vector2 delta) => look = delta;
 
         public void FrameSnail(VivariumTank tank, SpeciesData species)
         {
@@ -55,9 +59,9 @@ namespace TinyWorld
 
         void Follow(GameManager game)
         {
-            if (game.CanControl && Mouse.current != null)
+            if (game.CanControl)
             {
-                Vector2 delta = Mouse.current.delta.ReadValue() * (sensitivity * Settings.Look);
+                Vector2 delta = look * (sensitivity * Settings.Look);
                 Yaw += delta.x;
                 Pitch = Mathf.Clamp(Pitch - delta.y, -15f, 65f);
             }
