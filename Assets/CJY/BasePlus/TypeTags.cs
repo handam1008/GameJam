@@ -202,6 +202,12 @@ namespace BasePlus
 
         void TagDex()
         {
+            for (int i = 0; i < dex.kinds.Length; i++)
+            {
+                var type = SnailTypes.Of(Game.database.species[i]);
+                dex.kinds[i].color = SnailTypes.ColorOf(type);
+                Tag(dex.kinds[i], type);
+            }
             int chosen = Array.FindIndex(dex.marks, m => m.enabled);
             if (chosen < 0 || !Game.Dex.Seen(Game.database.species[chosen])) return;
             Tag(dex.title, SnailTypes.Of(Game.database.species[chosen]));

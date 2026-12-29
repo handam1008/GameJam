@@ -6,7 +6,15 @@ namespace TinyWorld
     public static class Portraits
     {
         static readonly Dictionary<GameObject, RenderTexture> cache = new Dictionary<GameObject, RenderTexture>();
+        const float Lamp = 0.75f;
         static readonly Vector3 Studio = new Vector3(4000f, -400f, 0f);
+
+        public static void Shine(Light lamp, float distance)
+        {
+            lamp.transform.localPosition = new Vector3(-0.35f, 0.45f, 0f) * distance;
+            lamp.range = distance * 3f;
+            lamp.intensity = Lamp * distance * distance;
+        }
 
         public static Texture Of(GameObject model)
         {
@@ -33,6 +41,9 @@ namespace TinyWorld
             float distance = bounds.extents.magnitude / Mathf.Sin(11f * Mathf.Deg2Rad) * 0.86f;
             go.transform.position = bounds.center + Quaternion.Euler(-14f, 28f, 0f) * Vector3.forward * distance;
             go.transform.LookAt(bounds.center);
+            var lamp = new GameObject("Lamp").AddComponent<Light>();
+            lamp.transform.SetParent(go.transform, false);
+            Shine(lamp, distance);
 
             texture = new RenderTexture(384, 384, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4, name = "Portrait " + model.name };
             camera.targetTexture = texture;

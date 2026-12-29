@@ -19,6 +19,7 @@ namespace TinyWorld
         public static readonly Color Ink = Hex("1E1B3A");
         public static readonly Color Outline = Hex("2B2350");
         public static readonly Color Cream = Hex("FFF4E0");
+        public static readonly Color Muted = Hex("B0A8A6");
         public static readonly Color Wood = Hex("9A6540");
         public static readonly Color WoodDark = Hex("6B4232");
         public static readonly Color Stone = Hex("9A93A8");
@@ -43,6 +44,8 @@ namespace TinyWorld
             ratio < 0.5f ? Color.Lerp(Danger, Gold, ratio * 2f) : Color.Lerp(Gold, Heal, ratio * 2f - 1f);
 
         public static Color Alpha(this Color color, float alpha) { color.a = alpha; return color; }
+
+        public static string Paint(this string text, Color color) => $"<color=#{ColorUtility.ToHtmlStringRGB(color)}>{text}</color>";
 
         public static Color Bright(this Color color, float intensity) =>
             new Color(color.r * intensity, color.g * intensity, color.b * intensity, color.a);
