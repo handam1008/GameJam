@@ -36,7 +36,7 @@ namespace TinyWorld
         {
             map.material = material = new Material(map.material);
             material.SetTexture(Fog, Game.Explored.Texture);
-            foreach (var landmark in Landmark.All) Add(landmark.point.position, landmark.title, pictures[(int)landmark.kind], landmark, null);
+            foreach (var landmark in Landmark.All) if (landmark.onMap) Add(landmark.point.position, landmark.title, pictures[(int)landmark.kind], landmark, null);
             foreach (var zone in WildZone.All)
                 if (zone.guardian != null) Add(zone.guardianPoint.position, zone.guardianName, pictures[5], null, zone);
             Add(Game.basePoint.position, "집", pictures[4], null, null);

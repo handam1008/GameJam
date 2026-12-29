@@ -113,7 +113,7 @@ namespace BasePlus
             rise = jumped ? 0f : moved.y / dt;
 
             if (player.Submerged) return;
-            bool now = at.y < Level - (wet ? -0.05f : 0.05f) && OverWater(at.x, at.z);
+            bool now = at.y < Level - (wet ? -0.05f : 0.05f) && OverWater(at.x, at.z) && !AirDome.Holds(at);
             float scale = mount != null ? 1.5f : 1f;
             if (now) swamp = InSwamp(at);
             if (now != wet)

@@ -94,6 +94,7 @@ namespace TinyWorld
         public Element[] blessings;
         public DexRecord[] dex;
         public string[] landmarks;
+        public MapProgress.Record[] places;
         public string explored;
         public string[] tank;
         public int backdrop = 1, lamp;

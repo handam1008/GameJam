@@ -16,7 +16,7 @@ namespace TinyWorld
 
         sealed class Home
         {
-            public string prefab, title, tone;
+            public string prefab, title, tone, sheet = "VillageSigns";
             public int cell;
             public float size = 1f, plankX = -2.6f, plankZ = 4.8f;
             public (Vector3 at, float farScale, float width)[] signs;
@@ -44,25 +44,7 @@ namespace TinyWorld
             string path = $"{Big.Assets}/Prefabs/{home.prefab}.prefab";
             var root = PrefabUtility.LoadPrefabContents(path);
             foreach (var old in root.transform.Cast<Transform>().Where(c => c.name == "Sign" || c.name == "Plank" || c.name == "Door").ToArray()) Object.DestroyImmediate(old.gameObject);
-
-            foreach (var (at, farScale, width) in home.signs)
-            {
-                var sign = Group("Sign", root.transform, at);
-                var post = new Kit();
-                post.Use("wood").Tint("6E472D").Rod(V(0, -1.1f, 0), V(0, 1.45f, 0), 0.17f, 0.14f, 10);
-                post.Use("paint").Tint("F2C14E").Ring(V(0, 1.36f, 0), 0.19f, 0.06f, default, 16, 6);
-                post.Put("Roof Sign Post", sign);
-                var board = Group("Board", sign, V(0, 1.42f, 0));
-                SignBoard(home, board, width, true);
-                board.gameObject.AddComponent<TurningSign>().farScale = farScale;
-            }
-
-            var plank = Group("Plank", root.transform, V(home.plankX, 0, home.plankZ), V(0, home.plankX < 0 ? 12f : -12f, 0));
-            var legs = new Kit();
-            foreach (int s in new[] { -1, 1 }) legs.Use("wood").Tint("6E472D").Rod(V(1.16f * s, -0.7f, 0), V(1.16f * s, 1.78f, 0), 0.075f, 0.065f, 8);
-            legs.Put("Sign Legs", plank);
-            SignBoard(home, Group("Board", plank, V(0, 0.92f, 0)), 2.1f, false);
-            Box(plank, V(0, 0.9f, 0), V(2.2f, 1.8f, 0.3f));
+            Boards(home, root.transform);
 
             float r = 2.7f * home.size * 1.06f;
             var door = Group("Door", root.transform, V(0, 0, 0));
@@ -76,9 +58,33 @@ namespace TinyWorld
             PrefabUtility.UnloadPrefabContents(root);
         }
 
-        static Material SignPaint => Big.Material("VillageSigns", "Toon", m =>
+        // 지붕 위에서 도는 팻말과 문 옆 팻말
+        static void Boards(Home home, Transform t, bool standing = true)
         {
-            m.SetTexture("_BaseMap", Big.Map("VillageSigns", true));
+            foreach (var (at, farScale, width) in home.signs)
+            {
+                var sign = Group("Sign", t, at);
+                var post = new Kit();
+                post.Use("wood").Tint("6E472D").Rod(V(0, -1.1f, 0), V(0, 1.45f, 0), 0.17f, 0.14f, 10);
+                post.Use("paint").Tint("F2C14E").Ring(V(0, 1.36f, 0), 0.19f, 0.06f, default, 16, 6);
+                post.Put("Roof Sign Post", sign);
+                var board = Group("Board", sign, V(0, 1.42f, 0));
+                SignBoard(home, board, width, true);
+                board.gameObject.AddComponent<TurningSign>().farScale = farScale;
+            }
+
+            if (!standing) return;
+            var plank = Group("Plank", t, V(home.plankX, 0, home.plankZ), V(0, home.plankX < 0 ? 12f : -12f, 0));
+            var legs = new Kit();
+            foreach (int s in new[] { -1, 1 }) legs.Use("wood").Tint("6E472D").Rod(V(1.16f * s, -0.7f, 0), V(1.16f * s, 1.78f, 0), 0.075f, 0.065f, 8);
+            legs.Put("Sign Legs", plank);
+            SignBoard(home, Group("Board", plank, V(0, 0.92f, 0)), 2.1f, false);
+            Box(plank, V(0, 0.9f, 0), V(2.2f, 1.8f, 0.3f));
+        }
+
+        static Material SignPaint(string sheet) => Big.Material(sheet, "Toon", m =>
+        {
+            m.SetTexture("_BaseMap", Big.Map(sheet, true));
             m.SetColor("_BaseColor", Color.white);
             m.SetColor("_EmissionColor", new Color(0.3f, 0.3f, 0.3f, 1f));
         });
@@ -101,15 +107,15 @@ namespace TinyWorld
             }
             string name = home.prefab + (!roof ? " Plank" : width < 6f ? " Front Board" : " Board");
             kit.Put(name, t);
-            var face = Big.Mesh(name + " Face", () => SignFace(home.cell, width * 0.985f, h * 0.95f, h / 2f, 0.06f * k));
-            var skin = Part(face, t, Vector3.zero, Vector3.one, SignPaint);
+            var face = Big.Mesh(name + " Face", () => SignFace(home.cell, 341f / Big.Map(home.sheet, true).height, width * 0.985f, h * 0.95f, h / 2f, 0.06f * k));
+            var skin = Part(face, t, Vector3.zero, Vector3.one, SignPaint(home.sheet));
             skin.name = "Face";
             skin.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
         }
 
-        static Mesh SignFace(int cell, float w, float h, float y, float z)
+        static Mesh SignFace(int cell, float tall, float w, float h, float y, float z)
         {
-            float u0 = cell % 2 * 0.5f + 0.001f, u1 = u0 + 0.498f, v1 = 1f - cell / 2 * 341f / 1024f - 0.002f, v0 = v1 - 341f / 1024f + 0.004f;
+            float u0 = cell % 2 * 0.5f + 0.001f, u1 = u0 + 0.498f, v1 = 1f - cell / 2 * tall - 0.002f, v0 = v1 - tall + 0.004f;
             var mesh = new Mesh();
             Vector3 P3(int s, int a, int b) => V(w / 2f * a * s, y + h / 2f * b, z * s);
             mesh.SetVertices(new[] { 1, -1 }.SelectMany(s => new[] { P3(s, 1, -1), P3(s, -1, -1), P3(s, -1, 1), P3(s, 1, 1) }).ToList());
@@ -124,14 +130,14 @@ namespace TinyWorld
 
         // ---------- 방 ----------
 
-        static GameObject Room(string name, string tone, Action<Kit> build, Action<Transform> more) => Big.Prefab("Room " + name, t =>
+        static GameObject Room(string name, string tone, Action<Kit> build, Action<Transform> more, Action<Kit> own = null, string glow = "FFC98A") => Big.Prefab("Room " + name, t =>
         {
             var room = t.gameObject.AddComponent<HouseRoom>();
             room.arrive = Group("Arrive", t, V(0, 0.05f, RoomR - 3.8f));
             room.exit = Group("Exit", t, V(0, 0.2f, RoomR - 0.9f));
 
             var shell = new Kit();
-            RoomShell(shell, tone);
+            if (own != null) own(shell); else RoomShell(shell, tone);
             var walls = Group("Walls", t);
             shell.Put($"Room {name} Walls", walls, false, false);
 
@@ -148,7 +154,7 @@ namespace TinyWorld
                 Group("Collider", t, out_ * (RoomR + 1f) / 2f + V(0, RoomH + 1.42f, 0), V(24f, a, 0)).gameObject.AddComponent<BoxCollider>().size = V(2.2f, 0.4f, 6.2f);
             }
             Box(t, V(0, 6.2f, 0), V(2.8f, 0.4f, 2.8f));
-            Lamp(t, V(0, 3.3f, 0), Big.Hex("FFC98A"), 12f, 7f);
+            Lamp(t, V(0, 3.3f, 0), Big.Hex(glow), 12f, 7f);
             more(t);
         });
 

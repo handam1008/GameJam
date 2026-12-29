@@ -108,13 +108,14 @@ namespace TinyWorld
         {
             var at = transform.position;
             float lift = FloatHeight - at.y;
-            Swimming = Floats && lift > -0.15f && fallSpeed < 4f && WorldLayout.Height(at.x, at.z) < FloatHeight;
+            Swimming = Floats && lift > -0.15f && fallSpeed < 4f && WorldLayout.Height(at.x, at.z) < FloatHeight && !AirDome.Holds(at);
             Submerged = Swimming && lift > SubmergedDepth;
             if (Swimming) fallSpeed = Mathf.Lerp(fallSpeed, SwimSpeed(lift), 8f * Time.deltaTime);
             else fallSpeed = Body.isGrounded && fallSpeed <= 0f ? -2f : fallSpeed - gravity * Time.deltaTime;
             velocity += push;
             push = Vector3.Lerp(push, Vector3.zero, 9f * Time.deltaTime);
             velocity.y = fallSpeed;
+            velocity += SeaStream.At(at);
             Body.Move(velocity * Time.deltaTime);
         }
 

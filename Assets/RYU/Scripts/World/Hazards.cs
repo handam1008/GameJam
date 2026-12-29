@@ -33,7 +33,7 @@ namespace TinyWorld
             var ally = game.Ally != null ? game.Ally.Element : Element.None;
             string region = WorldLayout.RegionAt(at.x, at.z).key;
 
-            if (player.Submerged && !NearAir(at)) Air = Mathf.Max(0f, Air - Time.deltaTime / airSeconds);
+            if (player.Submerged && !NearAir(at)) Air = Mathf.Max(0f, Air - Time.deltaTime / (airSeconds + BreathShop.Extra));
             else Air = Mathf.Min(1f, Air + Time.deltaTime / airRefillSeconds);
 
             if (Air <= 0f) Burn(player, "숨이 막힘", drownPerSecond, Palette.Water);
@@ -48,6 +48,7 @@ namespace TinyWorld
 
         static bool NearAir(Vector3 at)
         {
+            if (AirSpot.Near(at)) return true;
             var here = new Vector2(at.x, at.z);
             foreach (var place in WorldLayout.Places)
                 if ((place.position - here).sqrMagnitude < AirReach(place.kind) * AirReach(place.kind)) return true;

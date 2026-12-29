@@ -562,7 +562,7 @@ namespace TinyWorld
             }, true, p => Lamp(p, V(0, 1.7f, 0.6f), Big.Hex("FFDDEB"), 7f, 4f));
             int n = 0;
             foreach (var (x, y) in new[] { (906f, 446f), (918f, 452f), (930f, 462f), (936f, 474f), (1012f, 484f), (1036f, 482f), (1040f, 502f), (1016f, 506f), (866f, 70f), (884f, 64f), (894f, 76f), (872f, 56f) }) Stand(clam, x, y, 130f + n++ * 67f, 1f, 1f + 0.14f * (n % 3), -0.12f, "진주조개");
-            Stand(Tent("6FC0D8", "FFF8EC"), 812, 226, 60f, 1.4f); Stand(Tent("6FC0D8", "FFF8EC"), 1124, 276, 230f, 1.4f);
+            Stand(Tent("6FC0D8", "FFF8EC"), 804.5f, 169.9f, 60f, 1.4f); Stand(Tent("6FC0D8", "FFF8EC"), 1124, 276, 230f, 1.4f);
         }
 
         // ---------- 잿불 분지 ----------
