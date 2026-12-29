@@ -23,7 +23,8 @@ namespace SnailPlus
         /// 기존 게임이 이번 프레임을 계산하기 전에 할 일
         public static System.Action Early;
 
-        public CreatureInstance RecallAsked { get; private set; }
+        /// 지역에서 넘겨받은 환경물 자리. BasePlus가 대신 심고 거둔다.
+        public static readonly List<(Vector3 center, float radius, float regrow, PropData[] props)> Fields = new List<(Vector3, float, float, PropData[])>();
 
         GameManager game;
 
@@ -33,6 +34,7 @@ namespace SnailPlus
             Book = null;
             Modal = null;
             Early = null;
+            Fields.Clear();
             game = FindAnyObjectByType<GameManager>();
             game.database = Instantiate(game.database);
             game.database.species = game.database.species.Select(Renamed).ToArray();
@@ -56,6 +58,8 @@ namespace SnailPlus
 
         void Settle(WildZone zone)
         {
+            if (zone.props.Length > 0) Fields.Add((zone.transform.position, zone.propRadius, zone.respawnSeconds * 2f, zone.props));
+            zone.props = new PropData[0];
             foreach (var old in zone.species.Append(zone.guardian).Where(s => s != null))
             {
                 zone.alphaName = zone.alphaName?.Replace(old.displayName, Current(old).displayName);
@@ -104,7 +108,6 @@ namespace SnailPlus
 
         void Update()
         {
-            RecallAsked = null;
             Early?.Invoke();
             var keyboard = Keyboard.current;
             if (keyboard == null) return;
@@ -112,11 +115,7 @@ namespace SnailPlus
             {
                 game.enabled = false;
                 Modal();
-                return;
             }
-            if (!game.CanControl || game.Vivarium.Out == null) return;
-            int slot = System.Array.IndexOf(game.Vivarium.Slots, game.Vivarium.Out);
-            if (slot >= 0 && keyboard[Key.Digit1 + slot].wasPressedThisFrame) RecallAsked = game.Vivarium.Out;
         }
 
         void OnDestroy() => Book?.Write();

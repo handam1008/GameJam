@@ -6,12 +6,11 @@ using UnityEngine.UI;
 
 namespace SnailPlus
 {
-    /// 들판 화면: 겹쳐 보는 지도, 같은 숫자로 넣기, 등급 색
+    /// 들판 화면: 겹쳐 보는 지도, 등급 색
     public class FieldScreen
     {
         static readonly Vector2 MapSize = new Vector2(1000f, 750f);
 
-        readonly Plus plus;
         readonly GameManager game;
         readonly GameUI ui;
         readonly GameObject realHud, spareHud, minimap;
@@ -21,7 +20,6 @@ namespace SnailPlus
 
         public FieldScreen(Plus plus, GameManager game)
         {
-            this.plus = plus;
             this.game = game;
             ui = GameUI.Instance;
             realHud = ui.hud;
@@ -30,7 +28,7 @@ namespace SnailPlus
             minimap = realHud.GetComponentInChildren<MapView>(true).gameObject;
             dex = ui.dexPage.GetComponent<DexPanel>();
             caption = RestyleMap();
-            foreach (var text in ui.title.GetComponentsInChildren<Text>(true)) text.text = text.text.Replace("1~6 달팽이 소환", "1~6 달팽이 꺼내기와 넣기");
+            foreach (var text in ui.title.GetComponentsInChildren<Text>(true)) text.text = text.text.Replace("1~6 달팽이 소환", "1~6 달팽이 고르기   E 꺼내기와 넣기");
         }
 
         Text RestyleMap()
@@ -47,18 +45,9 @@ namespace SnailPlus
 
         public void Tick()
         {
-            Recall();
             ShowMap();
             ShowColors();
             if (ui.dexPage.activeSelf) ShowDex();
-        }
-
-        void Recall()
-        {
-            var asked = plus.RecallAsked;
-            if (asked == null || game.Vivarium.Out != asked) return;
-            game.RecallAlly();
-            ui.Toast($"{Korean.Object(Plus.Book.NameOf(asked))} 넣었습니다");
         }
 
         void ShowMap()

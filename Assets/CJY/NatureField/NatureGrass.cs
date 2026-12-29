@@ -6,6 +6,8 @@ using UnityEngine.Rendering;
 namespace NatureField
 {
     /// Codex가 배경을 만들 때 쓰던 풀. RYU의 풀이 새 방식으로 바뀌어 예전 것을 CJY에 따로 둔다.
+    /// WaterSense가 지역 이름을 잠시 바꾸는 동안(-1~1)을 피해 나중에 돈다.
+    [DefaultExecutionOrder(10)]
     public class NatureGrass : MonoBehaviour
     {
         public Material material;
