@@ -9,6 +9,7 @@ namespace TinyWorld
 
         public const int RideLevel = 8;
         const float LeashDistance = 24f;
+        const float HomeReach = 4f, HomeSeconds = 10f, ReengageReach = 8f, ChaseSeconds = 4f, FocusReach = 24f;
 
         public SpeciesData Species { get; private set; }
         public CreatureInstance Instance { get; private set; }
@@ -22,13 +23,15 @@ namespace TinyWorld
         public override bool Targetable => base.Targetable && !Covered && !Ridden && isActiveAndEnabled;
         public float CatchChance => CatchOdds.Chance(HpRatio, Rank, GameManager.Instance.Workshop.StrongNetFor(Rank), LevelGap);
         int LevelGap => Level - GameManager.Instance.player.Level;
+        public bool KeepsWounds => WildPower.KeepsWounds(Level, GameManager.Instance.player.Level);
+        public override bool Evading => mode == Mode.Ally && !GameManager.Instance.CanTakeDamage;
         public bool IsAggressive => mode == Mode.Wild && target != null;
 
         static readonly Pool<SpeciesData, Creature> pool = new Pool<SpeciesData, Creature>(Build);
 
         Mode mode;
         Transform model, crown, saddle, cover;
-        Combatant target;
+        Combatant target, lastAttacker;
         Vector3 home;
         Vector3 wanderPoint;
         float wanderRadius;
@@ -38,6 +41,7 @@ namespace TinyWorld
         float punch;
         float stepLeft;
         float size;
+        float homeLeft, chased;
         bool alerted, sinks;
         System.Action<bool> onRemoved;
 
@@ -89,7 +93,8 @@ namespace TinyWorld
             c.model.localPosition = Vector3.down * (c.Body.skinWidth / c.size);
             c.model.localRotation = Quaternion.identity;
             Tint.Apply(c.model, null);
-            c.target = null;
+            c.target = c.lastAttacker = null;
+            c.homeLeft = c.chased = 0f;
             c.Instance = null;
             c.onRemoved = null;
             c.alerted = c.Covered = c.Ridden = false;
@@ -113,13 +118,16 @@ namespace TinyWorld
             c.Body.excludeLayers = 0;
             c.Team = Team.Wild;
             c.Label = $"{title}  Lv.{level}";
-            c.MaxHp = c.Hp = species.maxHp * CreatureInstance.Power(level) * (rank == Rank.Guardian ? 8f : rank == Rank.Alpha ? 5f : 1f);
-            c.attack = species.attack * CreatureInstance.Power(level) * (rank == Rank.Guardian ? 1.1f : rank == Rank.Alpha ? 0.9f : 0.7f);
+            c.MaxHp = c.Hp = species.maxHp * CreatureInstance.Power(level) * WildPower.Hp(rank, level);
+            c.attack = species.attack * CreatureInstance.Power(level) * WildPower.Attack(rank, level);
+            c.skillWait = Random.Range(2f, 4f);
             c.wanderRadius = 6f;
             c.sinks = position.y < WorldLayout.SeabedLevel;
             c.onRemoved = onRemoved;
             return c;
         }
+
+        public void Wound(float ratio) => Hp = MaxHp * ratio;
 
         public static Creature SpawnAlly(CreatureInstance instance, Vivarium vivarium, Vector3 position)
         {
@@ -202,15 +210,16 @@ namespace TinyWorld
 
         void UpdateWild()
         {
-            if (IsGuardian && Neglected() && HpRatio < 1f) Recover();
+            if (IsGuardian && Neglected() && HpRatio < 1f && !KeepsWounds) Recover();
             bool tooFar = Vector3.Distance(transform.position, home) > LeashDistance;
-            if (target != null && (!target.Targetable || tooFar)) target = null;
-            if (tooFar)
+            if (!Fair(target)) target = null;
+            if (tooFar) homeLeft = HomeSeconds;
+            if (homeLeft > 0f && !dashing)
             {
-                Hp = MaxHp;
-                wanderPoint = home;
+                GoHome();
+                return;
             }
-            else if (target == null)
+            if (target == null)
             {
                 target = Nearest(transform.position, IsGuardian ? 14f : 8f, c => c.Team == Team.Player);
                 if (target != null) GameManager.Instance.Dex.See(Species);
@@ -222,9 +231,37 @@ namespace TinyWorld
                 alerted = target != null;
             }
 
-            if (Stunned) Move(Vector3.zero);
+            if (Stunned)
+            {
+                StopCast();
+                Move(Vector3.zero);
+            }
+            else if (Casting) Aim();
+            else if (Shelled) Hide();
             else if (target != null) Fight(target);
             else Wander(Species.moveSpeed * 0.4f);
+        }
+
+        // 너무 멀리 나오면 제자리에 닿을 때까지 싸우지 않고 돌아간다. 경계에서 덤볐다 물러났다 하지 않는다.
+        void GoHome()
+        {
+            target = lastAttacker = null;
+            alerted = false;
+            StopCast();
+            if (!KeepsWounds) Hp = MaxHp;
+            homeLeft -= Time.deltaTime;
+            wanderPoint = home;
+            if (Stunned) Move(Vector3.zero);
+            else Walk(home, Species.moveSpeed);
+            Vector3 way = home - transform.position;
+            way.y = 0f;
+            if (way.magnitude < HomeReach) homeLeft = 0f;
+        }
+
+        void Hide()
+        {
+            Move(Vector3.zero);
+            model.localScale = Vector3.Scale(model.localScale, new Vector3(1.15f, 0.72f, 1.15f));
         }
 
         void UpdateAlly()
@@ -233,15 +270,14 @@ namespace TinyWorld
             float playerDistance = Vector3.Distance(transform.position, player.transform.position);
             if (playerDistance > 30f) Teleport(player.transform.position - player.transform.forward * 2f);
 
-            target = player.FocusTarget != null && player.FocusTarget.Targetable
-                ? player.FocusTarget
+            var focus = player.FocusTarget;
+            bool provoked = Time.time < provokedUntil && Fair(target);
+            if (!provoked) target = focus != null && focus.Targetable && Vector3.Distance(focus.transform.position, player.transform.position) < FocusReach + focus.Radius
+                ? focus
                 : Nearest(player.transform.position, 14f, c => c is Boss || (c is Creature wild && wild.IsAggressive));
 
-            if (Shelled)
-            {
-                Move(Vector3.zero);
-                model.localScale = Vector3.Scale(model.localScale, new Vector3(1.15f, 0.72f, 1.15f));
-            }
+            if (Stunned) Move(Vector3.zero);
+            else if (Shelled) Hide();
             else if (target != null) Fight(target);
             else if (playerDistance > 3.5f) Walk(player.transform.position, Species.moveSpeed * 1.4f);
             else Move(Vector3.zero);
@@ -252,6 +288,9 @@ namespace TinyWorld
             Vector3 to = enemy.transform.position - transform.position;
             to.y = 0f;
             float gap = to.magnitude - Radius - enemy.Radius;
+            if (mode == Mode.Wild && BeginCast(enemy, gap)) return;
+            chased = gap > Species.attackRange ? chased + Time.deltaTime : 0f;
+            if (chased > ChaseSeconds && mode == Mode.Wild) GiveUpChase();
             if (gap > Species.attackRange) { Walk(enemy.transform.position, Species.moveSpeed); return; }
 
             Face(to);
@@ -260,7 +299,16 @@ namespace TinyWorld
             attackLeft = Species.attackInterval / (Hasted ? 1.6f : 1f);
             punch = 1f;
             Fx.Flash(Center + transform.forward * Radius, ElementChart.Color(Element), 1.1f * transform.localScale.x, 0.14f);
-            Projectile.Launch(this, Center + transform.forward * Radius, enemy.Center - Center, 14f, attack, Element, mode == Mode.Ally ? enemy : null);
+            bool wild = mode == Mode.Wild;
+            Projectile.Launch(this, Center + transform.forward * Radius, enemy.Center - Center, wild ? 17f : 14f, attack, Element, enemy, turn: wild ? 1.2f : 5f);
+        }
+
+        // 한 번 정한 상대는 바꾸지 않는다. 오래 쫓아도 닿지 않을 때만 마지막에 때린 쪽으로 돌아선다.
+        void GiveUpChase()
+        {
+            chased = 0f;
+            if (Time.time < provokedUntil || !Fair(lastAttacker)) return;
+            target = lastAttacker;
         }
 
         void Wander(float speed)
@@ -297,17 +345,27 @@ namespace TinyWorld
 
         public override void TakeDamage(float amount, Element element, Combatant source)
         {
-            if (mode == Mode.Ally && !GameManager.Instance.CanTakeDamage) return;
+            if (Evading) return;
             base.TakeDamage(Shelled ? amount * 0.2f : Swollen ? amount * 0.5f : amount, element, source);
-            if (Shelled && !IsDown && source != null)
+            // 둘 다 뚜껑을 닫고 있으면 끝없이 되받아치므로 한 번만 돌려준다
+            if (Shelled && !IsDown && source != null && !reflecting)
             {
-                source.TakeDamage(attack * 1.5f, Element, this);
+                reflecting = true;
+                source.TakeDamage(attack * (mode == Mode.Wild ? 0.4f : 1.5f), Element, this);
+                reflecting = false;
                 Fx.Ring(Center, Palette.Water, Radius * 3f, 0.3f);
                 Sfx.Play(Sound.ShieldBlock, 0.6f);
             }
             punch = 0.7f;
             if (mode == Mode.Ally) Instance.HpRatio = HpRatio;
-            if (mode == Mode.Wild && source != null && source.Targetable && Time.time >= provokedUntil) target = source;
+            if (mode != Mode.Wild || IsDown || source == null || !source.Targetable) return;
+            lastAttacker = source;
+            if (homeLeft > 0f)
+            {
+                if (!KeepsWounds || Vector3.Distance(transform.position, home) > ReengageReach) return;
+                homeLeft = 0f;
+            }
+            if (target == null) target = source;
         }
 
         protected override void OnDown()
@@ -337,6 +395,11 @@ namespace TinyWorld
 
         public void Shrink()
         {
+            StopAllCoroutines();
+            StopCast();
+            dashing = false;
+            guardUntil = 0f;
+            Body.enabled = true;
             float chance = CatchChance;
             GameManager.Instance.Workshop.Use(GameManager.Instance.Workshop.StrongNetFor(Rank) ? Craft.StrongNet : Craft.Net);
             StartCoroutine(CatchRoutine(chance));

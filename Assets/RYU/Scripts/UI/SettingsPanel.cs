@@ -13,12 +13,17 @@ namespace TinyWorld
 
         void Awake()
         {
+            foreach (var slider in new[] { music, effects, look }) ((RectTransform)slider.transform.parent).anchoredPosition += Vector2.up * 60f;
+            var heading = transform.Find("Heading") as RectTransform;
+            if (heading != null) heading.anchoredPosition += Vector2.up * 60f;
             music.value = Settings.Music;
             effects.value = Settings.Effects;
             look.value = Settings.Look;
             music.onValueChanged.AddListener(v => Settings.Music = v);
             effects.onValueChanged.AddListener(v => Settings.Effects = v);
             look.onValueChanged.AddListener(v => Settings.Look = v);
+            ScreenRows.Add(look, backButton);
+            ((RectTransform)backButton.transform).anchoredPosition += Vector2.down * 80f;
             backButton.onClick.AddListener(Close);
         }
 

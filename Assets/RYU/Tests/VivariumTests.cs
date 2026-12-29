@@ -259,7 +259,9 @@ namespace TinyWorld
         }
 
         [TestCase(10, 20, 0.5f)]
-        [TestCase(1, 90, 0.5f)]
+        [TestCase(1, 90, 0.3f)]
+        [TestCase(17, 32, 0.4f)]
+        [TestCase(40, 20, 1.7f)]
         [TestCase(20, 10, 1.5f)]
         [TestCase(12, 12, 1f)]
         [TestCase(15, 20, 0.75f)]

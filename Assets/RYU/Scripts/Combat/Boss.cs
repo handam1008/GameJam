@@ -33,6 +33,7 @@ namespace TinyWorld
 
         int shieldIndex;
         int pattern;
+        Combatant target;
         float attackLeft;
         Vector3 spawn, size;
         Quaternion facing;
@@ -75,14 +76,22 @@ namespace TinyWorld
             ResetFight();
         }
 
+        static bool KeepsWounds => WildPower.KeepsWounds(BossLevel, Game.player.Level);
+
         void ResetFight()
+        {
+            Withdraw();
+            MaxHp = Hp = maxHp;
+            RaiseShield(0);
+        }
+
+        void Withdraw()
         {
             StopAllCoroutines();
             Engaged = false;
+            target = null;
             sinceHit = 0f;
-            MaxHp = Hp = maxHp;
             Teleport(spawn);
-            RaiseShield(0);
         }
 
         void RaiseShield(int index)
@@ -121,14 +130,19 @@ namespace TinyWorld
                 }
                 return;
             }
-            if (!playerInside) { ResetFight(); return; }
-            if (Neglected() && (HpRatio < 1f || ShieldRatio < 1f))
+            if (!playerInside)
+            {
+                if (KeepsWounds) Withdraw(); else ResetFight();
+                return;
+            }
+            if (!KeepsWounds && Neglected() && (HpRatio < 1f || ShieldRatio < 1f))
             {
                 Recover();
                 RaiseShield(0);
             }
 
-            var target = Nearest(transform.position, 60f, c => c.Team == Team.Player);
+            // 세 가지 공격을 한 번씩 할 때까지는 한 상대만 노린다
+            if (target == null || !target.Targetable || target.Team != Team.Player) target = Nearest(transform.position, 60f, c => c.Team == Team.Player);
             if (target == null || Weakened) { Move(Vector3.zero); return; }
 
             Vector3 to = target.transform.position - transform.position;
@@ -152,7 +166,10 @@ namespace TinyWorld
             {
                 case 0: Volley(target); break;
                 case 1: Ring(); break;
-                default: StartCoroutine(Slam(target.transform.position)); break;
+                default:
+                    StartCoroutine(Slam(target.transform.position));
+                    target = null;
+                    break;
             }
         }
 

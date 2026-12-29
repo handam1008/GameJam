@@ -152,9 +152,11 @@ namespace TinyWorld
         protected override bool Planted => base.Planted && !movement.OnSteep;
         protected override float FloatHeight => Surfing ? WorldLayout.WaterLevel - 0.08f : base.FloatHeight;
 
+        public override bool Evading => movement.Dodging || !game.CanTakeDamage;
+
         public override void TakeDamage(float amount, Element element, Combatant source)
         {
-            if (movement.Dodging || !game.CanTakeDamage) return;
+            if (Evading) return;
             base.TakeDamage(amount, element, source);
             if (source != null) Feel.Knock(transform.position - source.transform.position, 0.3f, 0.12f);
         }
