@@ -564,7 +564,7 @@ namespace TinyWorld
         bool TakeEgg(Landmark nest)
         {
             var element = WorldLayout.ElementAt(nest.point.position);
-            var kinds = (element == Element.None ? database.species : database.AllSpeciesOf(element)).Where(s => !s.notWild).ToArray();
+            var kinds = (element == Element.None ? database.species : database.AllSpeciesOf(element)).Where(s => !s.notWild && !s.notInNest).ToArray();
             var child = new CreatureInstance { species = PickSpecies(kinds), potential = 1.2f, traits = Vivarium.WildTrait() };
             bool taken = Vivarium.AddEgg(child);
             if (taken) tank.Sync();
