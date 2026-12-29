@@ -7,6 +7,7 @@ namespace TinyWorld
     [Serializable]
     public class SaveData
     {
+        public const int StartGold = 500;
         const int CurrentVersion = 1;
 
         [Serializable]
@@ -81,6 +82,7 @@ namespace TinyWorld
 
         public int version = CurrentVersion;
         public int level, exp;
+        public int gold = StartGold;
         public Vector3 position;
         public float yaw, playTime, mapWidth;
         public int creaturesCaught, propsCaught, births;
@@ -95,6 +97,7 @@ namespace TinyWorld
         public DexRecord[] dex;
         public string[] landmarks;
         public MapProgress.Record[] places;
+        public NoteRecord[] notes;
         public string explored;
         public string[] tank;
         public int backdrop = 1, lamp;

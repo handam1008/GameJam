@@ -17,6 +17,8 @@ namespace TinyWorld
         public bool IsGuardian => Rank == Rank.Guardian;
         public bool Covered { get; private set; }
         public bool Ridden { get; private set; }
+        public bool OnBoard => Ridden && Species.surfboard != null;
+        public float DeckHeight => Species.seat * transform.localScale.y;
         public float SaddleHeight => (Species.seat + 0.18f) * transform.localScale.y;
         public override bool Targetable => base.Targetable && !Covered && !Ridden && isActiveAndEnabled;
         public float CatchChance => CatchOdds.Chance(HpRatio, Rank, GameManager.Instance.Workshop.StrongNetFor(Rank));
@@ -51,7 +53,9 @@ namespace TinyWorld
             c.Element = species.element;
             c.model = MeshMerge.Copy(species.model, go.transform).transform;
             c.crown = c.Wear(GameManager.Instance.database.crown, species.height);
-            c.saddle = c.Wear(GameManager.Instance.database.saddle, species.seat + 0.04f);
+            c.saddle = species.surfboard != null
+                ? c.Wear(species.surfboard, 0f)
+                : c.Wear(GameManager.Instance.database.saddle, species.seat + 0.04f);
             c.flash = go.AddComponent<HitFlash>();
             c.flash.Bind(c.model);
             return c;
@@ -81,6 +85,7 @@ namespace TinyWorld
             c.sinks = false;
             c.crown.gameObject.SetActive(rank == Rank.Guardian);
             c.saddle.gameObject.SetActive(false);
+            c.model.gameObject.SetActive(true);
             c.model.localPosition = Vector3.down * (c.Body.skinWidth / c.size);
             c.model.localRotation = Quaternion.identity;
             Tint.Apply(c.model, null);
@@ -155,12 +160,14 @@ namespace TinyWorld
             Ridden = ridden;
             Body.enabled = !ridden;
             saddle.gameObject.SetActive(ridden);
+            if (Species.surfboard != null) model.gameObject.SetActive(!ridden);
             target = null;
         }
 
         void Carried(PlayerController rider)
         {
             transform.SetPositionAndRotation(rider.transform.position, rider.transform.rotation);
+            if (OnBoard) return;
             float run = rider.RunBlend;
             float stretch = Mathf.Sin(Time.time * 13f) * run;
             model.localScale = new Vector3(1f - stretch * 0.05f, 1f - stretch * 0.05f, 1f + stretch * 0.12f);

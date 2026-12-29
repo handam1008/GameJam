@@ -19,6 +19,7 @@ namespace BasePlus
         void Filter(InputEventPtr input, InputDevice device)
         {
             if (!(device is Keyboard keyboard) || !input.IsA<StateEvent>() && !input.IsA<DeltaStateEvent>()) return;
+            if (GameManager.Instance.Page == Page.Talk) return;
             for (int i = 0; i < held.Length; i++)
             {
                 var key = keyboard[Key.Digit1 + i];

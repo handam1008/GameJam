@@ -244,7 +244,7 @@ namespace TinyWorld
         {
             Zone("plain", 572, 543, 17, 5, 1, 3, Props("덤불", "데이지", "참나무"), "Apple", "Ground", "Grass");
             Zone("plain", 654, 546, 15, 4, 2, 4, Props("덤불", "튤립", "참나무"), "Slug", "Apple", "Grass");
-            Guardian(Zone("lake", 896, 387, 16, 4, 4, 7, PropsOf(Element.Water), "Water", "Turban"), Element.Water, 960, 387);
+            Guardian(Zone("lake", 896, 387, 16, 4, 4, 7, PropsOf(Element.Water), "Water", "Turban", "Surf"), Element.Water, 960, 387);
             Zone("lake", 864, 385, 16, 4, 3, 6, Props("버드나무", "부들", "연잎"), "Apple", "Water");
             Guardian(Zone("fire", 518, 261, 20, 5, 8, 11, PropsOf(Element.Fire), "Volcano", "Fire"), Element.Fire, 523, 310);
             Zone("fire", 508, 353, 15, 4, 8, 11, Props("바위", "수정"), "Fire", "Volcano");
@@ -300,7 +300,7 @@ namespace TinyWorld
             switch (region)
             {
                 case "plain": return new[] { "Apple", "Slug", "Ground", "Grass" };
-                case "lake": return new[] { "Water", "Turban", "Apple" };
+                case "lake": return new[] { "Water", "Turban", "Surf", "Apple" };
                 case "fire": return new[] { "Volcano", "Fire" };
                 case "desert": return new[] { "Fossil", "Fire" };
                 case "wind": return new[] { "Wind", "SeaButterfly", "Cheating" };

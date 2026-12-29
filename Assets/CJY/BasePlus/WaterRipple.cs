@@ -7,7 +7,7 @@ namespace BasePlus
     public class WaterRipple
     {
         const int Pixels = 384, MaxPushes = 24;
-        const float Size = 24f, Texel = Size / Pixels, Step = 1f / 60f, RestSeconds = 6f;
+        const float Size = 24f, Texel = Size / Pixels, Step = 1f / 60f, RestSeconds = 6f, StepLength = 1.6f, RestBeat = 1.25f;
         static readonly int Map = Shader.PropertyToID("_WaterTouchMap"), Rect = Shader.PropertyToID("_WaterTouchRect"),
             Shift = Shader.PropertyToID("_Shift"), Pushes = Shader.PropertyToID("_Pushes"), PushCount = Shader.PropertyToID("_PushCount");
 
@@ -16,7 +16,7 @@ namespace BasePlus
         readonly Vector4[] pushes = new Vector4[MaxPushes];
         RenderTexture now, next;
         Vector2 origin;
-        float left, rest;
+        float left, rest, stir, phase, beat, walked, foot = 1f;
 
         public WaterRipple()
         {
@@ -34,6 +34,41 @@ namespace BasePlus
             if (waiting.Count < MaxPushes) waiting.Add(new Vector4(at.x, at.z, radius, height));
             rest = RestSeconds;
         }
+
+        /// 물에 뛰어들었을 때 물결을 새로 일으킨다.
+        public void Start(float strength)
+        {
+            stir = strength;
+            phase = walked = 0f;
+        }
+
+        /// 물에 잠긴 몸이 둘레에 넓고 부드러운 물결을 만든다. 한 걸음이나 한 번 저을 때마다 true
+        public bool Body(Vector3 at, Vector3 ahead, float speed, bool swims, float scale, float dt)
+        {
+            bool moving = ahead != Vector3.zero;
+            var side = new Vector3(ahead.z, 0f, -ahead.x);
+            // 가만히 있으면 숨 쉬듯 한 번씩 크게 번지고, 움직이면 물결이 이어져 뒤쪽 꼬리물결이 된다.
+            stir = Mathf.MoveTowards(stir, moving ? Mathf.Clamp(speed * 0.13f, 0.35f, 0.9f) : 0f, dt * (moving ? 3f : 0.9f));
+            phase += dt * Mathf.PI * 2f * 1.6f;
+            if (stir > 0f) Push(at + side * (foot * 0.2f * scale) + ahead * (swims ? 0.5f : 0f), 0.42f * scale, Mathf.Sin(phase) * stir * (swims ? 1.6f : 2.6f) * dt);
+            beat -= dt;
+            if (moving) beat = 0.35f;
+            else if (beat <= 0f)
+            {
+                beat = RestBeat * Random.Range(0.85f, 1.2f);
+                var sway = Random.insideUnitCircle * 0.15f;
+                Push(at + new Vector3(sway.x, 0f, sway.y), 0.46f * scale, -0.34f);
+            }
+            if (!moving) return false;
+            walked += speed * dt;
+            if (walked < StepLength * scale) return false;
+            walked = 0f;
+            foot = -foot;
+            Push(at + side * (foot * (swims ? 0.55f : 0.25f) * scale) + ahead * (swims ? 0.4f : 0.1f), 0.36f * scale, swims ? -0.1f : -0.16f);
+            return true;
+        }
+
+        public float Foot => foot;
 
         public void Tick(Vector3 center, float dt)
         {
