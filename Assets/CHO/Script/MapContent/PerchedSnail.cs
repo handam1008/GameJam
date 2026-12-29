@@ -9,7 +9,8 @@ namespace TinyWorld
 
         public SpeciesData species;
         public string title;
-        public int level = 9;
+        public int level = 48;
+        public Rank rank = Rank.Alpha;
         public float respawnSeconds = 300f;
 
         Creature live;
@@ -23,7 +24,7 @@ namespace TinyWorld
             if (live == null)
             {
                 if (Time.time < wait || far > Wake) return;
-                live = Creature.SpawnWild(species, level, Rank.Alpha, title, transform.position, captured =>
+                live = Creature.SpawnWild(species, level, rank, title, transform.position, captured =>
                 {
                     Game.player.ForgetTarget(live);
                     live = null;
