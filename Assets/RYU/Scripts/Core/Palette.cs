@@ -14,6 +14,7 @@ namespace TinyWorld
         public static readonly Color Horizon = Hex("FFD2A6");
         public static readonly Color Sun = Hex("FFE6BC");
         public static readonly Color Magic = Hex("B98CFF");
+        public static readonly Color Slime = Hex("D9EFC2");
         public static readonly Color Gold = Hex("FFCB5C");
         public static readonly Color Ink = Hex("1E1B3A");
         public static readonly Color Outline = Hex("2B2350");

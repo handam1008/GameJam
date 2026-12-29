@@ -16,6 +16,7 @@ namespace TinyWorld
         public Trait traits;
         public Color tint = Color.white;
         public float rest;
+        public float skillReady;
         float hpRatio = 1f;
 
         public float HpRatio

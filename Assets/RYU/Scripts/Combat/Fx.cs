@@ -6,7 +6,7 @@ namespace TinyWorld
     public class Fx : MonoBehaviour
     {
         static Fx instance;
-        ParticleSystem dots, sparks, rings, circles, flashes, crystals, drops, rocks;
+        ParticleSystem dots, sparks, rings, circles, flashes, crystals, drops, rocks, blobs;
 
         void Awake()
         {
@@ -20,6 +20,7 @@ namespace TinyWorld
             crystals = Make("Crystals", db.solidPiece, ParticleSystemRenderMode.Mesh, Pop(), 0f, 0f, db.crystalMesh);
             drops = Make("Drops", db.solidPiece, ParticleSystemRenderMode.Mesh, Shrink(), 2.2f, 0f, db.dropMesh);
             rocks = Make("Rocks", db.solidPiece, ParticleSystemRenderMode.Mesh, Shrink(), 2.6f, 0f, db.rockMesh);
+            blobs = Make("Blobs", db.solidPiece, ParticleSystemRenderMode.Mesh, Pop(), 0f, 0f, db.blobMesh);
         }
 
         static AnimationCurve Shrink() => new AnimationCurve(new Keyframe(0f, 1f, 0f, -0.3f), new Keyframe(1f, 0f, -2f, 0f));
@@ -196,6 +197,38 @@ namespace TinyWorld
             }
         }
 
+        public static void Puddle(Vector3 center, float radius, Color color, Color light, float life)
+        {
+            int count = Mathf.CeilToInt(radius * radius * 1.3f) + 3;
+            for (int i = 0; i < count; i++)
+            {
+                float r = radius * 0.85f * Mathf.Sqrt((i + 0.5f) / count);
+                float angle = i * 2.4f;
+                var p = center + new Vector3(Mathf.Cos(angle) * r, 0f, Mathf.Sin(angle) * r);
+                float ground = WorldLayout.Height(p.x, p.z);
+                if (Mathf.Abs(ground - center.y) < 2f) p.y = ground;
+                float size = Random.Range(1.1f, 1.7f);
+                instance.blobs.Emit(new ParticleSystem.EmitParams
+                {
+                    position = p + Vector3.up * 0.04f, velocity = Vector3.zero, startColor = Color.Lerp(color, light, Random.value * 0.5f),
+                    startSize3D = new Vector3(size, 0.22f, size * Random.Range(0.8f, 1.1f)), startLifetime = life * Random.Range(0.92f, 1f), rotation3D = Vector3.zero
+                }, 1);
+            }
+        }
+
+        public static void Swirl(Vector3 center, float radius, float height, float turn, Color color, bool inward)
+        {
+            for (int i = 0; i < 6; i++)
+            {
+                float h = Random.value;
+                float angle = turn + h * 9f + i * 1.05f;
+                var side = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+                var along = new Vector3(-side.z, 0.1f, side.x) * 6f - (inward ? side * 9f : Vector3.zero);
+                Emit(instance.dots, center + side * (radius * Random.Range(0.55f, 1f)) + Vector3.up * (h * height + 0.2f), along,
+                    Color.Lerp(color, Palette.Cream, Random.value * 0.25f).Alpha(0.75f), Random.Range(0.6f, 1.2f), 0.5f);
+            }
+        }
+
         public static void DamageText(Vector3 position, float amount, float multiplier)
         {
             Color color = multiplier > 1f ? Palette.Gold : multiplier < 1f ? Palette.Stone : Palette.Cream;
@@ -287,9 +320,9 @@ namespace TinyWorld
             var jar = tank.transform;
             Vector3 startScale = target.localScale;
             Vector3 ground = target.position;
-            Color magic = Palette.Magic;
+            Color slime = Palette.Slime;
             Sfx.Play(Sound.Beam);
-            Circle(ground, magic, radius * 1.9f, 1.1f);
+            Circle(ground, slime, radius * 1.9f, 1.1f);
             Feel.Kick(-5f);
 
             const float hold = 0.45f;
@@ -298,11 +331,11 @@ namespace TinyWorld
                 float k = t / hold;
                 target.localScale = startScale * (1f + Mathf.Sin(t * 55f) * 0.05f * (1f + k));
                 float a = t * 14f;
-                Trail(center + new Vector3(Mathf.Cos(a), Mathf.Sin(a * 0.7f) * 0.7f, Mathf.Sin(a)) * radius * 1.3f, magic);
+                Trail(center + new Vector3(Mathf.Cos(a), Mathf.Sin(a * 0.7f) * 0.7f, Mathf.Sin(a)) * radius * 1.3f, slime);
                 yield return null;
             }
-            Flash(center, magic, radius * 5f, 0.25f);
-            Burst(center, Palette.Magic, 34, 8f);
+            Flash(center, slime, radius * 5f, 0.25f);
+            Burst(center, slime, 34, 8f);
 
             const float duration = 0.6f;
             Vector3 offset = target.position - center;
@@ -316,7 +349,7 @@ namespace TinyWorld
                 target.localScale = startScale * scale;
                 target.position = path + offset * scale;
                 target.Rotate(0f, 1100f * Time.deltaTime, 0f);
-                Trail(path, magic, 0.45f);
+                Trail(path, slime, 0.45f);
                 yield return null;
             }
             tank.Pulse();

@@ -20,6 +20,11 @@ namespace TinyWorld
 
         [Header("HUD")]
         public Text objective;
+        [Tooltip("할 일 아래에 붙는 방법과 진행도")] public Text objectiveNote;
+        public Text controlHint;
+        bool learnedMovement;
+        float allyHintLeft;
+        Creature previousAlly;
         public Text playerLevel;
         public UiBar playerBar;
         public UiBar expBar;
@@ -118,7 +123,7 @@ namespace TinyWorld
             toastGroup.transform.localScale = Vector3.one * Ease.OutBack(Mathf.Clamp01((3.5f - toastLeft) * 5f));
             if (!game.ShowHud) return;
 
-            objective.text = game.Objective;
+            ShowObjective(game);
             playerLevel.text = $"Lv.{game.player.Growth.Level}";
             playerBar.SetHealth(game.player.HpRatio);
             expBar.Set(game.player.Growth.Ratio);
@@ -128,9 +133,19 @@ namespace TinyWorld
             airBar.fill.color = game.Hazards.Air < 0.35f ? Palette.Danger : Palette.Cream;
             ShowSupplies(game.Workshop);
             UpdatePrompt(game);
+            UpdateControls(game);
             for (int i = 0; i < slots.Length; i++) slots[i].Show(game.Vivarium.Slots[i], game.Ally);
             UpdateEnemyBars(game);
             UpdateMarker(game);
+        }
+
+        void ShowObjective(GameManager game)
+        {
+            objectiveNote.text = game.ObjectiveNote;
+            if (objective.text == game.Objective) return;
+            objective.text = game.Objective;
+            Sfx.Play(Sound.Birth, 0.5f, 0f);
+            StartCoroutine(Ease.Tween(0.45f, t => objective.transform.localScale = Vector3.one * Mathf.LerpUnclamped(1.35f, 1f, Ease.OutBack(t))));
         }
 
         void ShowSupplies(Workshop workshop)
@@ -141,13 +156,37 @@ namespace TinyWorld
             supplies.text = line;
         }
 
+        void UpdateControls(GameManager game)
+        {
+            if (game.Ally != previousAlly)
+            {
+                previousAlly = game.Ally;
+                allyHintLeft = 4f;
+            }
+            var keys = UnityEngine.InputSystem.Keyboard.current;
+            if (game.CanControl && keys != null && (keys.wKey.isPressed || keys.aKey.isPressed || keys.sKey.isPressed || keys.dKey.isPressed))
+                learnedMovement = true;
+
+            string hint = "";
+            if (game.CanControl)
+            {
+                allyHintLeft -= Time.deltaTime;
+                if (game.player.Mount != null) hint = "F 내리기";
+                else if (game.player.HpRatio < 0.6f && game.Workshop.Count(Craft.Cake) > 0) hint = "G 꿀떡 먹기";
+                else if (game.Ally != null && !game.Ally.IsDown && allyHintLeft > 0f) hint = "R 기술   Q 불러들이기";
+                else if (!learnedMovement) hint = "WASD 이동   마우스 시점";
+                else hint = game.KeyTip;
+            }
+            controlHint.text = hint;
+        }
+
         void UpdatePrompt(GameManager game)
         {
             var target = game.CatchTarget;
             var landmark = game.NearLandmark;
             prompt.color = target is Creature ? Palette.Health(target.CatchChance) : Palette.Cream;
-            prompt.text = target is Creature && !game.Workshop.AnyNet ? "그물이 없습니다"
-                : target is Creature ? $"우클릭 {target.CatchChance * 100f:0}%"
+            prompt.text = target is Creature && !game.Workshop.AnyNet ? "좌클릭 때리기"
+                : target is Creature ? $"좌클릭 때리기   우클릭 잡기 {target.CatchChance * 100f:0}%"
                 : landmark != null ? landmark.Prompt
                 : target != null ? $"우클릭 {target.Label}"
                 : game.player.CanRide ? "F 타기" : "";

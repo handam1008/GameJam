@@ -23,7 +23,7 @@ namespace TinyWorld
         static Material OldShell => Textured("BuriedShell", Toon("BuriedShell", Palette.Cream, Palette.Horizon, 0.5f), 2f, 0.3f, 0.35f);
         static Material DarkStone => Textured("DarkStone", M.DarkStone, 5f, 0.25f, 0.6f);
 
-        static Material Textured(string name, Material like, float layer, float scale, float age = 0f) => Material("Map" + name, "Toon", m =>
+        public static Material Textured(string name, Material like, float layer, float scale, float age = 0f) => Material("Map" + name, "Toon", m =>
         {
             m.CopyPropertiesFromMaterial(like);
             Color paint = m.GetColor("_BaseColor"), moss = m.GetColor("_TopColor");
@@ -237,11 +237,9 @@ namespace TinyWorld
             return zone;
         }
 
-        static void Guardian(WildZone zone, Element element, int level, float x, float y)
+        static void Guardian(WildZone zone, Element element, float x, float y)
         {
             zone.guardian = database.SpeciesOf(element);
-            zone.guardianLevel = level;
-            zone.guardianName = $"{ElementChart.Name(element)} 수호자 {zone.guardian.displayName}";
             zone.guardianPoint = Group("GuardianPoint", zone.transform);
             zone.guardianPoint.position = WorldLayout.OnGround(FromPlan(x, y), 0.1f);
             Decal(zone.transform, zone.guardianPoint.localPosition + V(0, 0.05f, 0), 9f, Glow("GuardianCircle_" + element, 3, 1.1f, ElementChart.Color(element), 0.7f));
@@ -251,17 +249,17 @@ namespace TinyWorld
         {
             Zone("plain", 572, 543, 17, 5, 1, 3, Props("덤불", "데이지", "참나무"), "Apple", "Swing");
             Zone("plain", 654, 546, 15, 4, 2, 4, Props("덤불", "튤립", "참나무"), "Slug", "Apple");
-            Guardian(Zone("lake", 896, 387, 16, 4, 4, 7, PropsOf(Element.Water), "Cone", "Turban"), Element.Water, 8, 960, 387);
+            Guardian(Zone("lake", 896, 387, 16, 4, 4, 7, PropsOf(Element.Water), "Cone", "Turban"), Element.Water, 960, 387);
             Zone("lake", 864, 385, 16, 4, 3, 6, Props("버드나무", "부들", "연잎"), "Apple", "Cone");
-            Guardian(Zone("fire", 518, 261, 20, 5, 8, 11, PropsOf(Element.Fire), "Volcano", "Firefly"), Element.Fire, 14, 523, 310);
+            Guardian(Zone("fire", 518, 261, 20, 5, 8, 11, PropsOf(Element.Fire), "Volcano", "Firefly"), Element.Fire, 523, 310);
             Zone("fire", 508, 353, 15, 4, 8, 11, Props("바위", "수정"), "Firefly", "Volcano");
             Zone("desert", 181, 524, 18, 4, 6, 9, Props("바위", "선인장", "수정"), "Desert");
             Zone("desert", 162, 632, 14, 4, 7, 10, Props("바위 아치", "선인장"), "Desert", "Firefly");
-            Guardian(Zone("wind", 305, 676, 24, 6, 5, 8, PropsOf(Element.Wind), "Violet", "SeaButterfly", "Glaucus"), Element.Wind, 10, 204, 705);
+            Guardian(Zone("wind", 305, 676, 24, 6, 5, 8, PropsOf(Element.Wind), "Violet", "SeaButterfly", "Glaucus"), Element.Wind, 204, 705);
             Zone("wind", 399, 635, 15, 4, 4, 7, Props("데이지", "튤립", "덤불"), "SeaButterfly", "Violet");
             Zone("swamp", 599, 752, 16, 5, 5, 8, Props("고사리", "버섯", "통나무"), "Giant", "Slug", "Apple");
             Zone("swamp", 540, 718, 13, 3, 5, 8, Props("고사리", "버섯"), "Slug");
-            Guardian(Zone("earth", 865, 608, 22, 5, 6, 9, PropsOf(Element.Earth), "Swing", "Giant"), Element.Earth, 12, 893, 729);
+            Guardian(Zone("earth", 865, 608, 22, 5, 6, 9, PropsOf(Element.Earth), "Swing", "Giant"), Element.Earth, 893, 729);
             Zone("earth", 814, 493, 16, 4, 5, 8, Props("참나무", "소나무", "버섯"), "Giant", "Swing", "Slug");
             Zone("coral", 1105, 432, 17, 4, 7, 10, Props("산호", "조개"), "Turban", "Cone", "Glaucus");
             Zone("coral", 1082, 493, 12, 3, 7, 10, Props("산호", "조개"), "Glaucus", "SeaButterfly");
@@ -401,7 +399,7 @@ namespace TinyWorld
             for (int i = 0; i < 3; i++)
             {
                 float yaw = i * 120f + 20f;
-                var house = Place(M.MushroomHouse, t, Seat(t, Quaternion.Euler(0, yaw, 0) * V(0, 0, 6.6f), 1.5f), Next(0.75f, 1.05f), yaw + 180f);
+                var house = Place(M.ShellHouse, t, Seat(t, Quaternion.Euler(0, yaw, 0) * V(0, 0, 6.6f), 1.5f), Next(0.75f, 1.05f), yaw + 180f);
                 var wall = house.gameObject.AddComponent<CapsuleCollider>();
                 wall.radius = 2.1f;
                 wall.height = 6f;
@@ -426,7 +424,7 @@ namespace TinyWorld
                 FloraBuilder.Boulder(i % 2 == 0 ? "Boulder_2" : "Boulder_3", LookOf(region), t, at + V(0, h * 0.32f, 0), V(2.1f, h, 1.6f), V(Next(-5, 5), yaw, Next(-6, 6)));
                 Solid(t, at + V(0, 1.5f, 0), 0.7f, 4f);
             }
-            foreach (int s in new[] { -1, 1 }) Place(M.CrystalCluster(WorldLayout.ElementOf(region)), t, Seat(t, V(8.4f * s, 0, 3f), 0.6f), Next(1f, 1.6f));
+            foreach (int s in new[] { -1, 1 }) Place(M.EmptyShells(WorldLayout.ElementOf(region)), t, Seat(t, V(8.4f * s, 0, 3f), 0.6f), Next(1f, 1.6f));
             var element = WorldLayout.ElementOf(region);
             var species = element == Element.None ? Snail("Swing") : database.SpeciesOf(element);
             Guard(t, region, name + "의 " + species.displayName, species, 3);
@@ -506,7 +504,7 @@ namespace TinyWorld
         {
             var spring = Place(M.Prop(Element.Water), t, V(0, -0.2f, 0), 3.4f);
             Solid(spring, V(0, 0.8f, 0), 1.2f, 3f);
-            for (int i = 0; i < 5; i++) Place(M.CrystalCluster(Element.Water), t, Seat(t, Quaternion.Euler(0, i * 72, 0) * V(0, -0.1f, 5.6f)), Next(1.2f, 2.4f));
+            for (int i = 0; i < 5; i++) Place(M.EmptyShells(Element.Water), t, Seat(t, Quaternion.Euler(0, i * 72, 0) * V(0, -0.1f, 5.6f)), Next(1.2f, 2.4f));
             Ambient(t, V(0, 5f, 0), V(4, 4, 4), Color.Lerp(Palette.Water, Palette.Cream, 0.5f), 24f, 0.4f, V(0.1f, 1.1f, 0.1f), Glow("Bubble", 1, 1.3f), 5f);
             Lamp(t, V(0, 5f, 0), Palette.Water, 20f, 6f);
         }
@@ -561,7 +559,7 @@ namespace TinyWorld
                 }
             Part("Rod", t, V(0, 6f, 0), V(0.35f, 9.6f, 0.35f), WoodDark, V(90, 0, 0));
             foreach (int x in new[] { -1, 1 }) Box(t, V(4f * x, 2f, 0), V(0.5f, 4f, 9.4f));
-            for (int i = 0; i < 7; i++) Place(i % 2 == 0 ? M.Mushroom : M.CrystalCluster(Element.Earth), t, V(Next(-3, 3), 0, Next(-4, 4)), Next(0.8f, 1.8f));
+            for (int i = 0; i < 7; i++) Place(i % 2 == 0 ? M.Mushroom : M.EmptyShells(Element.Earth), t, V(Next(-3, 3), 0, Next(-4, 4)), Next(0.8f, 1.8f));
         }
 
         static void Shell(Transform t)
@@ -695,7 +693,7 @@ namespace TinyWorld
             Ambient(field, On(-190, 227, 3f), V(254, 4, 210), Palette.Fire, 56f, 0.24f, V(0.3f, 1.2f, 0.1f), dot, 6f);
             Ambient(field, On(-279, -215, 4f), V(279, 7, 210), Color.Lerp(Palette.Wind, Palette.Cream, 0.4f), 64f, 0.22f, V(3.2f, 0.2f, 1.2f), dot, 6f);
             Ambient(field, On(284, -127, 3f), V(234, 5, 186), Palette.Gold, 42f, 0.22f, V(0.2f, 0.1f, 0.1f), dot, 7f);
-            Ambient(field, On(0, -281, 2f), V(186, 2, 118), Color.Lerp(Palette.Magic, Palette.Wind, 0.5f), 36f, 0.26f, V(0.2f, 0.25f, 0.1f), dot, 7f);
+            Ambient(field, On(0, -281, 2f), V(186, 2, 118), Color.Lerp(Palette.Water, Palette.Cream, 0.6f), 36f, 0.26f, V(0.2f, 0.25f, 0.1f), dot, 7f);
         }
 
         static Vector3 OnSummit(float turn, float radius, float lift = 0f)
@@ -708,7 +706,7 @@ namespace TinyWorld
         {
             var arena = Group("Arena");
             var center = WorldLayout.Arena;
-            var brick = Textured("ArenaWall", Toon("ArenaWall", Color.Lerp(Palette.Stone, Palette.StoneDark, 0.6f), Palette.Leaf, 0.95f, 0f, 0f, true, new Vector2(0.4f, 0.43f)), 7f, 0.3f);
+            var brick = Textured("ArenaWall", Toon("ArenaWall", Color.Lerp(Palette.Path, Palette.Stone, 0.35f), Palette.Leaf, 0.95f, 0f, 0f, true, new Vector2(0.4f, 0.43f)), 7f, 0.3f);
             var scenery = Group("Scenery", arena);
             scenery.gameObject.AddComponent<Merged>();
             const int blocks = 34;
@@ -728,12 +726,12 @@ namespace TinyWorld
                 Part("Rod", scenery, p + V(0, i % 3 == 0 ? 2.6f : 3.6f, 0), V(1.7f, i % 3 == 0 ? 4f : 6.4f, 1.7f), Stone);
                 if (i % 3 == 0) continue;
                 Part("Box", scenery, p + V(0, 7f, 0), V(2.6f, 0.7f, 2.6f), MossStone, V(0, yaw, 0));
-                var flame = Part("Drop", scenery, p + V(0, 7.3f, 0), V(1.2f, 1.9f, 1.2f), M.Bright(Element.None));
+                var flame = Part("Drop", scenery, p + V(0, 7.3f, 0), V(1.2f, 1.9f, 1.2f), M.Flame);
                 Wobble(flame, 8f, default, default, V(0.08f, 0.16f, 0.08f), default, i);
-                Lamp(scenery, p + V(0, 7.6f, 0), Palette.Magic, 14f, 9f);
+                Lamp(scenery, p + V(0, 7.6f, 0), Palette.Gold, 14f, 9f);
             }
-            Decal(scenery, center + V(0, 0.06f, 0), 46f, Glow("ArenaCircle", 3, 0.9f, Palette.Magic, 0.38f));
-            Ambient(scenery, center + V(0, 2, 0), V(50, 3, 50), Palette.Magic, 24f, 0.24f, V(0, 0.6f, 0), Glow("GlowDot", 0), 6f);
+            Decal(scenery, center + V(0, 0.06f, 0), 46f, Glow("ArenaCircle", 3, 0.9f, Palette.Slime, 0.38f));
+            Ambient(scenery, center + V(0, 2, 0), V(50, 3, 50), Palette.Cream, 24f, 0.24f, V(0, 0.6f, 0), Glow("GlowDot", 0), 6f);
             for (int i = 1; i < 12; i++)
             {
                 float turn = i / 13f;
@@ -752,7 +750,7 @@ namespace TinyWorld
                 var post = Part("Boulder", arena, WorldLayout.Gate + V(8f * s, 5.4f, 0), V(5f, 15f, 5f), brick);
                 Solid(post, Vector3.zero, 0.42f, 1.4f);
             }
-            var seal = Decal(gate, V(0, 0.8f, -1.15f), 7.5f, Glow("GateSeal", 3, 2f, Palette.Magic));
+            var seal = Decal(gate, V(0, 0.8f, -1.15f), 7.5f, Glow("GateSeal", 3, 2f, Palette.Slime));
             seal.localRotation = Quaternion.identity;
             manager.gate = gate;
             var label = Group("GateLabel", arena, WorldLayout.Gate + V(0, 13.5f, -3f)).gameObject.AddComponent<WorldLabel>();

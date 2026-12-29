@@ -9,6 +9,7 @@ namespace TinyWorld
         public Image chip;
         public RawImage portrait;
         public Text count;
+        public Text label;
         public Image mark;
         public HoverTip tip;
 

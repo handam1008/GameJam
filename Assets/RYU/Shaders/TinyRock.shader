@@ -52,8 +52,8 @@ Shader "TinyWorld/Rock"
             half4 Frag(Varyings i) : SV_Target
             {
                 TinyCutNear(i.positionWS, i.positionCS.xy);
-                half3 paint = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb * 2;
-                half2 bump = SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, i.uv).rg * 2 - 1;
+                half3 paint = lerp(1, SAMPLE_TEXTURE2D_BIAS(_BaseMap, sampler_BaseMap, i.uv, 2.5).rgb * 2, 0.75);
+                half2 bump = SAMPLE_TEXTURE2D_BIAS(_BumpMap, sampler_BumpMap, i.uv, 2.5).rg * 2 - 1;
                 half3 flat = normalize(i.normalWS);
                 half3 normal = TinyBump(flat, i.positionWS, i.uv, bump * _Bump);
                 half tone = Luminance(paint);

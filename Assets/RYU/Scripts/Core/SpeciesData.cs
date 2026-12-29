@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace TinyWorld
 {
+    public enum Skill { LavaPool, Sandstorm, Glare, Heal, Sting, Shell, Gather, Tailwind, Dash, Swing, Taunt, Slime }
     public enum Habitat { Grass, Flowers, WetSoil, Trees, Water, Sand, Rocks }
 
     [CreateAssetMenu(menuName = "TinyWorld/생물")]
@@ -17,6 +18,13 @@ namespace TinyWorld
         public float attackInterval = 1.3f;
         public float radius = 0.6f;
         public float height = 1.4f;
+        [Tooltip("안장을 놓는 등 높이 (크기 1일 때)")] public float seat = 1.2f;
+
+        [Header("기술 (R)")]
+        public Skill skill;
+        public string skillName;
+        public string skillText;
+        public float skillCooldown = 8f;
 
         [Header("도감")]
         [TextArea] public string story;

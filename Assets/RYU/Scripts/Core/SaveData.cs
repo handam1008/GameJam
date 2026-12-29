@@ -84,7 +84,7 @@ namespace TinyWorld
         public Vector3 position;
         public float yaw, playTime, mapWidth;
         public int creaturesCaught, propsCaught, births;
-        public bool openedVivarium, placedProp, summoned, climbed, crafted;
+        public bool openedVivarium, summoned;
         public int[] crafts;
         public float[] mats;
         public CreatureRecord[] slots, box;

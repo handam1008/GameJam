@@ -90,6 +90,12 @@ namespace TinyWorld
             Part(mesh, parent, center - Quaternion.Euler(euler) * Vector3.Scale(scale, mesh.bounds.center), scale, Rock(scan.picture, look), euler);
         }
 
+        public static void Plant(string name, Transform parent, float size)
+        {
+            var kind = KindOf(name);
+            Part(kind.mesh, parent, Vector3.zero, Vector3.one * size, kind.materials[0]).GetComponent<MeshRenderer>().sharedMaterials = kind.materials;
+        }
+
         static WorldFlora.Kind Kind(string name, Mesh mesh, Mesh farMesh, float foot, float trunk, float range, float reach, params Material[] materials) =>
             new WorldFlora.Kind { name = name, mesh = mesh, farMesh = farMesh, foot = foot, trunk = trunk, range = range, reach = reach, materials = materials };
 
