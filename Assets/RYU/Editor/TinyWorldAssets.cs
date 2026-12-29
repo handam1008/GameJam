@@ -83,6 +83,13 @@ namespace TinyWorld
             m.SetFloat("_DstBlend", (float)(additive ? UnityEngine.Rendering.BlendMode.One : UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha));
         });
 
+        public static Material Effect(string name, int shape) => Material(name, "Fx", m =>
+        {
+            m.SetFloat("_Shape", shape);
+            m.SetColor("_Color", Color.white.Bright(1.15f));
+            m.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>($"{Root}/Textures/FxSheet.png"));
+        });
+
         public static GameObject Prefab(string path, Action<Transform> build)
         {
             var existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);

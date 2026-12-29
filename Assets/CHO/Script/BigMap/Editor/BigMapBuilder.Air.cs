@@ -13,7 +13,7 @@ namespace TinyWorld
         static void Weather()
         {
             var airs = new List<RegionWeather.Air>();
-            Material dot = Big.Glow("Dot", 0, 1.3f, Color.white), soft = Big.Glow("Smoke", 0, 1f, Color.white, 0.5f), hot = Big.Glow("Ember", 0, 3.2f, Color.white, 1f, true), firefly = Big.Glow("Firefly", 0, 2.4f, Color.white, 1f, true);
+            Material dot = Big.Glow("Dot", 5, 1.3f, Color.white), soft = Big.Glow("Smoke", 4, 1f, Color.white, 0.5f), hot = Big.Glow("Ember", 5, 3.2f, Color.white, 1f, true), firefly = Big.Glow("Firefly", 5, 2.4f, Color.white, 1f, true);
             ParticleSystem Air(string region, string name, Vector3 lift, Vector3 area, Color color, float rate, float size, Vector3 wind, Material material, float life, float shake = 0.5f)
             {
                 Ambient(places, lift, area, color, rate, size, wind, material, life);

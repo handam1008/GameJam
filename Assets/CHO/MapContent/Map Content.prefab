@@ -320,6 +320,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 3873863499988374102}
+  - {fileID: 6941384055925512634}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &6231099468469990512
@@ -2620,6 +2621,58 @@ ParticleSystemRenderer:
   m_MeshWeighting1: 1
   m_MeshWeighting2: 1
   m_MeshWeighting3: 1
+--- !u!1 &6942951977593394374
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6941384055925512634}
+  - component: {fileID: 2736177880457904596}
+  m_Layer: 0
+  m_Name: Cheating Chaser
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6941384055925512634
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6942951977593394374}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8288270818064568570}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2736177880457904596
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6942951977593394374}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8e0e0356912e4154ca5bd18cb20194fd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TinyWorld::TinyWorld.Chaser
+  runner: {fileID: 11400000, guid: 57eba4bc8fd65234799c726476b0c710, type: 2}
+  chaser: {fileID: 11400000, guid: 55a154696a0efad43905fc22550d35a3, type: 2}
+  shouts:
+  - "\uAC70\uAE30 \uC11C!"
+  - "\uB204\uAD6C\uB791 \uC788\uC5C8\uC5B4!"
+  - "\uC5B4\uB514 \uAC00!"
+  - "\uADF8 \uD558\uD2B8 \uB204\uAD6C \uAC70\uC57C!"
+  - "\uB2E4 \uBD24\uAC70\uB4E0!"
 --- !u!1 &7314946744869622435
 GameObject:
   m_ObjectHideFlags: 0

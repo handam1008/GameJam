@@ -75,7 +75,7 @@ namespace TinyWorld
             burnLeft = 0.35f;
             Fx.Burst(player.transform.position + Vector3.up * 0.4f, color, 10, 4f);
             Sfx.Play(Sound.Hurt, 0.6f);
-            GameUI.Instance.HurtFlash();
+            GameUI.Instance.HurtFlash(0.45f);
         }
 
         void Hurt(string status, string warning, float perSecond)

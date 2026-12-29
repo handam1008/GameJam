@@ -380,7 +380,7 @@ namespace TinyWorld
             var flame = Part("Drop", t, V(0, 0.2f, 0.8f), V(0.75f, 1.15f, 0.75f), M.Flame);
             Wobble(flame, 9f, default, default, V(0.08f, 0.16f, 0.08f));
             Lamp(t, V(0, 1.2f, 0.8f), Palette.Gold, 12f, 7f);
-            Ambient(t, V(0, 1.4f, 0.8f), V(0.4f, 0.4f, 0.4f), Palette.StoneDark.Alpha(0.4f), 3f, 2.2f, V(0.3f, 1.3f, 0.1f), Glow("Smoke", 0, 1f, Color.white, 0.5f), 5f);
+            Ambient(t, V(0, 1.4f, 0.8f), V(0.4f, 0.4f, 0.4f), Palette.StoneDark.Alpha(0.4f), 3f, 2.2f, V(0.3f, 1.3f, 0.1f), Glow("Smoke", 4, 1f, Color.white, 0.5f), 5f);
             Part("Rod", t, Seat(t, V(-2.6f, 0.3f, 1.4f), 0.9f), V(0.7f, 2.6f, 0.7f), Wood, V(90, 20, 0));
             Part("Rod", t, Seat(t, V(1.6f, 0.3f, 3f), 0.9f), V(0.7f, 2.4f, 0.7f), Wood, V(90, 70, 0));
             Part("Box", t, Seat(t, V(3f, 0.4f, -2.4f)), V(0.9f, 0.9f, 0.9f), Wood, V(0, 18, 0));
@@ -435,7 +435,7 @@ namespace TinyWorld
                 foreach (int e in new[] { -1, 1 }) Part("Box", bench, V(0.8f * e, 0.2f, 0), V(0.2f, 0.5f, 0.6f), WoodDark);
             }
             Lamppost(t, V(3.4f, 0, 3.4f));
-            Ambient(t, V(0, 2f, 0), V(12, 3, 12), Palette.Gold, 10f, 0.2f, V(0.1f, 0.2f, 0), Glow("GlowDot", 0), 6f);
+            Ambient(t, V(0, 2f, 0), V(12, 3, 12), Palette.Gold, 10f, 0.2f, V(0.1f, 0.2f, 0), Glow("GlowDot", 5), 6f);
             var zone = t.gameObject.AddComponent<WildZone>();
             zone.species = new[] { Snail("Fire"), Snail("SeaButterfly") };
             zone.creatureCount = 3;
@@ -528,7 +528,7 @@ namespace TinyWorld
             }
             for (int i = 0; i < 6; i++) Place(M.Mushroom, t, Quaternion.Euler(0, i * 60 + 30, 0) * V(0, 0, i % 2 == 0 ? 4.2f : 9f), Next(1.2f, 2.6f));
             Lamp(t, V(0, 4f, 0), Palette.Gold, 16f, 7f);
-            Ambient(t, V(0, 3f, 0), V(10, 6, 10), Palette.Gold, 12f, 0.22f, V(0, 0.4f, 0), Glow("GlowDot", 0), 6f);
+            Ambient(t, V(0, 3f, 0), V(10, 6, 10), Palette.Gold, 12f, 0.22f, V(0, 0.4f, 0), Glow("GlowDot", 5), 6f);
         }
 
         static void Bottle(Transform t)
@@ -566,8 +566,8 @@ namespace TinyWorld
         static void Volcano(Transform t)
         {
             Lamp(t, V(0, 5f, 0), Palette.Fire, 40f, 16f);
-            Ambient(t, V(0, 3f, 0), V(9, 2, 9), Palette.Fire, 22f, 0.35f, V(0.2f, 2.6f, 0.1f), Glow("GlowDot", 0), 6f);
-            Ambient(t, V(0, 8f, 0), V(5, 2, 5), Palette.StoneDark.Alpha(0.55f), 5f, 9f, V(0.9f, 3.2f, 0.4f), Glow("Smoke", 0, 1f, Color.white, 0.5f), 9f);
+            Ambient(t, V(0, 3f, 0), V(9, 2, 9), Palette.Fire, 22f, 0.35f, V(0.2f, 2.6f, 0.1f), Glow("GlowDot", 5), 6f);
+            Ambient(t, V(0, 8f, 0), V(5, 2, 5), Palette.StoneDark.Alpha(0.55f), 5f, 9f, V(0.9f, 3.2f, 0.4f), Glow("Smoke", 4, 1f, Color.white, 0.5f), 9f);
         }
 
         static Landmark Mark(Transform t, LandmarkKind kind, Vector3 point, float reach, GameObject before, GameObject after)
@@ -683,7 +683,7 @@ namespace TinyWorld
 
         static void BuildWeather()
         {
-            var dot = Glow("GlowDot", 0);
+            var dot = Glow("GlowDot", 5);
             Ambient(field, V(0, 4, 0), V(254, 7, 234), Palette.Sun.Alpha(0.7f), 42f, 0.16f, V(0.5f, 0.12f, 0.25f), dot, 8f);
             Ambient(field, On(-190, 227, 3f), V(254, 4, 210), Palette.Fire, 56f, 0.24f, V(0.3f, 1.2f, 0.1f), dot, 6f);
             Ambient(field, On(-279, -215, 4f), V(279, 7, 210), Color.Lerp(Palette.Wind, Palette.Cream, 0.4f), 64f, 0.22f, V(3.2f, 0.2f, 1.2f), dot, 6f);
@@ -726,7 +726,7 @@ namespace TinyWorld
                 Lamp(scenery, p + V(0, 7.6f, 0), Palette.Gold, 14f, 9f);
             }
             Decal(scenery, center + V(0, 0.06f, 0), 46f, Glow("ArenaCircle", 3, 0.9f, Palette.Slime, 0.38f));
-            Ambient(scenery, center + V(0, 2, 0), V(50, 3, 50), Palette.Cream, 24f, 0.24f, V(0, 0.6f, 0), Glow("GlowDot", 0), 6f);
+            Ambient(scenery, center + V(0, 2, 0), V(50, 3, 50), Palette.Cream, 24f, 0.24f, V(0, 0.6f, 0), Glow("GlowDot", 5), 6f);
             for (int i = 1; i < 12; i++)
             {
                 float turn = i / 13f;

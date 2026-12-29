@@ -1,26 +1,57 @@
 using System.Collections;
+using Unity.Cinemachine;
 using UnityEngine;
 
 namespace TinyWorld
 {
     public class Feel : MonoBehaviour
     {
+        const int Channel = 1;
+        const float FarAway = 28f;
+
         static Feel instance;
 
         public float maxShakeAngle = 3.2f;
         public float maxShakeOffset = 0.45f;
+        [Tooltip("폭발처럼 사방으로 떨리는 흔들림")] public CinemachineImpulseDefinition rumble = Shape(CinemachineImpulseDefinition.ImpulseShapes.Explosion, 0.5f);
+        [Tooltip("맞은 쪽으로 한 번 밀렸다 돌아오는 흔들림")] public CinemachineImpulseDefinition knock = Shape(CinemachineImpulseDefinition.ImpulseShapes.Recoil, 0.26f);
 
-        float trauma;
         float fovKick;
         bool stopped, paused;
+
+        static CinemachineImpulseDefinition Shape(CinemachineImpulseDefinition.ImpulseShapes shape, float seconds) => new CinemachineImpulseDefinition
+        {
+            ImpulseChannel = Channel,
+            ImpulseShape = shape,
+            ImpulseDuration = seconds,
+            ImpulseType = CinemachineImpulseDefinition.ImpulseTypes.Uniform
+        };
 
         void Awake()
         {
             instance = this;
+            CinemachineImpulseManager.Instance.Clear();
+            CinemachineImpulseManager.Instance.IgnoreTimeScale = true;
             ApplyTime();
         }
 
-        public static void Shake(float amount) => instance.trauma = Mathf.Min(1f, instance.trauma + amount);
+        public static void Shake(float amount)
+        {
+            float angle = Random.value * Mathf.PI * 2f;
+            instance.rumble.CreateEvent(Vector3.zero, new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), Random.Range(-0.5f, 0.5f)) * amount);
+        }
+
+        public static void Shake(float amount, Vector3 at) =>
+            Shake(amount * Mathf.Clamp01(1f - Vector3.Distance(at, GameManager.Instance.player.transform.position) / FarAway));
+
+        public static void Knock(Vector3 direction, float amount, float stop)
+        {
+            var side = Quaternion.Inverse(Camera.main.transform.rotation) * direction.normalized;
+            instance.knock.CreateEvent(Vector3.zero, new Vector3(side.x, side.y - 0.35f, side.z) * amount);
+            Shake(amount * 0.35f);
+            HitStop(stop);
+        }
+
         public static void Kick(float degrees) => instance.fovKick = degrees;
 
         public static void Pause(bool value)
@@ -48,15 +79,13 @@ namespace TinyWorld
         public static void Apply(Camera camera, float baseFov)
         {
             var f = instance;
-            f.trauma = Mathf.MoveTowards(f.trauma, 0f, 1.7f * Time.unscaledDeltaTime);
             f.fovKick = Mathf.Lerp(f.fovKick, 0f, 7f * Time.unscaledDeltaTime);
             camera.fieldOfView = baseFov + f.fovKick;
-            float power = f.trauma * f.trauma;
-            if (power <= 0f) return;
-            float t = Time.unscaledTime * 24f;
-            var n = new Vector3(Mathf.PerlinNoise(t, 0f) - 0.5f, Mathf.PerlinNoise(0f, t) - 0.5f, Mathf.PerlinNoise(t, t) - 0.5f) * 2f;
-            camera.transform.position += camera.transform.rotation * new Vector3(n.x, n.y, 0f) * (f.maxShakeOffset * power);
-            camera.transform.rotation *= Quaternion.Euler(n * (f.maxShakeAngle * power));
+            var view = camera.transform;
+            if (!CinemachineImpulseManager.Instance.GetImpulseAt(view.position, false, Channel, out var move, out _)) return;
+            move = Vector3.ClampMagnitude(move, 1f);
+            view.position += view.rotation * move * f.maxShakeOffset;
+            view.rotation *= Quaternion.Euler(new Vector3(-move.y, move.x, -move.x * 0.7f) * f.maxShakeAngle);
         }
     }
 }
