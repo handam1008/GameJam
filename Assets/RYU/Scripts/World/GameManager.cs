@@ -72,6 +72,7 @@ namespace TinyWorld
             Instance = this;
             Hazards = GetComponent<Hazards>();
             Explored = new Explored(WorldLayout.Origin, WorldLayout.Size, 4.4f);
+            Vivarium.Mix = (a, b) => database.MixOf(a, b);
             saved = SaveData.Load();
             if (saved != null) { Restore(); return; }
             Vivarium.Give(Mat.Soil, 15);
@@ -442,6 +443,16 @@ namespace TinyWorld
             return Dex.Own(creature);
         }
 
+        public void Befriend(SpeciesData species)
+        {
+            var friend = new CreatureInstance { species = species, potential = 1.4f, traits = Vivarium.WildTrait(), growth = CreatureInstance.NewGrowth(player.Growth.Level) };
+            Vivarium.Add(friend);
+            tank.Sync();
+            GameUI.Instance.ShowCapture(friend, Dex.Own(friend));
+            Fx.Confetti(player.Center, 40);
+            Sfx.Play(Sound.Fanfare, 0.9f, 0f);
+        }
+
         public bool Craft(Craft craft)
         {
             if (!Workshop.Make(craft, Vivarium)) return false;
@@ -494,7 +505,7 @@ namespace TinyWorld
         bool TakeEgg(Landmark nest)
         {
             var element = WorldLayout.ElementAt(nest.point.position);
-            var kinds = element == Element.None ? database.species : database.AllSpeciesOf(element);
+            var kinds = (element == Element.None ? database.species : database.AllSpeciesOf(element)).Where(s => !s.notWild).ToArray();
             var child = new CreatureInstance { species = PickSpecies(kinds), potential = 1.2f, traits = Vivarium.WildTrait() };
             bool taken = Vivarium.AddEgg(child);
             if (taken) tank.Sync();

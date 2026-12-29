@@ -31,6 +31,10 @@ namespace TinyWorld
         [TextArea] public string story;
         [Tooltip("사는 곳")] public string home;
 
+        [Header("조합")]
+        [Tooltip("이 둘을 번식시키면 태어난다. 비우면 조합이 없다")] public SpeciesData[] parents = new SpeciesData[0];
+        [Tooltip("야생과 둥지 알에서는 나오지 않는다")] public bool notWild;
+
         [Header("비바리움")]
         public Habitat habitat;
         [Tooltip("만족도가 100%가 되는 넓이(0~1) 또는 개수")] public float habitatNeed = 0.25f;

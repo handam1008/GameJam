@@ -199,15 +199,21 @@ namespace TinyWorld
             return grown;
         }
 
+        public Func<SpeciesData, SpeciesData, SpeciesData> Mix = (a, b) => null;
+
         public Trait WildTrait() => Breeding.Wild(random);
 
         public string Blocked(CreatureInstance a, CreatureInstance b) =>
             Eggs.Count >= MaxEggs ? "알 자리가 가득 찼습니다"
             : a != null && a == Out || b != null && b == Out ? "밖에 나가 있는 달팽이가 있습니다"
-            : Breeding.Blocked(a, b);
+            : Breeding.Blocked(a, b, a != null && b != null && Mix(a.species, b.species) != null);
 
-        public Forecast Predict(CreatureInstance a, CreatureInstance b) =>
-            Breeding.Predict(a, b, (Comfort(a.species) + Comfort(b.species)) * 0.3f + Decor.Score(this).Total * 0.4f);
+        public Forecast Predict(CreatureInstance a, CreatureInstance b)
+        {
+            var forecast = Breeding.Predict(a, b, (Comfort(a.species) + Comfort(b.species)) * 0.3f + Decor.Score(this).Total * 0.4f);
+            forecast.mix = Mix(a.species, b.species);
+            return forecast;
+        }
 
         public bool Breed(CreatureInstance a, CreatureInstance b)
         {

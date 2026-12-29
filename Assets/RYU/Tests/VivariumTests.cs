@@ -178,6 +178,24 @@ namespace TinyWorld
         }
 
         [Test]
+        public void Breeding_MixGivesItsOwnKind()
+        {
+            SpeciesData earth = Species(Element.Earth), fire = Species(Element.Fire), child = Species(Element.Fire);
+            (earth.name, fire.name, child.name) = ("Earth", "Fire", "Child");
+            child.parents = new[] { earth, fire };
+            var database = ScriptableObject.CreateInstance<GameDatabase>();
+            database.species = new[] { earth, fire, child };
+            CreatureInstance a = Grown(fire), b = Grown(earth);
+            var v = With(a, b);
+            Assert.IsNotNull(v.Blocked(a, b));
+            v.Mix = database.MixOf;
+            Assert.IsNull(v.Blocked(a, b));
+            Assert.IsTrue(v.Breed(a, b));
+            Assert.AreEqual(child, v.Eggs[0].child.species);
+            Assert.IsNull(database.MixOf(earth, earth));
+        }
+
+        [Test]
         public void Breeding_BetterWorldGivesStrongerAndFasterEggs()
         {
             var s = Species(Element.Fire);

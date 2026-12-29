@@ -21,7 +21,10 @@ namespace BasePlus
     {
         const float Arrived = 5f, MinimapPin = 28f;
         const float RimOfMinimap = 5f;
-        const string Closing = "일시정지   M으로 닫기", Help = "   빈 곳 클릭   핑 찍기 / 핑 클릭   지우기   (아이콘 위에서는 우클릭)";
+        const string Closing = "일시정지   M으로 닫기", Help = "   휠 확대·축소   드래그 이동   클릭 핑 찍기 / 지우기   이동 지점은 우클릭   미니맵 Ctrl+휠";
+
+        const string Travel = "눌러서 이동";
+        const int StatuePicture = 1;
 
         class Pin
         {
@@ -59,8 +62,7 @@ namespace BasePlus
             if (e.dragging) return;
             var rect = big.map.rectTransform;
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, e.position, e.pressEventCamera, out var local)) return;
-            var ratio = (local - rect.rect.min) / rect.rect.size;
-            var world = WorldLayout.Origin + Vector2.Scale(ratio, WorldLayout.Size);
+            var world = big.WorldAt(local);
             Put(WorldLayout.OnGround(world));
         }
 
@@ -107,7 +109,10 @@ namespace BasePlus
             if (Game.Page == Page.Map)
             {
                 if (!iconsReady) ReadyIcons();
-                if (big.caption.text == Closing) big.caption.text = Closing + Help;
+                string caption = big.caption.text;
+                if (caption == Closing) big.caption.text = Closing + Help;
+                else if (caption.EndsWith(Travel)) big.caption.text = caption + "   우클릭   핑 찍기";
+                else if (caption != "" && !caption.EndsWith("핑 찍기") && !caption.StartsWith(Closing)) big.caption.text = caption + "   클릭   핑 찍기";
             }
             var here = Game.player.transform.position;
             // 원래 목표 표시도 테두리에 걸쳐 나가서 같이 가둔다.
@@ -132,14 +137,35 @@ namespace BasePlus
             if (icons.Count == 0) return;
             iconsReady = true;
             foreach (var icon in icons)
-                icon.gameObject.AddComponent<ClickArea>().clicked = e => { if (e.button == PointerEventData.InputButton.Right) Click(e); };
+                icon.gameObject.AddComponent<ClickArea>().clicked = e =>
+                {
+                    var world = Under(icon);
+                    if (e.button == PointerEventData.InputButton.Right || !CanTravel(icon, world)) Put(WorldLayout.OnGround(world));
+                };
+        }
+
+        Vector2 Under(MapIcon icon) =>
+            big.WorldAt(((RectTransform)icon.transform).anchoredPosition);
+
+        /// MapView.CanTravel과 같은 규칙. 어느 곳의 아이콘인지는 그림과 자리로 알아낸다.
+        bool CanTravel(MapIcon icon, Vector2 world)
+        {
+            bool At(Vector3 place) => (new Vector2(place.x, place.z) - world).sqrMagnitude < 1f;
+            if (icon.picture.sprite == big.pictures[StatuePicture]) return Landmark.All.Any(l => l.kind == LandmarkKind.Statue && l.Done && At(l.point.position));
+            return icon.picture.sprite == big.pictures[(int)LandmarkKind.Door] && At(Game.basePoint.position);
         }
 
         void Place(Pin pin, Vector3 here)
         {
             var world = new Vector2(pin.at.x, pin.at.z);
-            Fit(pin.onMap, big, (world - WorldLayout.Origin) / WorldLayout.Size - Vector2.one * 0.5f);
-            Fit(pin.onMinimap, small, (world - new Vector2(here.x, here.z)) / small.metres);
+            if (big.isActiveAndEnabled)
+            {
+                var offset = big.MapOffset(world);
+                var margin = pin.onMap.rect.size / big.map.rectTransform.rect.size;
+                pin.onMap.gameObject.SetActive(Mathf.Abs(offset.x) <= 0.5f - margin.x * 0.5f && offset.y >= -0.5f && offset.y <= 0.5f - margin.y);
+                Fit(pin.onMap, big, offset);
+            }
+            Fit(pin.onMinimap, small, (world - new Vector2(here.x, here.z)) / small.MinimapSpan);
             // 핑은 끝이 아래에 있어, 그림 한가운데를 기준으로 원 안에 가둔다.
             Contain(pin.onMinimap, Vector2.up * MinimapPin * 0.5f, MinimapPin * 0.5f);
 

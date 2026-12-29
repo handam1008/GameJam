@@ -49,6 +49,7 @@ namespace TinyWorld
     {
         public float seconds, potentialMin, potentialMax, mutation, shiny;
         public Trait shared, possible;
+        public SpeciesData mix;
     }
 
     public static class Breeding
@@ -63,10 +64,10 @@ namespace TinyWorld
         public static Trait Wild(System.Random random) =>
             random.NextDouble() < WildTrait ? Traits.All[random.Next(Traits.All.Length - 1)] : Trait.None;
 
-        public static string Blocked(CreatureInstance a, CreatureInstance b)
+        public static string Blocked(CreatureInstance a, CreatureInstance b, bool mixes = false)
         {
             if (a == null || b == null || a == b) return "부모 두 마리를 고르세요";
-            if (a.species.element != b.species.element) return "속성이 같아야 합니다";
+            if (!mixes && a.species.element != b.species.element) return "속성이 같아야 합니다";
             if (a.Level < MinLevel || b.Level < MinLevel) return $"둘 다 레벨 {MinLevel}이 되어야 합니다";
             if (a.HpRatio < NeedHp || b.HpRatio < NeedHp) return "체력이 절반은 넘어야 합니다";
             float rest = Mathf.Max(a.rest, b.rest);
@@ -116,7 +117,7 @@ namespace TinyWorld
             float potential = Mathf.Lerp(f.potentialMin, f.potentialMax, Roll()) + ((traits & Trait.Big) != 0 ? BigBonus : 0f);
             return new CreatureInstance
             {
-                species = Roll() < 0.5f ? a.species : b.species,
+                species = f.mix != null ? f.mix : Roll() < 0.5f ? a.species : b.species,
                 potential = Mathf.Min(Vivarium.MaxPotential, potential),
                 generation = Mathf.Max(a.generation, b.generation) + 1,
                 traits = traits,

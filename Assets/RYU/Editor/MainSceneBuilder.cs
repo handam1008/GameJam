@@ -21,13 +21,13 @@ namespace TinyWorld
             ["plain"] = (new[] { "Ground", "Wind", "Apple", "Flower", "Grass", "Leaf" }, new[] { "덤불", "데이지", "튤립", "참나무" }),
             ["lake"] = (new[] { "Water", "Ground", "Apple", "Turban", "PingPing" }, new[] { "버드나무", "부들", "연잎", "조개" }),
             ["sea"] = (new[] { "Water", "Apple", "DeepSea" }, new string[0]),
-            ["coral"] = (new[] { "Water", "Wind", "Turban", "Beach", "Surf", "SeaButterfly", "PingPing" }, new[] { "산호", "조개" }),
+            ["coral"] = (new[] { "Water", "Wind", "Turban", "Beach", "SeaButterfly", "PingPing" }, new[] { "산호", "조개" }),
             ["fire"] = (new[] { "Fire", "Ground", "Volcano", "Obsidian" }, new[] { "바위", "수정" }),
             ["desert"] = (new[] { "Fire", "Ground", "Fossil", "Jam", "Sun" }, new[] { "선인장", "바위", "바위 아치" }),
             ["wind"] = (new[] { "Wind", "SeaButterfly", "Flower", "Cheating", "Turbo", "StrongWind" }, new[] { "데이지", "튤립", "덤불" }),
             ["swamp"] = (new[] { "Ground", "Water", "Mushroom", "Slug", "Lians" }, new[] { "고사리", "버섯", "통나무" }),
             ["earth"] = (new[] { "Ground", "Wind", "Flower", "Mushroom", "GreatTree", "Slug", "Leaf" }, new[] { "참나무", "버섯", "통나무" }),
-            ["pen"] = (new[] { "Ground", "Wind", "Fossil", "Mushroom", "Cheating", "Killer" }, new[] { "소나무", "버섯", "고사리" }),
+            ["pen"] = (new[] { "Ground", "Wind", "Fossil", "Mushroom", "Cheating" }, new[] { "소나무", "버섯", "고사리" }),
             ["mount"] = (new[] { "Ice", "Wind", "Snow", "Iceberg", "Glacier", "Moon" }, new[] { "소나무", "수정", "바위" })
         };
 
