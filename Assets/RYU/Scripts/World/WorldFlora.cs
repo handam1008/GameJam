@@ -56,10 +56,12 @@ namespace TinyWorld
                 var solids = new GameObject("Flora") { hideFlags = HideFlags.DontSave };
                 solids.transform.SetParent(transform, false);
                 bool first = true;
-                foreach (var plant in group)
+                foreach (var seed in group)
                 {
+                    var plant = seed;
                     int index = order[plant.kind];
                     var kind = kinds[index];
+                    if (!Settle(ref plant, kind)) continue;
                     var matrix = Stand(plant, kind);
                     if (places[index] == null) patch.plants.Add((index, places[index] = new List<Matrix4x4>()));
                     places[index].Add(matrix);
@@ -82,6 +84,23 @@ namespace TinyWorld
                 else DestroyImmediate(transform.GetChild(i).gameObject);
         }
 
+        // 깎아지른 벽에는 아무것도 매달리지 않는다. 돌은 아래로 굴러 내려가 벽 밑에 놓이고 풀은 사라진다
+        static bool Settle(ref WorldLayout.Plant plant, Kind kind)
+        {
+            if (kind.floats || kind.trunk > 0f) return true;
+            float reach = Mathf.Max(kind.foot * plant.size, 0.6f);
+            for (int step = 0; step < 14; step++)
+            {
+                float x = plant.position.x, z = plant.position.y;
+                var slope = new Vector2(WorldLayout.Height(x + reach, z) - WorldLayout.Height(x - reach, z), WorldLayout.Height(x, z + reach) - WorldLayout.Height(x, z - reach)) / (2f * reach);
+                float steep = slope.magnitude;
+                if (steep < 1.1f) return true;
+                if (!kind.rock) return false;
+                plant.position -= slope / steep * 1.2f;
+            }
+            return false;
+        }
+
         static Matrix4x4 Stand(WorldLayout.Plant plant, Kind kind)
         {
             float reach = kind.foot * plant.size;
@@ -92,8 +111,8 @@ namespace TinyWorld
             if (kind.floats) return Matrix4x4.TRS(new Vector3(at.x, WorldLayout.WaterLevel + 0.02f, at.z), turn, Vector3.one * plant.size);
             if (kind.rock || kind.trunk == 0f)
             {
-                turn = Quaternion.FromToRotation(Vector3.up, new Vector3(-x, 2f * reach, -z)) * turn;
-                at.y -= reach * 0.18f;
+                turn = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(Vector3.up, new Vector3(-x, 2f * reach, -z)), kind.rock ? 0.6f : 1f) * turn;
+                at.y = kind.rock ? Mathf.Lerp(at.y, WorldLayout.Lowest(plant.position, reach), 0.6f) - reach * 0.2f : at.y - reach * 0.18f;
             }
             else at.y = WorldLayout.Lowest(plant.position, reach);
             return Matrix4x4.TRS(at, turn, Vector3.one * plant.size);
