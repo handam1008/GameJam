@@ -32,6 +32,7 @@ namespace TinyWorld
 
         public static void Launch(Combatant source, Vector3 from, Vector3 direction, float speed, float damage, Element element, Combatant homing = null)
         {
+            if (source.Blinded) direction = Quaternion.Euler(0f, Random.Range(25f, 50f) * (Random.value < 0.5f ? -1f : 1f), 0f) * direction;
             var p = pool.Take(GameManager.Instance.database.projectile);
             p.transform.position = from;
             p.gameObject.SetActive(true);

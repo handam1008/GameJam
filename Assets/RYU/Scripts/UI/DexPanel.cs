@@ -61,7 +61,8 @@ namespace TinyWorld
             for (int i = 0; i < elementMarks.Length; i++) elementMarks[i].enabled = seen && Cycle[i % Cycle.Length] == species.element;
             home.text = $"{species.home}에 삽니다";
             stats.text = owned ? $"체력 {species.maxHp:0}   공격 {species.attack:0}   빠르기 {species.moveSpeed:0.#}\n만난 수 {Game.Dex.Owned(species)}   최고 레벨 {Game.Dex.BestLevel(species)}" : "";
-            story.text = owned ? species.story : seen ? "잡으면 더 알 수 있습니다" : "";
+            story.text = owned ? $"R {species.skillName}: {species.skillText}\n\n{species.story}" : seen ? "잡으면 더 알 수 있습니다"
+                : Game.Dex.Found == 0 ? "숲에 빈 껍데기만 늘고 있습니다.\n남은 달팽이를 찾아 비바리움에서 돌봐 주세요." : "";
         }
     }
 }

@@ -16,7 +16,7 @@ namespace TinyWorld
         public static readonly Recipe[] Recipes =
         {
             new Recipe { name = "그물", help = "달팽이를 한 번 잡을 때 하나씩 씁니다", makes = 3, costs = new[] { (Mat.Fiber, 2), (Mat.Wood, 1) } },
-            new Recipe { name = "튼튼한 그물", help = "더 잘 잡힙니다. 수호자와 우두머리에게 먼저 씁니다", costs = new[] { (Mat.Fiber, 3), (Mat.Pearl, 1) } },
+            new Recipe { name = "튼튼한 그물", help = "더 잘 잡힙니다. 수호신과 우두머리에게 먼저 씁니다", costs = new[] { (Mat.Fiber, 3), (Mat.Pearl, 1) } },
             new Recipe { name = "꿀떡", help = "G로 먹으면 체력이 절반 찹니다", costs = new[] { (Mat.Honey, 1), (Mat.Fiber, 1) } },
             new Recipe { name = "달팽이 안장", help = "꺼낸 달팽이 옆에서 F로 탑니다", limit = 1, costs = new[] { (Mat.Wood, 5), (Mat.Fiber, 5), (Mat.Honey, 2) } },
         };

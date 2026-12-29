@@ -148,14 +148,14 @@ def pine(name, seed, height, reach, radius, tiers, start=.12):
         for i in range(n):
             k = i / (n - 1); y = height * (start + (1 - start) * k ** .92)
             R = reach * (1 - k) ** .8 * (.86 + .28 * (i % 2)) + .25
-            count = max(4, int((6 if far else 14) * (1 - .45 * k)))
+            count = max(5, int((8 if far else 19) * (1 - .45 * k)))
             for j in range(count):
                 a = (j + rng.uniform(-.25, .25)) / count * math.tau + i * .7; out = np.array([math.cos(a), 0, math.sin(a)]); r = R * rng.uniform(.8, 1.12)
                 t = np.linspace(0, 1, 3 if far else 5)[:, None]
-                pts = np.array([0, y, 0]) + out * r * t + UP * (.16 * r * np.sin(t * math.pi * .75) - (.42 - .3 * k) * r * t ** 1.6)
+                pts = np.array([0, y, 0]) + out * r * t + UP * (.2 * r * np.sin(t * math.pi * .75) - (.5 - .3 * k + rng.uniform(-.1, .1)) * r * t ** 1.6)
                 normal = unit(out * .75 + UP * .75)
                 shade = (.38 + .62 * t[:, 0]) * (.62 + .38 * k) * rng.uniform(.88, 1.05)
-                s.strip(1, pts, r * (.8 if far else .42), normal, np.clip(shade, 0, 1), rng.integers(0, 4), rng.random(), fold=.16)
+                s.strip(1, pts, r * (.62 if far else .34), normal, np.clip(shade, 0, 1), rng.integers(0, 4), rng.random(), fold=.3)
         s.save(name + ('_Far' if far else ''))
 
 
@@ -370,11 +370,11 @@ def flower(d, N, rng):
 
 def needles(d, N, rng):
     stem = lambda t: (N * (.0 + .97 * t), N * (.5 + .02 * math.sin(t * 5)))
-    for layer in range(3):
-        for t in np.linspace(.0, .97, 34):
+    for layer in range(2):
+        for t in np.linspace(.0, .97, 14):
             x, y = stem(t); spread = N * (.46 * (1 - t) ** .55 * (.5 + .5 * min(1, t * 6)) + .05)
             for side in (-1, 1):
-                L = spread * rng.uniform(.75, 1.0); a = side * rng.uniform(.75, 1.05); ex, ey = x + math.cos(a) * L, y + math.sin(a) * L; tone = .5 + layer * .15
+                L = spread * rng.uniform(.75, 1.0); a = side * rng.uniform(.75, 1.05); ex, ey = x + math.cos(a) * L, y + math.sin(a) * L; tone = .55 + layer * .2
                 for k in np.linspace(0, 1, 10):
                     px, py = x + (ex - x) * k, y + (ey - y) * k; q = N * .062 * rng.uniform(.8, 1.2)
                     for s2 in (-1, 1): leaf(d, px, py, a + s2 * rng.uniform(.35, .7), q, N * .013, min(1, tone + rng.uniform(-.06, .08)), 1.2, False)

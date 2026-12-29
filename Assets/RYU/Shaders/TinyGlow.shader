@@ -3,7 +3,7 @@ Shader "TinyWorld/Glow"
     Properties
     {
         [HDR] _Color("Color", Color) = (1,1,1,1)
-        [Enum(Dot,0,Ring,1,Trail,2,MagicCircle,3,Spark,4)] _Shape("Shape", Float) = 0
+        [Enum(Dot,0,Ring,1,Trail,2,SlimeCircle,3,Spark,4)] _Shape("Shape", Float) = 0
         [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend("Dst Blend", Float) = 1
     }
     SubShader
@@ -44,16 +44,11 @@ Shader "TinyWorld/Glow"
                 else if (_Shape < 2.5) mask = pow(saturate(1 - abs(p.y)), 1.3);
                 else if (_Shape < 3.5)
                 {
-                    float angle = atan2(p.y, p.x) + _Time.y * 0.8;
-                    float ticks = step(0.5, frac(angle / 6.28318 * 24));
-                    float star = 0;
-                    for (int k = 0; k < 2; k++)
-                    {
-                        float a = -angle + k * 1.0472;
-                        float s = cos(fmod(abs(a) + 1.0472, 2.0944) - 1.0472) * r;
-                        star = max(star, Band(s, 0.36, 0.02));
-                    }
-                    mask = Band(r, 0.95, 0.03) + Band(r, 0.75, 0.018) + Band(r, 0.85, 0.05) * ticks * 0.8 + star * step(r, 0.74) + smoothstep(1, 0, r) * 0.18;
+                    float coil = r * 2.7 - (atan2(p.y, p.x) - _Time.y * 0.3) / 6.28318;
+                    float lane = abs(frac(coil) - 0.5) * 2;
+                    float width = 0.34 + 0.07 * sin(coil * 9);
+                    float slime = smoothstep(width, width * 0.7, lane) * smoothstep(0.03, 0.12, r) * smoothstep(0.92, 0.84, r);
+                    mask = slime * (0.4 + 0.45 * smoothstep(0, width * 0.8, lane)) + Band(r, 0.95, 0.035) * 0.9 + smoothstep(1, 0, r) * 0.1;
                     mask *= step(r, 1);
                 }
                 else mask = saturate(0.045 / (abs(p.x * p.y) + 0.02) - 0.35) * smoothstep(1, 0.2, r);

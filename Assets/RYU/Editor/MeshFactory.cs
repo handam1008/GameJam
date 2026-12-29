@@ -23,12 +23,14 @@ namespace TinyWorld
             { "Boulder", () => Rock(8) },
             { "Crystal", Crystal },
             { "SnailBody", SnailBody },
+            { "Arch", Arch },
+            { "Stump", Stump },
+            { "Whorl", () => Coil(4.6f, 1.72f, 0.3f, 0.2f, 0.26f, 0.34f) },
+            { "Spire", () => Coil(6.5f, 1.42f, 0.17f, 0.2f, 0.82f, 0.2f) },
             { "ShellCone", () => Lathe(28, Cone) },
             { "ShellLong", () => Lathe(28, Long) },
             { "ConeBands", () => Ribbons(2, 40, 0.004f, true, (k, s, w) => OnShell(Cone, s, (k == 0 ? 0.27f : 0.66f) + w * (k == 0 ? 0.095f : 0.065f) + Mathf.Cos(s * Mathf.PI * 2f) * 0.035f)) },
             { "LongStripes", () => Ribbons(6, 24, 0.004f, true, (k, s, w) => { float y = Mathf.Lerp(0.05f, 0.95f, s); return OnShell(Long, k / 6f + y * 0.4f + w * 0.042f, y); }) },
-            { "BallBand", () => Ribbons(1, 48, 0.004f, false, (k, s, w) => Quaternion.Euler(-16, 0, 6) * OnBall(s * Mathf.PI * 2f, w * 0.24f - 0.05f)) },
-            { "BallSpiral", () => Ribbons(2, 90, 0.012f, false, (k, s, w) => { var p = OnBall(s * Mathf.PI * 4.6f, Mathf.Lerp(1.42f, 0.12f, s) + w * 0.05f); return new Vector3(p.y * (k == 0 ? 1f : -1f), p.x, p.z); }) },
         };
 
         static Vector2 P(float r, float y) => new Vector2(r, y);
@@ -70,9 +72,6 @@ namespace TinyWorld
             return new Vector3(Mathf.Cos(turn * Mathf.PI * 2f) * r, y, Mathf.Sin(turn * Mathf.PI * 2f) * r);
         }
 
-        static Vector3 OnBall(float around, float up) =>
-            new Vector3(Mathf.Cos(around) * Mathf.Cos(up), Mathf.Sin(up), Mathf.Sin(around) * Mathf.Cos(up)) * 0.5f;
-
         static Mesh Ribbons(int count, int steps, float lift, bool upright, Func<int, float, float, Vector3> at)
         {
             const int across = 6;
@@ -91,6 +90,123 @@ namespace TinyWorld
                         faces.AddRange(new[] { At(i, j), At(i + 1, j), At(i, j + 1), At(i + 1, j), At(i + 1, j + 1), At(i, j + 1) });
                     }
             return FromFaces(faces, upright ? Vector3.up * 0.4f : Vector3.zero, true);
+        }
+
+        static Mesh Coil(float turns, float grow, float reach, float tube, float rise, float stripe)
+        {
+            const int steps = 26, sides = 16;
+            int rings = Mathf.CeilToInt(turns * steps);
+            var vertices = new List<Vector3>();
+            var colors = new List<Color>();
+            var triangles = new List<int>();
+            void Ring(float turn, float size, Func<int, Color> paint)
+            {
+                float scale = Mathf.Pow(grow, turn - turns), angle = turn * Mathf.PI * 2f;
+                var side = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+                var center = side * (reach * scale) + Vector3.up * (tube + rise * (1f - scale));
+                for (int j = 0; j < sides; j++)
+                {
+                    float a = j * Mathf.PI * 2f / sides;
+                    vertices.Add(center + (side * Mathf.Cos(a) + Vector3.up * Mathf.Sin(a)) * (tube * scale * size));
+                    colors.Add(paint(j));
+                }
+                int last = vertices.Count - sides;
+                if (last == 0) return;
+                for (int j = 0; j < sides; j++)
+                {
+                    int k = (j + 1) % sides;
+                    triangles.AddRange(new[] { last - sides + j, last - sides + k, last + j, last - sides + k, last + k, last + j });
+                }
+            }
+            Color Skin(int ring, int j)
+            {
+                float a = j * 360f / sides;
+                float line = ring % 5 == 0 ? 0.9f : 1f;
+                float band = Mathf.Abs(Mathf.DeltaAngle(a, 38f)) < 360f * stripe * 0.2f ? 0.66f : 1f;
+                float seam = Mathf.Lerp(0.72f, 1f, Mathf.InverseLerp(180f, 110f, Mathf.Abs(Mathf.DeltaAngle(a, 0f))));
+                float shade = line * band * seam;
+                return new Color(shade, shade * Mathf.Lerp(0.88f, 1f, band), shade * Mathf.Lerp(0.78f, 1f, band));
+            }
+            for (int i = 0; i <= rings; i++)
+            {
+                int ring = i;
+                Ring(turns * i / rings, i == 0 ? 0.01f : 1f, j => Skin(ring, j));
+            }
+            var lip = new Color(1f, 0.96f, 0.9f);
+            var inside = new Color(0.34f, 0.24f, 0.2f);
+            Ring(turns + 0.012f, 1.04f, j => lip);
+            Ring(turns + 0.016f, 0.88f, j => lip);
+            Ring(turns - 0.05f, 0.74f, j => inside);
+            Ring(turns - 0.05f, 0.01f, j => inside);
+            var mesh = new Mesh();
+            mesh.SetVertices(vertices);
+            mesh.SetColors(colors);
+            mesh.SetTriangles(triangles, 0);
+            return Finish(mesh, true);
+        }
+
+        static Mesh Arch()
+        {
+            const int steps = 12;
+            var edge = new List<Vector3> { new Vector3(-0.5f, 0f, 0f), new Vector3(0.5f, 0f, 0f) };
+            for (int i = 0; i <= steps; i++)
+            {
+                float a = i * Mathf.PI / steps;
+                edge.Add(new Vector3(Mathf.Cos(a) * 0.5f, 0.68f + Mathf.Sin(a) * 0.32f, 0f));
+            }
+            var faces = new List<Vector3>();
+            var depth = Vector3.forward * 0.5f;
+            var middle = new Vector3(0f, 0.5f, 0f);
+            for (int i = 0; i < edge.Count; i++)
+            {
+                Vector3 a = edge[i], b = edge[(i + 1) % edge.Count];
+                faces.AddRange(new[] { a + depth, b + depth, middle + depth, a - depth, b - depth, middle - depth });
+                faces.AddRange(new[] { a + depth, a - depth, b + depth, b + depth, a - depth, b - depth });
+            }
+            return FromFaces(faces, middle, false);
+        }
+
+        static Mesh Stump()
+        {
+            const int sides = 36, growth = 9;
+            var vertices = new List<Vector3>();
+            var colors = new List<Color>();
+            var triangles = new List<int>();
+            float Edge(int j) => 0.46f + 0.018f * Mathf.Sin(j * Mathf.PI * 2f * 7f / sides) + 0.016f * Mathf.Sin(j * Mathf.PI * 2f * 3f / sides + 1f);
+            void Ring(float y, float reach, Func<int, Color> paint, bool join)
+            {
+                for (int j = 0; j < sides; j++)
+                {
+                    float a = j * Mathf.PI * 2f / sides, r = Edge(j) * reach;
+                    vertices.Add(new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r));
+                    colors.Add(paint(j));
+                }
+                if (!join) return;
+                int last = vertices.Count - sides;
+                for (int j = 0; j < sides; j++)
+                {
+                    int k = (j + 1) % sides;
+                    triangles.AddRange(new[] { last - sides + j, last + j, last - sides + k, last - sides + k, last + j, last + k });
+                }
+            }
+            Color bark = new Color(0.44f, 0.3f, 0.21f), wood = new Color(0.9f, 0.7f, 0.46f), late = new Color(0.72f, 0.49f, 0.29f);
+            Color Bark(int j) => bark * (j % 3 == 0 ? 0.68f : j % 3 == 1 ? 1.08f : 0.92f);
+            Ring(-0.5f, 1.16f, Bark, false);
+            Ring(-0.3f, 1.02f, Bark, true);
+            Ring(0.44f, 1f, Bark, true);
+            Ring(0.5f, 0.95f, Bark, true);
+            Ring(0.5f, 0.95f, j => bark, false);
+            Ring(0.5f, 0.88f, j => wood, true);
+            for (int i = 1; i <= growth; i++)
+            {
+                int ring = i;
+                Ring(0.5f, 0.88f * (1f - (float)i / growth) + 0.004f, j => ring % 2 == 0 ? wood : late, true);
+            }
+            var mesh = new Mesh();
+            mesh.SetVertices(vertices);
+            mesh.SetColors(colors);
+            mesh.SetTriangles(triangles, 0);
+            return Finish(mesh, false);
         }
 
         static Mesh SnailBody()

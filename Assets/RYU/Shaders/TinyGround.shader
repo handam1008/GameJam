@@ -56,13 +56,13 @@ Shader "TinyWorld/Ground"
 
             Paint Sample(float2 p, float size, float layer)
             {
-                float2 uv = p / size, dx = ddx(uv), dy = ddy(uv);
+                float2 uv = p / size, dx = ddx(uv) + float2(0.012, 0), dy = ddy(uv) + float2(0, 0.012);
                 half4 c = SAMPLE_TEXTURE2D_ARRAY_GRAD(_DetailMap, sampler_DetailMap, uv, layer, dx, dy);
                 half3 n = SAMPLE_TEXTURE2D_ARRAY_GRAD(_DetailNormal, sampler_DetailNormal, uv, layer, dx, dy).rgb;
                 Paint o;
-                o.color = c.rgb * c.rgb * 4;
+                o.color = lerp(1, c.rgb * c.rgb * 4, 0.6);
                 o.height = c.a;
-                o.bump = n.xy * 2 - 1;
+                o.bump = (n.xy * 2 - 1) * 0.45;
                 return o;
             }
 

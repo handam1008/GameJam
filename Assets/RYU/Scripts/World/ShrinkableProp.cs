@@ -12,6 +12,7 @@ namespace TinyWorld
         Collider[] colliders;
         System.Action onTaken;
 
+        public PropData Data => data;
         public string Label => data.displayName;
         public float CatchChance => 1f;
         public Vector3 Center => transform.position + Vector3.up;

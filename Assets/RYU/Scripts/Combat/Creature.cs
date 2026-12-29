@@ -3,11 +3,10 @@ using UnityEngine;
 
 namespace TinyWorld
 {
-    public class Creature : Combatant, IShrinkable
+    public partial class Creature : Combatant, IShrinkable
     {
         enum Mode { Wild, Ally }
 
-        public const float SkillCooldown = 8f;
         public const int RideLevel = 8;
         const float LeashDistance = 24f;
 
@@ -16,10 +15,9 @@ namespace TinyWorld
         public Rank Rank { get; private set; }
         public int Level { get; private set; }
         public bool IsGuardian => Rank == Rank.Guardian;
-        public float SkillLeft { get; private set; }
         public bool Covered { get; private set; }
         public bool Ridden { get; private set; }
-        public float SaddleHeight => Species.height * 0.86f * transform.localScale.y;
+        public float SaddleHeight => (Species.seat + 0.18f) * transform.localScale.y;
         public override bool Targetable => base.Targetable && !Covered && !Ridden && isActiveAndEnabled;
         public float CatchChance => CatchOdds.Chance(HpRatio, Rank, GameManager.Instance.Workshop.StrongNetFor(Rank));
         public bool IsAggressive => mode == Mode.Wild && target != null;
@@ -27,7 +25,7 @@ namespace TinyWorld
         static readonly Pool<SpeciesData, Creature> pool = new Pool<SpeciesData, Creature>(Build);
 
         Mode mode;
-        Transform model, crown, saddle;
+        Transform model, crown, saddle, cover;
         Combatant target;
         Vector3 home;
         Vector3 wanderPoint;
@@ -52,18 +50,18 @@ namespace TinyWorld
             c.Species = species;
             c.Element = species.element;
             c.model = MeshMerge.Copy(species.model, go.transform).transform;
-            c.crown = c.Wear(GameManager.Instance.database.crown);
-            c.saddle = c.Wear(GameManager.Instance.database.saddle);
+            c.crown = c.Wear(GameManager.Instance.database.crown, species.height);
+            c.saddle = c.Wear(GameManager.Instance.database.saddle, species.seat + 0.04f);
             c.flash = go.AddComponent<HitFlash>();
             c.flash.Bind(c.model);
             return c;
         }
 
-        Transform Wear(GameObject prefab)
+        Transform Wear(GameObject prefab, float height)
         {
             var t = new GameObject(prefab.name).transform;
             t.SetParent(transform, false);
-            t.localPosition = Vector3.up * Species.height;
+            t.localPosition = Vector3.up * height;
             MeshMerge.Copy(prefab, t);
             t.gameObject.SetActive(false);
             return t;
@@ -89,7 +87,8 @@ namespace TinyWorld
             c.Instance = null;
             c.onRemoved = null;
             c.alerted = c.Covered = c.Ridden = false;
-            c.SkillLeft = c.attackLeft = c.punch = c.wanderWait = c.sinceHit = 0f;
+            c.ClearSkill();
+            c.attackLeft = c.punch = c.wanderWait = c.sinceHit = 0f;
             c.LastHit = float.NegativeInfinity;
             return c;
         }
@@ -97,6 +96,7 @@ namespace TinyWorld
         public void Release()
         {
             Covered = false;
+            if (cover != null) Destroy(cover.gameObject);
             pool.Give(Species, this);
         }
 
@@ -126,7 +126,7 @@ namespace TinyWorld
             return c;
         }
 
-        void ReadStats(Vivarium vivarium)
+        public void ReadStats(Vivarium vivarium)
         {
             Level = Instance.Level;
             Label = Instance.Label;
@@ -148,6 +148,8 @@ namespace TinyWorld
 
         public void SetRidden(bool ridden)
         {
+            StopAllCoroutines();
+            dashing = false;
             Ridden = ridden;
             Body.enabled = !ridden;
             saddle.gameObject.SetActive(ridden);
@@ -166,15 +168,17 @@ namespace TinyWorld
         void Update()
         {
             if (Covered) return;
-            attackLeft -= Time.deltaTime;
-            SkillLeft = Mathf.Max(0f, SkillLeft - Time.deltaTime);
+            attackLeft -= Time.deltaTime * (Slowed ? 0.5f : 1f);
             punch = Mathf.MoveTowards(punch, 0f, 4f * Time.deltaTime);
-            transform.localScale = Vector3.one * Mathf.MoveTowards(transform.localScale.x, size, 0.5f * Time.deltaTime);
+            transform.localScale = Vector3.one * Mathf.MoveTowards(transform.localScale.x, Swollen ? size * 1.5f : size, (Species.skill == Skill.Taunt ? 2f : 0.5f) * Time.deltaTime);
+            AnimateSkill();
+            if (dashing) return;
             if (Ridden) { Carried(GameManager.Instance.player); return; }
             float breathe = Mathf.Sin(Time.time * 2.6f + home.x) * 0.025f;
             model.localScale = new Vector3(1f + punch * 0.22f - breathe, 1f - punch * 0.16f + breathe, 1f + punch * 0.22f - breathe);
 
             if (mode == Mode.Wild) UpdateWild(); else UpdateAlly();
+            Spin();
         }
 
         void UpdateWild()
@@ -199,7 +203,8 @@ namespace TinyWorld
                 alerted = target != null;
             }
 
-            if (target != null) Fight(target);
+            if (Stunned) Move(Vector3.zero);
+            else if (target != null) Fight(target);
             else Wander(Species.moveSpeed * 0.4f);
         }
 
@@ -213,7 +218,12 @@ namespace TinyWorld
                 ? player.FocusTarget
                 : Nearest(player.transform.position, 14f, c => c is Boss || (c is Creature wild && wild.IsAggressive));
 
-            if (target != null) Fight(target);
+            if (Shelled)
+            {
+                Move(Vector3.zero);
+                model.localScale = Vector3.Scale(model.localScale, new Vector3(1.15f, 0.72f, 1.15f));
+            }
+            else if (target != null) Fight(target);
             else if (playerDistance > 3.5f) Walk(player.transform.position, Species.moveSpeed * 1.4f);
             else Move(Vector3.zero);
         }
@@ -228,21 +238,10 @@ namespace TinyWorld
             Face(to);
             Move(Vector3.zero);
             if (attackLeft > 0f) return;
-            attackLeft = Species.attackInterval;
+            attackLeft = Species.attackInterval / (Hasted ? 1.6f : 1f);
             punch = 1f;
             Fx.Flash(Center + transform.forward * Radius, ElementChart.Color(Element), 1.1f * transform.localScale.x, 0.14f);
             Projectile.Launch(this, Center + transform.forward * Radius, enemy.Center - Center, 14f, attack, Element, mode == Mode.Ally ? enemy : null);
-        }
-
-        public bool UseSkill()
-        {
-            if (mode != Mode.Ally || IsDown || SkillLeft > 0f || target == null || !target.Targetable) return false;
-            SkillLeft = SkillCooldown;
-            punch = 2f;
-            Vector3 center = target.transform.position;
-            Fx.Skill(Element, center, 4f + target.Radius);
-            DamageArea(center, 4f, attack * 3f, Element, Team.Wild, this);
-            return true;
         }
 
         void Wander(float speed)
@@ -264,7 +263,7 @@ namespace TinyWorld
             Vector3 to = destination - transform.position;
             to.y = 0f;
             Face(to);
-            Move(to.normalized * speed);
+            Move(to.normalized * (speed * Pace));
             float stretch = Mathf.Sin(Time.time * speed * 1.7f + home.z);
             model.localScale = Vector3.Scale(model.localScale, new Vector3(1f - stretch * 0.05f, 1f - stretch * 0.05f, 1f + stretch * 0.12f));
             model.localRotation = Quaternion.identity;
@@ -280,10 +279,16 @@ namespace TinyWorld
         public override void TakeDamage(float amount, Element element, Combatant source)
         {
             if (mode == Mode.Ally && !GameManager.Instance.CanTakeDamage) return;
-            base.TakeDamage(amount, element, source);
+            base.TakeDamage(Shelled ? amount * 0.2f : Swollen ? amount * 0.5f : amount, element, source);
+            if (Shelled && !IsDown && source != null)
+            {
+                source.TakeDamage(attack * 1.5f, Element, this);
+                Fx.Ring(Center, Palette.Water, Radius * 3f, 0.3f);
+                Sfx.Play(Sound.ShieldBlock, 0.6f);
+            }
             punch = 0.7f;
             if (mode == Mode.Ally) Instance.HpRatio = HpRatio;
-            if (mode == Mode.Wild && source != null && source.Targetable) target = source;
+            if (mode == Mode.Wild && source != null && source.Targetable && Time.time >= provokedUntil) target = source;
         }
 
         protected override void OnDown()
@@ -326,7 +331,7 @@ namespace TinyWorld
             float size = transform.localScale.x;
             Vector3 ground = transform.position;
             Quaternion rest = transform.rotation;
-            var cover = Instantiate(GameManager.Instance.database.netCover, ground, rest).transform;
+            cover = Instantiate(GameManager.Instance.database.netCover, ground, rest).transform;
 
             yield return Ease.Tween(0.16f, t =>
             {
@@ -351,7 +356,7 @@ namespace TinyWorld
                 });
                 if (i == held)
                 {
-                    Escape(cover, i == CatchOdds.Shakes - 1);
+                    Escape(i == CatchOdds.Shakes - 1);
                     yield break;
                 }
                 Fx.Ring(ground, Palette.Health((i + 1f) / CatchOdds.Shakes), 2f * size, 0.45f);
@@ -365,7 +370,7 @@ namespace TinyWorld
             Caught();
         }
 
-        void Escape(Transform cover, bool close)
+        void Escape(bool close)
         {
             Destroy(cover.gameObject);
             Covered = false;

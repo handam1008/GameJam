@@ -133,6 +133,7 @@ namespace TinyWorld
             database.crystalMesh = Mesh("Crystal");
             database.dropMesh = Mesh("Drop");
             database.rockMesh = Mesh("Rock");
+            database.blobMesh = Mesh("Ball");
             EditorUtility.SetDirty(database);
             return database;
         }
@@ -236,7 +237,7 @@ namespace TinyWorld
 
             var marker = Group("TargetMarker").gameObject.AddComponent<TargetMarker>();
             marker.aim = Decal(marker.transform, Vector3.zero, 1f, Glow("AimRing", 1, 1.5f, Palette.Danger)).GetComponent<Renderer>();
-            marker.capturable = Decal(marker.transform, Vector3.zero, 1f, Glow("CaptureCircle", 3, 1.8f, Palette.Magic)).GetComponent<Renderer>();
+            marker.capturable = Decal(marker.transform, Vector3.zero, 1f, Glow("CaptureCircle", 3, 1.8f, Palette.Slime)).GetComponent<Renderer>();
 
             var field = Group("Field");
             WorldMapBuilder.Build(field, database);
@@ -332,10 +333,10 @@ namespace TinyWorld
             home.gameObject.AddComponent<Merged>();
             var table = Group("Table", home, V(0, 0, 2f));
             Box(table, V(0, 0.6f, 0), V(8f, 1.1f, 2.4f));
-            for (int i = 0; i < 4; i++) Part("Box", table, V(0, 1.02f, -0.9f + i * 0.6f), V(8.2f, 0.24f, 0.58f), i % 2 == 0 ? M.Wood : M.WoodDark);
+            for (int i = 0; i < 4; i++) Part("Box", table, V(0, 1.02f, -0.9f + i * 0.6f), V(8.2f, 0.24f, 0.58f), i % 2 == 0 ? M.Timber : M.DarkTimber);
             foreach (float x in new[] { -3.5f, 3.5f })
-                foreach (float z in new[] { -0.8f, 0.8f }) Part("Rod", table, V(x, 0.45f, z), V(0.34f, 0.95f, 0.34f), M.WoodDark);
-            Part("Box", table, V(0, 1.16f, 0), V(7.4f, 0.05f, 1.3f), Toon("TableCloth", Color.Lerp(Palette.Magic, Palette.Shadow, 0.35f)));
+                foreach (float z in new[] { -0.8f, 0.8f }) Part("Rod", table, V(x, 0.45f, z), V(0.34f, 0.95f, 0.34f), M.DarkTimber);
+            Part("Box", table, V(0, 1.16f, 0), V(7.4f, 0.05f, 1.3f), Toon("TableCloth", Color.Lerp(Palette.Leaf, Palette.Cream, 0.45f)));
             manager.basePoint = Group("BasePoint", home, V(0, 0.05f, -3f));
 
             Place(M.Nature("Tulip"), table, V(-2.8f, 1.18f, 0.1f), 1.1f, 20f);
@@ -344,8 +345,8 @@ namespace TinyWorld
             Place(M.Nature("Coral"), table, V(1.6f, 1.18f, -0.1f), 1.1f, 160f);
             Place(M.Nature("Cactus"), table, V(2.9f, 1.18f, 0.1f), 0.8f, 10f);
 
-            Decal(home, V(0, 0.05f, -3f), 6.5f, Glow("BaseCircle", 3, 1.1f, Palette.Magic, 0.55f));
-            var house = Place(M.MushroomHouse, home, V(-7.6f, 0, 6.5f), 1.15f, 140f);
+            Decal(home, V(0, 0.05f, -3f), 6.5f, Glow("BaseCircle", 3, 1.1f, Palette.Slime, 0.55f));
+            var house = Place(M.ShellHouse, home, V(-7.6f, 0, 6.5f), 1.15f, 140f);
             var wall = house.gameObject.AddComponent<CapsuleCollider>();
             wall.radius = 2.1f;
             wall.height = 6f;
@@ -355,7 +356,7 @@ namespace TinyWorld
                 Place(M.Lantern, home, p, 1f);
                 Lamp(home, p + V(0, 2.2f, 0), Palette.Gold, 7f, 5f);
             }
-            for (int i = 0; i < 5; i++) Place(M.CrystalCluster(i % 2 == 0 ? Element.None : Element.Wind), home, Quaternion.Euler(0, 40 + i * 22, 0) * V(0, 0, 9f), Next(0.6f, 1.2f));
+            for (int i = 0; i < 5; i++) Place(M.EmptyShells(i % 2 == 0 ? Element.None : Element.Wind), home, Quaternion.Euler(0, 40 + i * 22, 0) * V(0, 0, 9f), Next(0.6f, 1.2f));
             var monument = Group("Monument", home, V(6.4f, 0, 6.4f));
             Part("Rod", monument, V(0, 0.4f, 0), V(4.4f, 0.8f, 4.4f), M.Stone);
             Part("Torus", monument, V(0, 0.8f, 0), V(4.6f, 2.4f, 4.6f), M.Gold);
@@ -363,11 +364,11 @@ namespace TinyWorld
             var showcase = Place(M.Jar(), monument, V(0, 0.8f, 0), 3.7f, 0f);
             Place(M.BlossomTree, showcase, V(0.06f, 0.09f, 0.05f), 0.19f, 0f);
             Place(M.Mushroom, showcase, V(-0.26f, 0.09f, -0.12f), 0.17f, 0f);
-            Place(M.CrystalCluster(Element.Water), showcase, V(0.24f, 0.09f, -0.24f), 0.1f, 0f);
+            Place(M.EmptyShells(Element.Water), showcase, V(0.24f, 0.09f, -0.24f), 0.1f, 0f);
             Place(M.AppleSnail(), showcase, V(-0.08f, 0.09f, -0.29f), 0.13f, 200f);
-            Lamp(monument, V(0, 3.4f, 0), Palette.Magic, 8f, 6f);
-            Ambient(monument, V(0, 2.6f, 0), V(3.6f, 3, 3.6f), Palette.Magic, 9f, 0.2f, V(0, 0.4f, 0), Glow("GlowDot", 0), 4f);
-            for (int i = 0; i < 3; i++) Part("Rod", home, V(-3.4f + i * 1.3f, 0.35f, 8f + i % 2), V(1.1f, 0.7f, 1.1f), M.Wood);
+            Lamp(monument, V(0, 3.4f, 0), Palette.Sun, 8f, 6f);
+            Ambient(monument, V(0, 2.6f, 0), V(3.6f, 3, 3.6f), Palette.Cream, 9f, 0.2f, V(0, 0.4f, 0), Glow("GlowDot", 0), 4f);
+            for (int i = 0; i < 3; i++) Part("Stump", home, V(-3.4f + i * 1.3f, 0.35f, 8f + i % 2), V(1.1f, 0.7f, 1.1f), Toon("Stump", Color.white));
             Place(M.BlossomTree, home, V(-11f, 0, 9.5f), 1.7f);
         }
 
@@ -382,7 +383,7 @@ namespace TinyWorld
             var pivot = Group("Pivot", root, V(0, 0.9f, 0));
             var model = Group("Model", pivot);
             var offset = Group("Offset", model, V(0, -0.9f, 0));
-            PrefabUtility.InstantiatePrefab(M.Collector(), offset);
+            PrefabUtility.InstantiatePrefab(FoxHero.Model(), offset);
             player.model = model;
             manager.tank = BuildTank(Group("Back", offset, V(0, 0.62f, -0.36f)));
             player.view = view;

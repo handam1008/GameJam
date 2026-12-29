@@ -31,7 +31,7 @@ namespace TinyWorld
 
             portrait.enabled = creature != null;
             hpBack.enabled = hp.enabled = creature != null && (isOut || creature.HpRatio < 1f);
-            key.color = Palette.Cream.Alpha(creature == null ? 0.35f : 1f);
+            key.color = Palette.Cream.Alpha(creature == null ? 0.8f : 1f);
             skill.enabled = isOut;
             level.text = creature != null ? $"Lv.{creature.Level}" : "";
             if (creature == null) return;

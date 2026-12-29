@@ -29,8 +29,7 @@ namespace TinyWorld
         public int maxLevel = 3;
         public string alphaName;
         public SpeciesData guardian;
-        public string guardianName;
-        public int guardianLevel;
+        [System.NonSerialized] public string guardianName;
         public Transform guardianPoint;
 
         public bool GuardianDefeated { get; private set; }
@@ -45,6 +44,7 @@ namespace TinyWorld
                 spots.Add(new Spot { species = species[i % species.Length], rank = string.IsNullOrEmpty(alphaName) ? Rank.Normal : Rank.Alpha });
             foreach (var prop in props)
                 for (int i = 0; i < prop.population; i++) spots.Add(new Spot { prop = prop });
+            if (guardian != null) guardianName = $"{Quests.GuardianName(guardian.element)} {guardian.displayName}";
             GuardianDefeated = guardian != null && GameManager.Instance.Vivarium.Blessings.Contains(guardian.element);
             if (guardian != null && !GuardianDefeated) spots.Add(new Spot { species = guardian, rank = Rank.Guardian });
         }
@@ -56,7 +56,9 @@ namespace TinyWorld
         {
             if ((checkLeft -= Time.deltaTime) > 0f) return;
             checkLeft = Random.Range(0.4f, 0.6f);
-            float distance = Vector3.Distance(GameManager.Instance.player.transform.position, transform.position) - Mathf.Max(radius, propRadius);
+            var player = GameManager.Instance.player.transform.position;
+            float distance = Vector3.Distance(player, transform.position) - Mathf.Max(radius, propRadius);
+            if (guardian != null) distance = Mathf.Min(distance, Vector3.Distance(player, guardianPoint.position));
             if (awake && distance > SleepDistance) Sleep();
             else if (!awake && distance < WakeDistance) awake = true;
             if (!awake) return;
@@ -88,7 +90,7 @@ namespace TinyWorld
             }
             if (spot.rank == Rank.Guardian)
             {
-                spot.live = Creature.SpawnWild(guardian, guardianLevel, Rank.Guardian, guardianName, guardianPoint.position, captured =>
+                spot.live = Creature.SpawnWild(guardian, Quests.GuardianLevel(guardian.element), Rank.Guardian, guardianName, guardianPoint.position, captured =>
                 {
                     GuardianDefeated = true;
                     Clear(spot, float.PositiveInfinity);

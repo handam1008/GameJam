@@ -28,7 +28,6 @@ namespace TinyWorld
         int shieldIndex;
         int pattern;
         float attackLeft;
-        float shieldHintLeft;
         Vector3 spawn;
         Transform flapL, flapR;
         Quaternion restL, restR;
@@ -82,7 +81,6 @@ namespace TinyWorld
 
         void Update()
         {
-            shieldHintLeft -= Time.deltaTime;
             Animate();
             var player = GameManager.Instance.player;
             bool playerInside = !GameManager.Instance.VivariumOpen
@@ -98,7 +96,6 @@ namespace TinyWorld
                     Feel.Shake(1f);
                     Fx.Ring(transform.position, Palette.Gold, 22f, 1.1f);
                     Fx.Dust(transform.position, 40);
-                    GameUI.Instance.Banner("거대 군소", "");
                 }
                 return;
             }
@@ -204,9 +201,6 @@ namespace TinyWorld
                 {
                     shieldHit = Mathf.Max(shieldHit, 0.35f);
                     Sfx.Play(Sound.ShieldBlock, 0.6f);
-                    if (shieldHintLeft > 0f) return;
-                    shieldHintLeft = 4f;
-                    GameUI.Instance.Toast($"{ElementChart.Name(ElementChart.CounterOf(Element))} 달팽이가 필요합니다");
                     return;
                 }
                 float damage = amount * ElementChart.Strong;
@@ -239,7 +233,7 @@ namespace TinyWorld
             if (secondShieldPending && HpRatio <= 0.5f)
             {
                 RaiseShield(shieldIndex + 1);
-                GameUI.Instance.Toast($"보호막이 바뀌었습니다. {ElementChart.Name(ElementChart.CounterOf(Element))} 달팽이가 필요합니다");
+                GameUI.Instance.Toast("보호막이 바뀌었습니다");
             }
             else if (Weakened && before / MaxHp > CaptureHpRatio)
             {

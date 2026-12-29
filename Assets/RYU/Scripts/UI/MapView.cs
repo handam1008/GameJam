@@ -21,7 +21,7 @@ namespace TinyWorld
         public RectTransform player;
         public RectTransform goal;
         public MapIcon iconTemplate;
-        [Tooltip("탑, 석상, 상자, 둥지, 집, 수호자 순서")] public Sprite[] pictures;
+        [Tooltip("탑, 석상, 상자, 둥지, 집, 수호신 순서")] public Sprite[] pictures;
         [Tooltip("0이면 전체지도, 아니면 화면에 담는 거리(m)")] public float metres;
         public Text caption;
 

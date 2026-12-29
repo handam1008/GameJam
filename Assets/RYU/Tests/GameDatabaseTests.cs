@@ -1,3 +1,4 @@
+using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
 
@@ -21,6 +22,19 @@ namespace TinyWorld
                 Assert.IsNotEmpty(s.home, s.displayName);
             }
             Assert.AreEqual(guardian, database.SpeciesOf(element).displayName);
+        }
+
+        [Test]
+        public void EverySnail_HasItsOwnSkill()
+        {
+            var species = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/RYU/Data/GameDatabase.asset").species;
+            CollectionAssert.AllItemsAreUnique(species.Select(s => s.skill));
+            CollectionAssert.AllItemsAreUnique(species.Select(s => s.skillName));
+            foreach (var s in species)
+            {
+                Assert.IsNotEmpty(s.skillText, s.displayName);
+                Assert.Greater(s.skillCooldown, 0f, s.displayName);
+            }
         }
     }
 }

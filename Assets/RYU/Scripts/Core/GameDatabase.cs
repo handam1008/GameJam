@@ -26,6 +26,7 @@ namespace TinyWorld
         public Mesh crystalMesh;
         public Mesh dropMesh;
         public Mesh rockMesh;
+        public Mesh blobMesh;
 
         public SpeciesData SpeciesNamed(string name) => Array.Find(species, s => s.name == name);
         public PropData PropNamed(string name) => Array.Find(props, p => p.name == name);

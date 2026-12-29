@@ -55,6 +55,7 @@ namespace TinyWorld
             var normals = new List<Vector3>();
             var outlines = new List<Vector3>();
             var heights = new List<Vector2>();
+            var colors = new List<Color>();
             var triangles = new List<int>();
             var smooth = new List<Vector3>();
             foreach (var part in parts)
@@ -70,6 +71,8 @@ namespace TinyWorld
                 heights.AddRange(mesh.vertices.Select(v => new Vector2(v.y, 1f)));
                 normals.AddRange(normal.Select(n => turn.MultiplyVector(n).normalized));
                 outlines.AddRange((smooth.Count == normal.Length ? smooth : (IEnumerable<Vector3>)normal).Select(n => turn.MultiplyVector(n).normalized));
+                var tones = mesh.colors;
+                colors.AddRange(tones.Length > 0 ? tones : Enumerable.Repeat(Color.white, normal.Length));
                 var indices = mesh.triangles;
                 bool flip = matrix.determinant < 0f;
                 for (int i = 0; i < indices.Length; i += 3)
@@ -86,6 +89,7 @@ namespace TinyWorld
             merged.SetNormals(normals);
             merged.SetUVs(3, outlines);
             merged.SetUVs(4, heights);
+            merged.SetColors(colors);
             merged.SetTriangles(triangles, 0);
             var go = new GameObject(material.name, typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(owner, false);

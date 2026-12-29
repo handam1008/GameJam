@@ -153,7 +153,7 @@ namespace TinyWorld
                 dodgeLeft -= Time.deltaTime;
                 Face(dodgeDirection, 30f);
                 Move(dodgeDirection * dodgeSpeed);
-                Fx.Trail(Center + Vector3.up * Random.Range(-0.6f, 0.6f), Palette.Magic, 0.6f);
+                Fx.Trail(Center + Vector3.up * Random.Range(-0.6f, 0.6f), Palette.Cream, 0.6f);
                 return;
             }
             Walk(direction);
@@ -179,7 +179,7 @@ namespace TinyWorld
             var here = transform.position;
             bool windy = fallSpeed < 0f && WorldLayout.ElementAt(here) == Element.Wind;
             gravity = windy ? Gravity * 0.4f : Gravity;
-            float speed = (Mount != null ? rideSpeed : moveSpeed) * GameManager.Instance.Hazards.SpeedScale * (Swimming ? SwimScale : 1f);
+            float speed = (Mount != null ? rideSpeed : moveSpeed) * GameManager.Instance.Hazards.SpeedScale * Pace * (Swimming ? SwimScale : 1f);
             Vector3 slide = OnSteep ? new Vector3(slope.x, 0f, slope.z).normalized * 7f : Vector3.zero;
             bool swam = Swimming;
             Move(direction * speed + slide);

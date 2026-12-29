@@ -33,7 +33,20 @@ namespace TinyWorld
         protected float fallSpeed;
         protected float gravity = Gravity;
         Vector3 push;
+        float slowUntil, stunUntil, blindUntil, hasteUntil;
         protected HitFlash flash;
+
+        public bool Stunned => Time.time < stunUntil;
+        public bool Slowed => Time.time < slowUntil;
+        public bool Blinded => Time.time < blindUntil;
+        public bool Hasted => Time.time < hasteUntil;
+        protected float Pace => (Slowed ? 0.35f : 1f) * (Hasted ? 1.5f : 1f);
+
+        public void Slow(float seconds) => slowUntil = Mathf.Max(slowUntil, Time.time + seconds);
+        public void Stun(float seconds) => stunUntil = Mathf.Max(stunUntil, Time.time + seconds);
+        public void Blind(float seconds) => blindUntil = Mathf.Max(blindUntil, Time.time + seconds);
+        public void Hasten(float seconds) => hasteUntil = Mathf.Max(hasteUntil, Time.time + seconds);
+        protected void ClearStatus() => slowUntil = stunUntil = blindUntil = hasteUntil = 0f;
 
         public bool Swimming { get; private set; }
         float FloatHeight => WorldLayout.WaterLevel - Body.height * transform.localScale.y * SwimDepth;
@@ -82,7 +95,7 @@ namespace TinyWorld
             Feel.Shake(0.22f);
         }
 
-        protected void Push(Vector3 direction, float strength)
+        public void Push(Vector3 direction, float strength)
         {
             direction.y = 0f;
             push = direction.normalized * strength;
