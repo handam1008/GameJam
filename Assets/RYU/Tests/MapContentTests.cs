@@ -66,8 +66,8 @@ namespace TinyWorld
             var first = new GameObject("우두머리 뒤").AddComponent<Landmark>();
             var second = new GameObject("우두머리 뒤").AddComponent<Landmark>();
             second.transform.position = new Vector3(133f, 0f, -345f);
-            Assert.IsTrue(first.SavedIn(new[] { first.Key }));
-            Assert.IsFalse(second.SavedIn(new[] { first.Key }));
+            Assert.IsTrue(first.SavedIn(new[] { first.SaveKey }));
+            Assert.IsFalse(second.SavedIn(new[] { first.SaveKey }));
             Assert.IsTrue(second.SavedIn(new[] { "우두머리 뒤" }));
             Object.DestroyImmediate(first.gameObject);
             Object.DestroyImmediate(second.gameObject);

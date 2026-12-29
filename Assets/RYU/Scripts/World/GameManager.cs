@@ -117,7 +117,7 @@ namespace TinyWorld
                 playTime = PlayTime,
                 openedVivarium = openedVivarium,
                 summoned = summoned,
-                landmarks = Landmark.All.Where(l => l.Done).Select(l => l.Key).ToArray(),
+                landmarks = Landmark.All.Where(l => l.Done).Select(l => l.SaveKey).ToArray(),
                 notes = Notes.Save(),
                 gold = Gold
             };

@@ -19,7 +19,7 @@ namespace TinyWorld
         [Tooltip("지도에 표시한다")] public bool onMap = true;
 
         public bool Done { get; private set; }
-        public string Key => Notes.PlaceKey(transform);
+        public string SaveKey => Notes.PlaceKey(transform);
 
         public virtual Transform Shape => transform;
         public virtual string Prompt => kind == LandmarkKind.Statue ? "E 석상 깨우기" : kind == LandmarkKind.Chest ? "E 상자 열기" : "E 알 꺼내기";
@@ -41,7 +41,7 @@ namespace TinyWorld
         /// <summary>상자처럼 한 번 쓰고 끝나지 않는 장소가 직접 할 일을 하면 true</summary>
         public virtual bool Use() => false;
 
-        public bool SavedIn(string[] saved) => saved.Contains(Key) || saved.Contains(name);
+        public bool SavedIn(string[] saved) => saved.Contains(SaveKey) || saved.Contains(name);
         public void Restore() => Done = true;
 
         public void Finish()
