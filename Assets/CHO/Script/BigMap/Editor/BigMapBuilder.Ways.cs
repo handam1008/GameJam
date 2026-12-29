@@ -259,12 +259,14 @@ namespace TinyWorld
             Debug.Log($"다리 {all}개 가운데 {blocked}개의 밑을 막았습니다");
         }
 
-        [MenuItem("TinyWorld/늪 마을 겹친 난간 비우기")]
+        const string SideWay = "Way 14 lake 755,634";
+
+        [MenuItem("TinyWorld/나무길이 만나는 곳 비우기")]
         static void OpenRails()
         {
             Physics.SyncTransforms();
             var solids = UnityEngine.Object.FindObjectsByType<MeshCollider>();
-            var decks = solids.Where(c => c.name == "Deck" && (c.transform.parent.name.Contains(" swamp ") || c.transform.parent.name.StartsWith("Way Lantern"))).ToArray();
+            var decks = solids.Where(c => c.name == "Deck" && (c.transform.parent.name.Contains(" swamp ") || c.transform.parent.name.Contains(" lake ") || c.transform.parent.name.StartsWith("Way Lantern"))).ToArray();
             var floors = decks.Concat(solids.Where(c => c.sharedMesh != null && c.sharedMesh.name == "Lantern Plaza")).ToArray();
             int posts = 0, ropes = 0;
             foreach (var deck in decks)
@@ -288,6 +290,8 @@ namespace TinyWorld
                     return gone.Any(g => line.Min(k => Flat(k - g).magnitude) < 0.15f) || line.Count(Blocks) > line.Length * 0.25f;
                 }
                 var cut = raised.Where(q => Lost(q.faces, q.bounds)).ToList();
+                if (deck.transform.parent.name == SideWay)
+                    cut.AddRange(pieces.Where(q => !raised.Contains(q) && q.bounds.size.y < 0.5f && q.faces.All(k => decks.Any(f => f != deck && On(f, points[k] + Vector3.up * 0.7f)))));
                 if (cut.Count == 0) continue;
                 posts += gone.Count;
                 ropes += cut.Count(q => Rope(q.bounds));
