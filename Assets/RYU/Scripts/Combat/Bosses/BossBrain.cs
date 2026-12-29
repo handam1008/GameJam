@@ -24,6 +24,7 @@ namespace TinyWorld
             ["Snail_Sun"] = typeof(SunChief),
             ["Snail_Mushroom"] = typeof(MushroomChief),
             ["Snail_ForgotKing"] = typeof(ForgotKing),
+            ["Snail_Glacier"] = typeof(GlacierChief),
         };
 
         /// 이 종에 맞는 패턴이 있으면 붙인다. 없으면 null.
