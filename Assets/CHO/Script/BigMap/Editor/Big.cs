@@ -147,6 +147,23 @@ namespace TinyWorld
             m.enableInstancing = true;
         });
 
+        /// <summary>이어 붙여 쓰는 무늬 (용암)</summary>
+        public static Texture2D Tile(string name)
+        {
+            string path = $"{Assets}/Textures/{name}.png";
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (importer.sRGBTexture || importer.anisoLevel != 8 || importer.wrapMode != TextureWrapMode.Repeat)
+            {
+                importer.sRGBTexture = false;
+                importer.wrapMode = TextureWrapMode.Repeat;
+                importer.mipmapEnabled = true;
+                importer.anisoLevel = 8;
+                importer.textureCompression = TextureImporterCompression.CompressedHQ;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
         public static Texture2D Map(string name, bool color)
         {
             string path = $"{Assets}/Textures/{name}.png";

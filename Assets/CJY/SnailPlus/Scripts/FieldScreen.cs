@@ -97,7 +97,7 @@ namespace SnailPlus
             if (!game.Dex.Seen(species)) return;
             var rule = Plus.Config.RuleOf(species);
             dex.title.color = rule.color;
-            string line = $"{rule.name}   야생 레벨 {rule.minLevel}~{rule.maxLevel}";
+            string line = $"{rule.name.Paint(rule.color)}   {"야생 레벨".Paint(Palette.Muted)} {rule.minLevel}~{rule.maxLevel}";
             if (!dex.home.text.Contains(rule.name)) dex.home.text = $"{line}\n{dex.home.text}";
         }
     }

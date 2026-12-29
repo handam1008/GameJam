@@ -29,8 +29,6 @@ namespace TinyWorld
             { "Spire", () => Coil(6.5f, 1.42f, 0.17f, 0.2f, 0.82f, 0.2f) },
             { "ShellCone", () => Lathe(28, Cone) },
             { "ShellLong", () => Lathe(28, Long) },
-            { "ConeBands", () => Ribbons(2, 40, 0.004f, true, (k, s, w) => OnShell(Cone, s, (k == 0 ? 0.27f : 0.66f) + w * (k == 0 ? 0.095f : 0.065f) + Mathf.Cos(s * Mathf.PI * 2f) * 0.035f)) },
-            { "LongStripes", () => Ribbons(6, 24, 0.004f, true, (k, s, w) => { float y = Mathf.Lerp(0.05f, 0.95f, s); return OnShell(Long, k / 6f + y * 0.4f + w * 0.042f, y); }) },
         };
 
         static Vector2 P(float r, float y) => new Vector2(r, y);
@@ -63,34 +61,6 @@ namespace TinyWorld
 
         static readonly Vector2[] Cone = { P(0, 0), P(0.22f, 0.001f), P(0.4f, 0.06f), P(0.49f, 0.16f), P(0.5f, 0.24f), P(0.46f, 0.36f), P(0.38f, 0.52f), P(0.28f, 0.7f), P(0.17f, 0.87f), P(0.09f, 0.96f), P(0.04f, 0.99f), P(0, 1) };
         static readonly Vector2[] Long = { P(0, 0), P(0.2f, 0.001f), P(0.35f, 0.06f), P(0.42f, 0.17f), P(0.42f, 0.3f), P(0.36f, 0.44f), P(0.32f, 0.5f), P(0.33f, 0.55f), P(0.3f, 0.65f), P(0.22f, 0.75f), P(0.22f, 0.79f), P(0.18f, 0.88f), P(0.09f, 0.97f), P(0, 1) };
-
-        static Vector3 OnShell(Vector2[] profile, float turn, float y)
-        {
-            int i = 0;
-            while (i < profile.Length - 2 && y > profile[i + 1].y) i++;
-            float r = Mathf.Lerp(profile[i].x, profile[i + 1].x, Mathf.InverseLerp(profile[i].y, profile[i + 1].y, y));
-            return new Vector3(Mathf.Cos(turn * Mathf.PI * 2f) * r, y, Mathf.Sin(turn * Mathf.PI * 2f) * r);
-        }
-
-        static Mesh Ribbons(int count, int steps, float lift, bool upright, Func<int, float, float, Vector3> at)
-        {
-            const int across = 6;
-            var faces = new List<Vector3>();
-            for (int k = 0; k < count; k++)
-                for (int i = 0; i < steps; i++)
-                    for (int j = 0; j < across; j++)
-                    {
-                        Vector3 At(int a, int b)
-                        {
-                            float w = b * 2f / across - 1f;
-                            var p = at(k, (float)a / steps, w);
-                            var side = upright ? new Vector3(p.x, 0f, p.z) : p;
-                            return p + side.normalized * (0.002f + lift * (1f - w * w));
-                        }
-                        faces.AddRange(new[] { At(i, j), At(i + 1, j), At(i, j + 1), At(i + 1, j), At(i + 1, j + 1), At(i, j + 1) });
-                    }
-            return FromFaces(faces, upright ? Vector3.up * 0.4f : Vector3.zero, true);
-        }
 
         static Mesh Coil(float turns, float grow, float reach, float tube, float rise, float stripe)
         {
