@@ -32,6 +32,8 @@ namespace BasePlus
         public bool owned;
         /// 튜토리얼의 조작 편을 마쳤다.
         public bool controls;
+        /// 물에 처음 들어갔을 때 나오는 수영 편을 마쳤다.
+        public bool swim;
         public float heldFiber, heldWood;
 
         /// 아직 첫 비바리움을 만들지 않아 등이 비어 있다.

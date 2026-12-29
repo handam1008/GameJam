@@ -78,7 +78,7 @@ namespace BasePlus
         }
     }
 
-    /// 겹친 달팽이끼리 서로 밀어낸다. 움직임이 다 정해진 뒤, 카메라가 보기 전에 돈다.
+    /// 겹친 달팽이끼리 서로 밀어내고, 나무나 바위 같은 환경물 밖으로도 밀어낸다. 움직임이 다 정해진 뒤, 카메라가 보기 전에 돈다.
     [DefaultExecutionOrder(-50)]
     public class Spacing : MonoBehaviour
     {
@@ -101,6 +101,7 @@ namespace BasePlus
             public CharacterController body;
             public Oval oval;
             public Vector2 shove;
+            public float blocked;
         }
 
         static readonly BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
@@ -112,6 +113,8 @@ namespace BasePlus
         readonly Dictionary<CreatureInstance, Tenant> tenants = new Dictionary<CreatureInstance, Tenant>();
         readonly List<Tenant> inside = new List<Tenant>();
         readonly List<Walker> walkers = new List<Walker>();
+        readonly List<Oval> blocks = new List<Oval>();
+        static readonly FieldInfo WanderPoint = typeof(Creature).GetField("wanderPoint", Hidden);
         IDictionary residents;
         FieldInfo goal;
         bool? opened;
@@ -156,6 +159,7 @@ namespace BasePlus
             if (opened != tank.Opened) settling = SettleFrames;
             bool settle = settling-- > 0;
             FindTitle(tank);
+            FindBlocks(tank);
             opened = tank.Opened;
             for (int i = settle ? SettlePasses : 1; i > 0; i--)
                 if (!Part(tank, settle ? 1f : 1f - Mathf.Exp(-Quickness * dt), settle ? 0f : dt)) break;
@@ -169,6 +173,39 @@ namespace BasePlus
             if (!title) return;
             if (titleKind == null) titleKind = Game.database.SpeciesNamed("Snail_Apple");
             titleOval = new Oval(Foot.Of(titleKind), root.localPosition, root.localRotation, root.localScale.x * TitleRoom);
+        }
+
+        void FindBlocks(VivariumTank tank)
+        {
+            blocks.Clear();
+            foreach (var p in Game.Vivarium.Props)
+            {
+                var feet = Obstacle.InTank(p.data);
+                if (feet.Length == 0) continue;
+                var view = tank.ViewOf(p);
+                if (!view.gameObject.activeSelf) continue;
+                foreach (var foot in feet) blocks.Add(new Oval(foot, view.localPosition, Quaternion.Euler(0f, p.yaw, 0f), p.Size));
+            }
+        }
+
+        /// 비킬 자리가 없으면 그쪽으로 가기를 그만둔다.
+        bool Unblock(VivariumTank tank, float share, float dt)
+        {
+            bool any = false;
+            foreach (var t in inside)
+            {
+                if (Mating.Holds(t.creature)) continue;
+                foreach (var block in blocks)
+                {
+                    float depth = Oval.Depth(t.oval, block, out var way);
+                    if (depth <= 0.005f) continue;
+                    any = true;
+                    var move = Aside(way) * (depth * share);
+                    if (dt > 0f) move = Vector2.ClampMagnitude(move, TankSpeed * dt);
+                    if (!Shift(tank, t, move, dt) && goal != null && t.resident != null) goal.SetValue(t.resident, t.root.localPosition);
+                }
+            }
+            return any;
         }
 
         bool Part(VivariumTank tank, float share, float dt)
@@ -206,7 +243,8 @@ namespace BasePlus
                     if (!Shift(tank, a, move * 0.5f, dt)) Shift(tank, b, -move, dt);
                     else if (!Shift(tank, b, move * -0.5f, dt)) Shift(tank, a, move * 0.5f, dt);
                 }
-            return any;
+            // 환경물은 움직이지 않으므로 마지막에 맞춘다.
+            return Unblock(tank, share, dt) || any;
         }
 
         static Oval OvalOf(Tenant t) => new Oval(Foot.Of(t.creature.species), t.root.localPosition, t.root.localRotation, t.root.localScale.x);
@@ -266,7 +304,7 @@ namespace BasePlus
                 if (!(c is Creature creature) || creature.Covered) continue;
                 if (count == walkers.Count) walkers.Add(new Walker());
                 var w = walkers[count++];
-                if (w.creature != creature) { w.creature = creature; w.body = creature.GetComponent<CharacterController>(); }
+                if (w.creature != creature) { w.creature = creature; w.blocked = 0f; w.body = creature.GetComponent<CharacterController>(); }
                 w.oval = new Oval(Foot.Of(creature.Species), creature.transform.position, creature.transform.rotation, creature.transform.localScale.x);
                 w.shove = Vector2.zero;
             }
@@ -285,6 +323,7 @@ namespace BasePlus
                     a.shove += move * (heavyB / (heavyA + heavyB));
                     b.shove -= move * (heavyA / (heavyA + heavyB));
                 }
+            for (int i = 0; i < count; i++) Avoid(walkers[i], share, dt);
             for (int i = 0; i < count; i++)
             {
                 var w = walkers[i];
@@ -292,6 +331,31 @@ namespace BasePlus
                 var step = Vector2.ClampMagnitude(w.shove, FieldSpeed * dt);
                 w.body.Move(new Vector3(step.x, w.body.isGrounded ? -0.03f : 0f, step.y));
             }
+        }
+
+        /// 담아 갈 수 있는 나무나 바위에는 충돌체가 없어서 여기서 막는다. 배경 나무와 바위는 원래 부딪힌다.
+        void Avoid(Walker w, float share, float dt)
+        {
+            if (w.creature.Ridden) return;
+            bool stuck = false;
+            float own = Mathf.Max(w.oval.half.x, w.oval.half.y);
+            foreach (var prop in ShrinkableProp.All)
+            {
+                var at = prop.transform.position;
+                if ((new Vector2(at.x, at.z) - w.oval.at).sqrMagnitude > (own + 4f) * (own + 4f)) continue;
+                foreach (var foot in Obstacle.Outside(prop.Data))
+                {
+                    float depth = Oval.Depth(w.oval, new Oval(foot, at, prop.transform.rotation, prop.transform.localScale.x), out var way);
+                    if (depth <= 0.01f) continue;
+                    w.shove += Aside(way) * (depth * share);
+                    stuck = true;
+                }
+            }
+            // 가려던 곳이 나무 속이면 포기하고 새 자리를 고른다.
+            w.blocked = Mathf.Max(0f, w.blocked + (stuck ? dt : -dt * 0.5f));
+            if (w.blocked < GiveUp) return;
+            w.blocked = 0f;
+            WanderPoint?.SetValue(w.creature, w.creature.transform.position);
         }
 
         /// 큰 달팽이일수록 덜 밀린다. 타고 있는 달팽이와 수호신은 거의 비키지 않는다.

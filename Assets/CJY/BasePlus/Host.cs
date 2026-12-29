@@ -22,6 +22,7 @@ namespace BasePlus
         public JarDesk Desk { get; private set; }
         public MapPins Pins { get; private set; }
         public Tutorial Tutorial { get; private set; }
+        public SwimLesson Swim { get; private set; }
         public Glow Glow { get; private set; }
         public Harvest Harvest { get; private set; }
 
@@ -87,6 +88,7 @@ namespace BasePlus
             Jars = new JarStore(this, data);
             Desk = new JarDesk(this);
             Pins = new MapPins(this, data);
+            Swim = new SwimLesson(this, data);
             Tutorial = new Tutorial(this, data);
             screen = new JarScreen(this);
             craft = new CraftSheet(this);
@@ -121,7 +123,11 @@ namespace BasePlus
                 Prepare();
             }
             // 시작 연출이 다 밝아진 뒤에 튜토리얼을 연다.
-            if (opening == null) Tutorial.Update();
+            if (opening == null)
+            {
+                Swim.Update();
+                Tutorial.Update();
+            }
             HoldTab();
             Desk.Update();
             Pick.Update();
@@ -177,6 +183,7 @@ namespace BasePlus
             rideGather.Late();
             NetModels.Match(Game);
             Pins.Late();
+            Swim.Late();
             Tutorial.Late();
             Glow.Tick(Game.player.transform.position);
         }
@@ -197,6 +204,7 @@ namespace BasePlus
             var data = new BaseSave();
             Jars.Save(data);
             Pins.Save(data);
+            Swim.Save(data);
             Tutorial.Save(data);
             data.Write();
         }
