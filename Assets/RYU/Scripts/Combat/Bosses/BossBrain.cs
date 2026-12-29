@@ -22,6 +22,7 @@ namespace TinyWorld
             ["Snail_Apple"] = typeof(WaterGuardian),
             ["Snail_CoralKing"] = typeof(CoralKing),
             ["Snail_Sun"] = typeof(SunChief),
+            ["Snail_Mushroom"] = typeof(MushroomChief),
         };
 
         /// 이 종에 맞는 패턴이 있으면 붙인다. 없으면 null.
