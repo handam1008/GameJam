@@ -16,6 +16,7 @@ namespace SnailPlus
             public Color color = Color.white;
             [Tooltip("야생에서 나오는 최소 레벨. 알에서 태어날 때의 레벨이기도 하다")] public int minLevel = 1;
             [Tooltip("야생에서 나오는 최대 레벨")] public int maxLevel = 10;
+            [Tooltip("야생에서 나오는 비중. 그 지역에 있는 등급끼리만 나눈다")] public float weight = 60f;
         }
 
         [Serializable]

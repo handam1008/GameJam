@@ -232,6 +232,9 @@ namespace TinyWorld
             StartCoroutine(TravelTo(position, basePoint.eulerAngles.y));
         }
 
+        public System.Func<SpeciesData[], SpeciesData> PickSpecies = kinds => kinds[Random.Range(0, kinds.Length)];
+        public System.Func<SpeciesData, WildZone, int> PickLevel = (kind, zone) => Random.Range(zone.minLevel, zone.maxLevel + 1);
+
         Element NextGuardian => Quests.NextGuardian(Vivarium.Blessings);
         bool CanMakeNet => Workshop.CanMake(TinyWorld.Craft.Net, Vivarium);
         static (Mat mat, int count)[] NetCosts => Workshop.Recipes[(int)TinyWorld.Craft.Net].costs;
@@ -477,7 +480,7 @@ namespace TinyWorld
         {
             var element = WorldLayout.ElementAt(nest.point.position);
             var kinds = element == Element.None ? database.species : database.AllSpeciesOf(element);
-            var child = new CreatureInstance { species = kinds[Random.Range(0, kinds.Length)], potential = 1.2f, traits = Vivarium.WildTrait() };
+            var child = new CreatureInstance { species = PickSpecies(kinds), potential = 1.2f, traits = Vivarium.WildTrait() };
             bool taken = Vivarium.AddEgg(child);
             if (taken) tank.Sync();
             GameUI.Instance.Toast(taken ? "알을 비바리움에 넣었습니다" : "비바리움에 알 자리가 없습니다");
@@ -624,6 +627,7 @@ namespace TinyWorld
             Sfx.Play(Sound.Fanfare, 0.9f, 0f);
             Fx.Confetti(player.Center, 40);
             UpdateGateLabel();
+            if (GuardiansDefeated < Weapon.All.Length) GameUI.Instance.Toast("새 무기를 만들 수 있습니다. C");
             if (GuardiansDefeated == guardiansNeeded) StartCoroutine(OpenGate());
         }
 

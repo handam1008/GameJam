@@ -67,7 +67,7 @@ namespace TinyWorld
             }
         }
 
-        public static Sound Of(Element e) => e == Element.Fire ? Sound.Fire : e == Element.Water ? Sound.Water : e == Element.Wind ? Sound.Wind : Sound.Earth;
+        public static Sound Of(Element e) => e == Element.Fire ? Sound.Fire : e == Element.Water || e == Element.Ice ? Sound.Water : e == Element.Wind ? Sound.Wind : Sound.Earth;
 
         public static void Play(Sound sound, float volume = 1f, float pitchRange = 0.08f, float pitch = 1f)
         {

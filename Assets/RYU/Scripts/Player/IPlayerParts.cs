@@ -25,6 +25,7 @@ namespace TinyWorld
         Vector3 Velocity { get; }
         bool Grounded { get; }
         bool Swimming { get; }
+        bool Submerged { get; }
         float Pace { get; }
         float FallSpeed { get; set; }
         float GravityScale { set; }
@@ -37,6 +38,7 @@ namespace TinyWorld
     public interface IStriker
     {
         void Strike(Combatant target);
+        void Shoot(Vector3 from, Vector3 direction, float speed, float range, Combatant target);
     }
 
     public interface IRider

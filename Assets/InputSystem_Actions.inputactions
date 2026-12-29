@@ -105,6 +105,15 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "Dive",
+                    "type": "Button",
+                    "id": "7a6e59e7-2e7c-4b70-8001-8a55c0ab6709",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "Slot",
                     "type": "PassThrough",
                     "id": "5877be42-5415-4b44-a38e-f429a35135a3",
@@ -475,6 +484,17 @@
                     "processors": "",
                     "groups": "Keyboard&Mouse",
                     "action": "Recall",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "d0c7f2d2-6236-42c0-bcab-a7d9df17c8c3",
+                    "path": "<Keyboard>/leftCtrl",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Dive",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

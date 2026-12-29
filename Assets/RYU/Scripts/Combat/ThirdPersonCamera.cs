@@ -76,7 +76,9 @@ namespace TinyWorld
             foreach (var hit in Physics.SphereCastAll(pivot, 0.25f, back, currentDistance, WorldLayout.Solid, QueryTriggerInteraction.Ignore))
                 if (hit.distance > 0f && hit.collider.GetComponent<Combatant>() == null) length = Mathf.Min(length, hit.distance);
             Vector3 position = pivot + back * length;
-            position.y = Mathf.Max(position.y, WorldLayout.WaterLevel + 0.4f);
+            position.y = game.player.Submerged
+                ? Mathf.Min(position.y, WorldLayout.WaterLevel - 0.4f)
+                : Mathf.Max(position.y, WorldLayout.WaterLevel + 0.4f);
 
             if (titleSnail != null)
             {

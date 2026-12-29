@@ -13,13 +13,17 @@ namespace TinyWorld
         readonly PlayerNet net;
         readonly float skin;
         readonly Transform netModel;
-        readonly GameObject netRing, netCloth;
+        readonly GameObject[] weapons;
         readonly Quaternion netRest;
+        readonly Vector3 netHome;
+        GameObject weapon;
+        Transform[] netParts;
+        int tier = -1;
         float swim;
 
         public float RunBlend { get; private set; }
 
-        public PlayerVisual(Transform model, IMotor motor, IRunner runner, IRider rider, ISupplies supplies, PlayerPose pose, PlayerNet net, float skin)
+        public PlayerVisual(Transform model, IMotor motor, IRunner runner, IRider rider, ISupplies supplies, PlayerPose pose, PlayerNet net, float skin, GameObject[] weapons)
         {
             this.model = model;
             this.motor = motor;
@@ -29,11 +33,12 @@ namespace TinyWorld
             this.pose = pose;
             this.net = net;
             this.skin = skin;
+            this.weapons = weapons;
             foreach (var t in model.GetComponentsInChildren<Transform>())
                 if (t.name == "Net") netModel = t;
             netRest = netModel.localRotation;
-            netRing = netModel.Find("Torus").gameObject;
-            netCloth = netModel.Find("Cone").gameObject;
+            netHome = netModel.localPosition;
+            foreach (Transform part in netModel) part.gameObject.SetActive(false);
         }
 
         public void Tick()
@@ -46,16 +51,32 @@ namespace TinyWorld
             ShowBody(reach, riding);
         }
 
+        void Hold(int index)
+        {
+            if (tier == index) return;
+            tier = index;
+            if (weapon != null) Object.Destroy(weapon);
+            weapon = Object.Instantiate(weapons[index], netModel);
+            netParts = System.Array.FindAll(weapon.GetComponentsInChildren<Transform>(), t => t.name == "Torus" || t.name == "Cone");
+        }
+
         void ShowNet(float reach)
         {
+            Hold(supplies.WeaponTier);
             netModel.gameObject.SetActive(!net.Covering);
-            netRing.SetActive(supplies.AnyNet);
-            netCloth.SetActive(supplies.AnyNet);
+            foreach (var part in netParts) part.gameObject.SetActive(supplies.AnyNet);
+            netModel.localPosition = supplies.Weapon.shoots ? netHome + Vector3.back * (reach * 0.35f) : netHome;
+            if (supplies.Weapon.shoots)
+            {
+                netModel.localRotation = Quaternion.Euler(-reach * 18f, 0f, 0f);
+                return;
+            }
             netModel.localRotation = Quaternion.Euler(0f, Mathf.Lerp(-95f, 75f, net.Swinging) * reach, 0f) * netRest * Quaternion.Euler(reach * 82f, 0f, 0f);
         }
 
         void ShowBody(float reach, bool riding)
         {
+            if (supplies.Weapon.shoots) reach *= -0.6f;
             float cycle = Time.time * 11f;
             float breathe = Mathf.Sin(Time.time * 2.4f) * 0.02f * (1f - RunBlend);
             float press = pose.Pressed * 0.18f - breathe;

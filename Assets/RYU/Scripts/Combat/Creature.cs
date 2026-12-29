@@ -36,7 +36,7 @@ namespace TinyWorld
         float punch;
         float stepLeft;
         float size;
-        bool alerted;
+        bool alerted, sinks;
         System.Action<bool> onRemoved;
 
         static Creature Build(SpeciesData species)
@@ -78,6 +78,7 @@ namespace TinyWorld
             c.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
             c.Teleport(position);
             c.home = c.wanderPoint = position;
+            c.sinks = false;
             c.crown.gameObject.SetActive(rank == Rank.Guardian);
             c.saddle.gameObject.SetActive(false);
             c.model.localPosition = Vector3.down * (c.Body.skinWidth / c.size);
@@ -110,6 +111,7 @@ namespace TinyWorld
             c.MaxHp = c.Hp = species.maxHp * CreatureInstance.Power(level) * (rank == Rank.Guardian ? 3.2f : rank == Rank.Alpha ? 2f : 1f);
             c.attack = species.attack * CreatureInstance.Power(level) * (rank == Rank.Guardian ? 1.1f : rank == Rank.Alpha ? 0.9f : 0.7f);
             c.wanderRadius = 6f;
+            c.sinks = position.y < WorldLayout.SeabedLevel;
             c.onRemoved = onRemoved;
             return c;
         }
@@ -179,6 +181,16 @@ namespace TinyWorld
 
             if (mode == Mode.Wild) UpdateWild(); else UpdateAlly();
             Spin();
+        }
+
+        protected override bool Floats => !sinks;
+
+        protected override float SwimSpeed(float lift)
+        {
+            var player = GameManager.Instance.player;
+            return mode == Mode.Ally && player.Submerged
+                ? Mathf.Clamp((player.transform.position.y - transform.position.y) * 6f, -3.9f, 3.9f)
+                : base.SwimSpeed(lift);
         }
 
         void UpdateWild()

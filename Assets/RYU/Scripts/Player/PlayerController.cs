@@ -13,10 +13,11 @@ namespace TinyWorld
         public InputReader input;
 
         [SerializeField] PlayerMovement movement = new PlayerMovement();
-        [SerializeField] PlayerNet net = new PlayerNet();
-        [SerializeField] PlayerAttack attack = new PlayerAttack();
-        [SerializeField] PlayerCatcher catcher = new PlayerCatcher();
         [SerializeField] PlayerGathering gathering = new PlayerGathering();
+
+        readonly PlayerNet net = new PlayerNet();
+        readonly PlayerAttack attack = new PlayerAttack();
+        readonly PlayerCatcher catcher = new PlayerCatcher();
 
         GameManager game;
         PlayerAim aim;
@@ -27,7 +28,7 @@ namespace TinyWorld
         IControllable[] controllables;
 
         public Growth Growth { get; private set; } = new Growth();
-        public float Attack => swingDamage + damagePerLevel * (Growth.Level - 1);
+        public float Attack => (swingDamage + damagePerLevel * (Growth.Level - 1)) * game.Workshop.Weapon.damage;
         public Combatant FocusTarget => attack.Target;
         public Creature Mount => riding.Mount;
         public bool CanRide => riding.CanRide;
@@ -58,10 +59,10 @@ namespace TinyWorld
             aim = new PlayerAim(transform, view.transform);
             riding = new PlayerRiding(input, transform, pose, game, game, supplies);
             movement.Init(input, this, riding, pose, game, view);
-            attack.Init(input, this, riding, this, net, aim);
+            attack.Init(input, this, riding, this, supplies, net, aim);
             catcher.Init(input, this, riding, supplies, net, aim);
             gathering.Init(input, this, game, net);
-            visual = new PlayerVisual(model, this, movement, riding, supplies, pose, net, Body.skinWidth);
+            visual = new PlayerVisual(model, this, movement, riding, supplies, pose, net, Body.skinWidth, game.database.weapons);
 
             listeners = new IInputListener[] { movement, attack, catcher, gathering, riding, new PlayerCommands(input, game, game, game) };
             tickables = new ITickable[] { movement, gathering, net, pose, visual, new PlayerFootsteps(this, riding, visual) };
@@ -128,6 +129,10 @@ namespace TinyWorld
         void IMotor.Climb(Vector3 velocity) => Body.Move(velocity * Time.deltaTime);
         void IMotor.Face(Vector3 direction, float speed) => Face(direction, speed);
         void IStriker.Strike(Combatant target) => target.TakeDamage(Attack, Element.None, this);
+        void IStriker.Shoot(Vector3 from, Vector3 direction, float speed, float range, Combatant target) =>
+            Projectile.Launch(this, from, direction, speed, Attack, Element.None, target, game.database.cotton, range / speed);
+
+        protected override float SwimSpeed(float lift) => movement.SwimSpeed(lift > SubmergedDepth, base.SwimSpeed(lift));
 
         public override void TakeDamage(float amount, Element element, Combatant source)
         {
