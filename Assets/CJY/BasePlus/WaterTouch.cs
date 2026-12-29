@@ -18,6 +18,8 @@ namespace BasePlus
         static readonly int Tint = Shader.PropertyToID("_Tint"), LevelId = Shader.PropertyToID("_Level");
 
         readonly List<MeshRenderer> parts = new List<MeshRenderer>();
+        readonly List<SkinnedMeshRenderer> skins = new List<SkinnedMeshRenderer>();
+        readonly List<Mesh> baked = new List<Mesh>();
         readonly ParticleSystem.Particle[] falling = new ParticleSystem.Particle[MaxDrops];
         const int MaxDrops = 500;
 
@@ -74,6 +76,7 @@ namespace BasePlus
         {
             Destroy(dropMaterial);
             ripple.Dispose();
+            foreach (var mesh in baked) Destroy(mesh);
             Destroy(bodyMaterial);
             Destroy(sprayMaterial);
             Destroy(ringMaterial);
@@ -315,6 +318,8 @@ namespace BasePlus
             mount = player.Mount;
             parts.Clear();
             player.model.GetComponentsInChildren(true, parts);
+            player.model.GetComponentsInChildren(true, skins);
+            while (baked.Count < skins.Count) baked.Add(new Mesh());
             if (mount != null) parts.AddRange(mount.GetComponentsInChildren<MeshRenderer>(true));
         }
 
@@ -329,6 +334,15 @@ namespace BasePlus
                 settings.layer = part.gameObject.layer;
                 settings.worldBounds = part.bounds;
                 for (int i = 0; i < filter.sharedMesh.subMeshCount; i++) Graphics.RenderMesh(settings, filter.sharedMesh, i, part.localToWorldMatrix);
+            }
+            for (int k = 0; k < skins.Count; k++)
+            {
+                var skin = skins[k];
+                if (skin == null || !skin.enabled || !skin.gameObject.activeInHierarchy || skin.bounds.min.y > Level) continue;
+                skin.BakeMesh(baked[k], true);
+                settings.layer = skin.gameObject.layer;
+                settings.worldBounds = skin.bounds;
+                for (int i = 0; i < baked[k].subMeshCount; i++) Graphics.RenderMesh(settings, baked[k], i, skin.localToWorldMatrix);
             }
         }
 
