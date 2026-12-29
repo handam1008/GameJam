@@ -243,7 +243,9 @@ namespace TinyWorld
         {
             BossRing("늪 우두머리 둔덕", 474, 908, 13f, Yaw(474, 908, 500, 940), "3E3350", "8E78B8", "B06CFF", "wood", 9, 1f);
             var lamp = LampMushroom("Lamp Mushroom", 3.6f, 5.2f, 2.7f, 8);
-            foreach (var place in WorldLayout.Places.Where(q => q.kind == "glow")) { var t = Set(lamp, places, V(place.position.x, WorldLayout.Lowest(place.position, 0.8f) - 0.05f, place.position.y), 1f, place.position.x * 3f); t.name = place.name; }
+            // 물속에 놓인 둘은 가까운 마른 길가에 세운다. 켜진 등불버섯을 따라가면 독웅덩이를 밟지 않아야 한다
+            Vector2 Dry(Vector2 p) => (p - new Vector2(55.1f, -281.2f)).magnitude < 1f ? new Vector2(72.5f, -283f) : (p - new Vector2(-45.9f, -246.8f)).magnitude < 1f ? new Vector2(-71.5f, -235f) : p;
+            foreach (var place in WorldLayout.Places.Where(q => q.kind == "glow")) { var p = Dry(place.position); var t = Set(lamp, places, V(p.x, WorldLayout.Lowest(p, 0.8f) - 0.05f, p.y), 1f, place.position.x * 3f); t.name = place.name; }
 
             var shrine = Kit.Model("Swamp Shrine", kit =>
             {
@@ -544,22 +546,7 @@ namespace TinyWorld
             Stand(tower, 959, 312, 20f, 3f, 1f, 0.2f, "무지개 산호탑");
             BossRing("산호 바위섬", 866, 410, 11.5f, Yaw(866, 410, 880, 440), "C8506E", "FFC4C8", "FF8FC0", "rock", 8, 0.95f);
 
-            var clam = Kit.Model("Giant Clam", kit =>
-            {
-                Vector3 Valve(float u, float v, float lift, float inset)
-                {
-                    float a = Mathf.Lerp(-86f, 86f, u) * Mathf.Deg2Rad, r = 2f * v, wave = v * v * (0.2f * Mathf.Cos(u * Mathf.PI * 12f));
-                    return V(Mathf.Sin(a) * (r + wave * 0.4f), lift * (0.95f * Mathf.Sin(v * 2.2f) + wave * 0.6f) - inset * lift, Mathf.Cos(a) * (r + wave) - 0.9f);
-                }
-                foreach (int s in new[] { 1, -1 })
-                    kit.Within(V(0, 0.42f, -0.3f), V(s > 0 ? -44f : 4f, 0, 0), Vector3.one, () =>
-                    {
-                        kit.Use("shell").Surface(48, 12, (u, v) => Valve(u, v, s, 0f), (u, v) => Color.Lerp(Kit.Hex("9C8FC0"), Kit.Hex("F2DCEB"), v) * (Mathf.Cos(u * Mathf.PI * 12f) > 0f ? 1f : 0.86f), false, false, s);
-                        kit.Surface(48, 12, (u, v) => Valve(u, v, s, 0.07f), (u, v) => Color.Lerp(Kit.Hex("FFE8F2"), Kit.Hex("FF9FC4"), v * v), false, false, -s);
-                    });
-                kit.Use("paint").Tint("F27AA6").Ball(V(0, 0.5f, 0), V(1.2f, 0.2f, 0.85f), default, 16, 8);
-                kit.Use("glow#FFF3F6").Ball(V(0, 0.95f, 0.1f), 0.52f, 18, 11);
-            }, true, p => Lamp(p, V(0, 1.7f, 0.6f), Big.Hex("FFDDEB"), 7f, 4f));
+            var clam = GiantClam();
             int n = 0;
             foreach (var (x, y) in new[] { (906f, 446f), (918f, 452f), (930f, 462f), (936f, 474f), (1012f, 484f), (1036f, 482f), (1040f, 502f), (1016f, 506f), (866f, 70f), (884f, 64f), (894f, 76f), (872f, 56f) }) Stand(clam, x, y, 130f + n++ * 67f, 1f, 1f + 0.14f * (n % 3), -0.12f, "진주조개");
             Stand(Tent("6FC0D8", "FFF8EC"), 804.5f, 169.9f, 60f, 1.4f); Stand(Tent("6FC0D8", "FFF8EC"), 1124, 276, 230f, 1.4f);

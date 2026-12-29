@@ -35,7 +35,7 @@ namespace TinyWorld
         void Begin(ScriptableRenderContext context, Camera camera)
         {
             float depth = WorldLayout.WaterLevel - camera.transform.position.y;
-            diving = depth > 0f && camera.cameraType != CameraType.Preview && camera.transform.position.x < 2000f;
+            diving = depth > 0f && camera.cameraType != CameraType.Preview && camera.transform.position.x < 2000f && !AirDome.Dry(camera.transform.position);
             if (!diving) return;
             Hide(true);
             fogColor = Shader.GetGlobalVector(FogColor); fogParams = Shader.GetGlobalVector(FogParams); sky = Shader.GetGlobalVector(Sky);

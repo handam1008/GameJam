@@ -9,6 +9,9 @@ namespace TinyWorld
         [Tooltip("저장할 이름")] public string key;
         public TownPlace.Cost[] gifts = new TownPlace.Cost[0];
         public int strongNets;
+        [Tooltip("비우면 상자 열기로 뜬다")] public string words;
+
+        public override string Prompt => string.IsNullOrEmpty(words) ? base.Prompt : words;
 
         static GameManager Game => GameManager.Instance;
 

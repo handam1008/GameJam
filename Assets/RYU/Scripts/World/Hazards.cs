@@ -39,10 +39,11 @@ namespace TinyWorld
             if (Air <= 0f) Burn(player, "숨이 막힘", drownPerSecond, Palette.Water);
             else if (surface == Surface.Lava && low) Burn(player, "용암", lavaPerSecond, Palette.Fire);
             else if (region == "fire" && ally != Element.Water) Hurt("열기", "열기에 체력이 줄어듭니다. 물 달팽이를 꺼내면 괜찮습니다", heatPerSecond);
-            else if (region == "swamp" && surface == Surface.Water && low)
+            else if (region == "swamp" && surface == Surface.Water && low && !AirDome.Holds(at))
             {
                 SpeedScale = 0.6f;
-                if (ally != Element.Earth) Hurt("독웅덩이", "독웅덩이입니다. 땅 달팽이를 꺼내면 괜찮습니다", poisonPerSecond);
+                if (ally != Element.Earth && HerbShop.Guards()) Status = HerbShop.Left;
+                else if (ally != Element.Earth) Hurt("독웅덩이", "독웅덩이입니다. 땅 달팽이를 꺼내면 괜찮습니다", poisonPerSecond);
             }
         }
 

@@ -16,7 +16,7 @@ namespace TinyWorld
         static void MapContent()
         {
             Big.Begin();
-            Big.Prefab("Map Content", t => SeaPlay(Group("거울 바다", t)));
+            Big.Prefab("Map Content", t => { SeaPlay(Group("거울 바다", t)); SwampPlay(Group("안개 늪", t)); CoralPlay(Group("산호 군도", t)); });
             AssetDatabase.SaveAssets();
         }
 
@@ -53,41 +53,36 @@ namespace TinyWorld
             Vector3 At(float lx, float ly) => V((lx - 200f) * 0.197f, 0f, (164f - ly) * 0.266f);
             Transform House(string title, float lx, float ly) { var at = At(lx, ly); return Group(title, town, at, V(0, Toward(at, V(at.x * 0.25f, 0, at.z > 0 ? 0f : at.z * 0.55f)), 0)); }
             void Guest(Transform t, string friend, Vector3 at, float yaw) { var snail = Set(M.Friend(friend), Group("Friend", t, at, V(0, yaw, 0)), Vector3.zero, 1.35f); Wobble(snail, 1.6f, V(0, 0, 1.2f), default, V(-0.012f, 0.022f, -0.012f), default, at.x + t.position.x); }
-            Home Board(string name, string tone, int cell, float x, float z, params (Vector3, float, float)[] signs) => new Home { prefab = "Sea " + name, tone = tone, cell = cell, sheet = "SeaSigns", plankX = x, plankZ = z, signs = signs };
 
             var chief = House("촌장 집", 200, 90);
-            Boards(Board("Chief", "7E57C2", 0, -4.9f, 7.2f, (V(0, 7.6f, 4.9f), 1.2f, 4.2f)), chief);
             Guest(chief, "Water", V(2.4f, 0, 7.4f), -14f);
             var elder = Spot<SeaChief>(chief, "촌장 집", V(0.6f, 0.3f, 8.4f), 3.4f);
             elder.hole = P(1040, 128);
 
             var breath = House("숨 공방", 128, 104);
-            Boards(Board("Breath", "D9713A", 1, -3f, 5.8f, (V(0, 9.1f, 0), 1f, 4.4f)), breath);
             Guest(breath, "Wind", V(-1.9f, 0, 5.7f), 10f);
             Spot<BreathShop>(breath, "숨 공방", V(0, 0.3f, 6.6f), 3.2f);
 
             var pearl = House("진주 교환소", 274, 103);
-            Boards(Board("Pearl", "C48A1C", 2, 3f, 5.8f, (V(0, 9.1f, 0), 1f, 4.4f)), pearl);
             Guest(pearl, "Nomal", V(1.9f, 0, 5.7f), -10f);
             var bank = Spot<Trader>(pearl, "진주 교환소", V(0, 0.3f, 6.6f), 3.2f);
             bank.words = "물방울구슬 하나면 뭍에서 나는 재료로 바꿔 줄게요.";
             bank.offers = new[] { (Mat.Honey, 2), (Mat.Wood, 4), (Mat.Fiber, 4), (Mat.Stone, 4), (Mat.Glow, 1) }.Select(o => new Trader.Offer { mat = o.Item1, count = o.Item2, costs = Costs((Mat.Pearl, 1)) }).ToArray();
 
             var rest = House("쉼터", 326, 163);
-            Boards(Board("Rest", "D1557A", 3, -2.9f, 5.6f, (V(0, 8.5f, 0), 1f, 3.9f)), rest);
             Guest(rest, "Ground", V(-1.8f, 0, 5.4f), 10f);
             Spot<SnailInn>(rest, "쉼터", V(0, 0.3f, 6.3f), 3.2f);
 
             Transform Stand(string title, float lx, float ly) { var at = At(lx, ly); return Group(title, town, at, V(0, Toward(at, Vector3.zero), 0)); }
             var market = Stand("조개 시장", 120, 206);
-            Boards(Board("Market", "2C8FC0", 4, 0, 0, (V(0, 4.7f, -0.9f), 1.2f, 3.6f)), market, false);
+            Set(MarketScale(), market, Vector3.zero);
             Guest(market, "Water", V(0, 0.1f, -1.5f), 0f);
             var shells = Spot<Trader>(market, "조개 시장", V(0, 0.3f, 2.2f), 3f);
             shells.words = "바다 밖에서 난 것을 가져오면 물방울구슬로 바꿔 줄게요.";
             shells.offers = new[] { (Mat.Sand, 10), (Mat.Stone, 6), (Mat.Honey, 3) }.Select(o => new Trader.Offer { mat = Mat.Pearl, count = 1, costs = Costs((o.Item1, o.Item2)) }).ToArray();
 
             var florist = Stand("산호 꽃집", 280, 208);
-            Boards(Board("Florist", "D2536B", 5, 0, 0, (V(0, 4.7f, -0.9f), 1.2f, 3.6f)), florist, false);
+            Set(FloristBouquet(), florist, Vector3.zero);
             Guest(florist, "Nomal", V(0, 0.1f, -1.5f), 0f);
             var flowers = Spot<Trader>(florist, "산호 꽃집", V(0, 0.3f, 2.2f), 3f);
             flowers.words = "비바리움에 놓는 바다 장식이에요. 재료를 주면 바꿔 줄게요.";
@@ -99,11 +94,9 @@ namespace TinyWorld
             };
 
             var stop = Group("해류 정류장", town, V(0.4f, 0, -26.5f));
-            Boards(Board("Stop", "2B7F9E", 6, 0, 0, (V(-5.7f, 2.6f, 0.9f), 1.2f, 3.9f)), stop, false);
-            var pole = new Kit();
-            pole.Use("wood").Tint("6E472D").Rod(V(-5.7f, -0.5f, 0.9f), V(-5.7f, 2f, 0.9f), 0.2f, 0.17f, 10);
-            pole.Put("Sea Stop Post", stop);
-            Box(stop, V(-5.7f, 1.4f, 0.9f), V(0.4f, 2.8f, 0.4f));
+            var swirl = Set(StopSwirl(), Group("Swirl", stop, V(0, 4.1f, 0.1f)), Vector3.zero);
+            Wobble(swirl, 1f, default, default, default, V(0, 0, 46f));
+            foreach (int side in new[] { -1, 1 }) { var boat = Set(StopBoat(), Group("Boat", stop, V(6f * side, 0.35f, 1.4f)), Vector3.zero, 1.15f, -16f * side); Wobble(boat, 1.1f, V(2f, 0, 2.4f), V(0, 0.1f, 0), default, default, side); }
             var ride = Spot<CurrentStop>(stop, "해류 정류장", V(0, 0.6f, 2.4f), 3.4f);
             Vector3 Pier(float x, float z, float y) => V(x, Mathf.Max(y, WorldLayout.Height(x, z)) + 0.2f, z);
             ride.goals = new[]

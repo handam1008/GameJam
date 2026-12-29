@@ -16,9 +16,10 @@ namespace TinyWorld
             public float yaw;
         }
 
+        [TextArea] public string words = "고리 안으로 들어가면 물살이 데려다줘요. 어디로 갈까요?";
         public Goal[] goals = new Goal[0];
 
-        protected override void Open() => PlacePage.Open(title, () => "고리 안으로 들어가면 물살이 데려다줘요. 어디로 갈까요?",
+        protected override void Open() => PlacePage.Open(title, () => words,
             goals.Select(g => new PlaceChoice { name = g.name, help = g.help, pick = () => { Game.ClosePage(); StartCoroutine(Ride(g)); } }).ToArray());
 
         IEnumerator Ride(Goal goal)

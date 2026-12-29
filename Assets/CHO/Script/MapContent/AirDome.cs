@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
@@ -10,6 +11,9 @@ namespace TinyWorld
 
         // 맵에 보이는 방울과 같은 크기다
         static readonly (string kind, float radius, float height)[] Sizes = { ("city", 38f, 16.4f), ("palace", 23.5f, 18.5f) };
+
+        // 물이 빠진 곳. 수면 아래지만 마른 땅처럼 다룬다
+        static readonly List<(Vector2 centre, float radius)> dry = new List<(Vector2, float)>();
 
         static WorldLayout.Place[] read;
         static Dome[] domes;
@@ -29,7 +33,17 @@ namespace TinyWorld
             return most;
         }
 
-        public static bool Holds(Vector3 at) => Inside(at) > 0f;
+        public static bool Holds(Vector3 at) => Dry(at) || Inside(at) > 0f;
+
+        public static bool Dry(Vector3 at)
+        {
+            foreach (var place in dry)
+                if ((new Vector2(at.x, at.z) - place.centre).sqrMagnitude < place.radius * place.radius) return true;
+            return false;
+        }
+
+        public static void Drain(Vector2 centre, float radius) => dry.Add((centre, radius));
+        public static void Fill(Vector2 centre) => dry.RemoveAll(d => d.centre == centre);
 
         static void Read()
         {
