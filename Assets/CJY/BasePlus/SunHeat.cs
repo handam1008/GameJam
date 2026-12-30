@@ -51,7 +51,7 @@ namespace BasePlus
             suns.Clear();
             var here = Game.player.transform.position;
             foreach (var body in Combatant.All)
-                if (body is Creature c && c.Species.name == Sun && !c.Covered && !c.IsDown && (c.transform.position - here).sqrMagnitude < Care * Care) suns.Add(c);
+                if (body is Creature c && Tempers.Name(c) == Sun && !c.Covered && !c.IsDown && (c.transform.position - here).sqrMagnitude < Care * Care) suns.Add(c);
             if (suns.Count == 0 || Time.deltaTime <= 0f) return;
             KeepAway();
             if ((left -= Time.deltaTime) > 0f) return;

@@ -29,6 +29,7 @@ namespace SnailPlus
         void Awake()
         {
             Config = config;
+            config.Forget();
             Book = null;
             Modal = null;
             Early = null;
@@ -37,9 +38,11 @@ namespace SnailPlus
             game.database = Instantiate(game.database);
             game.database.props = TankNature.Dress(game.database.props);
             game.database.species = game.database.species.Select(Renamed).ToArray();
+            foreach (var s in game.database.species) s.parents = s.parents.Select(p => Current(p) ?? p).ToArray();
             game.PickSpecies = Pick;
             game.PickLevel = PickLevel;
             foreach (var zone in FindObjectsByType<WildZone>()) Settle(zone);
+            SpeciesLinks.Renew(Current);
         }
 
         /// 원본 데이터는 그대로 두고 사본의 이름, 속성, 설명만 바꾼다.
@@ -50,9 +53,12 @@ namespace SnailPlus
             copy.name = source.name;
             // 도감과 비바리움 카드에는 정보만 보이고 이야기 문구는 보이지 않는다.
             copy.story = "";
+            var model = Resources.Load<GameObject>("SnailModels/" + source.name);
+            if (model != null) copy.model = model;
             if (entry == null) return copy;
             if (!string.IsNullOrEmpty(entry.displayName)) copy.displayName = entry.displayName;
             if (entry.element != Element.None) copy.element = entry.element;
+            if (entry.seat > 0f) copy.seat = entry.seat;
             return copy;
         }
 
@@ -69,6 +75,10 @@ namespace SnailPlus
             }
             zone.guardian = Current(zone.guardian);
             zone.species = zone.species.Select(Current).ToArray();
+            // 우두머리 구역과 수호신 자리는 그대로 두고, 일반 달팽이만 더 넓은 곳에 더 많이 둔다.
+            if (zone.creatureCount <= 1 || !string.IsNullOrEmpty(zone.alphaName)) return;
+            zone.radius *= config.wildSpread;
+            zone.creatureCount = Mathf.RoundToInt(zone.creatureCount * config.wildCrowd);
         }
 
         /// 있는 등급끼리 비중대로 하나를 뽑고, 그 등급 안에서 고르게 고른다.

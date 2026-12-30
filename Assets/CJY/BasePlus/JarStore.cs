@@ -39,6 +39,7 @@ namespace BasePlus
         public bool Bare { get; private set; }
 
         readonly Host host;
+        Egg lastEgg;
         GameManager Game => host.Game;
         Vivarium Home => Game.Vivarium;
         VivariumTank Tank => Game.tank;
@@ -135,6 +136,7 @@ namespace BasePlus
 
         void Stash(Jar jar)
         {
+            Tank.Sync();
             Tank.Editor.Focus(null);
             Tank.Editor.ClearUndo();
             jar.sim = Tank.Sim.Snapshot();
@@ -182,10 +184,11 @@ namespace BasePlus
             if (lit && !Tank.Opened) Game.atmosphere.SetIndoor(false);
         }
 
-        /// 두고 온 비바리움에서도 달팽이는 쉬고 알은 익는다.
+        /// 두고 온 비바리움에서도 달팽이는 쉰다. 알은 그대로 멈춰 있다가 다시 메면 이어서 익는다.
         public void Tick(float dt)
         {
             if (Game.InTitle) return;
+            ShowEggs();
             foreach (var jar in All)
             {
                 if (jar == Active) continue;
@@ -195,8 +198,16 @@ namespace BasePlus
                     c.HpRatio += Vivarium.HealPerSecond * dt;
                     c.rest = Mathf.Max(0f, c.rest - dt);
                 }
-                foreach (var egg in jar.eggs) egg.left = Mathf.Max(0f, egg.left - dt);
             }
+        }
+
+        /// 반도에서 받은 알은 비바리움 화면에 놓이지 않아 깨어나거나 바꿀 때 오류가 났다. 새 알이 보이면 바로 놓는다.
+        void ShowEggs()
+        {
+            var newest = Home.Eggs.Count > 0 ? Home.Eggs[Home.Eggs.Count - 1] : null;
+            if (newest == lastEgg) return;
+            lastEgg = newest;
+            Tank.Sync();
         }
 
         public IEnumerable<CreatureInstance> Residents(Jar jar) => jar == Active ? Home.Slots : jar.slots;

@@ -49,7 +49,8 @@ namespace BasePlus
             var piece = Resources.Load<Shader>("WaterPiece");
             dropMaterial = Piece(piece, 0);
             sprayMaterial = Piece(piece, 1);
-            Swap();
+            Swap("TinyWorld/BigSea", "WaterBigSea");
+            Swap("TinyWorld/BigSwamp", "WaterSwamp");
             // 물(투명 -50)보다 먼저 적는다.
             mask = new BodyMask(BodyMask.Water, 2949);
 
@@ -285,14 +286,14 @@ namespace BasePlus
         }
 
         /// 맵의 물(BigSea)은 물결을 모르므로, 색과 그림은 그대로 두고 물결을 아는 같은 셰이더로 바꿔 끼운다.
-        void Swap()
+        void Swap(string from, string to)
         {
-            var shader = Resources.Load<Shader>("WaterBigSea");
+            var shader = Resources.Load<Shader>(to);
             if (shader == null || !shader.isSupported) return;
             foreach (var view in FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include))
             {
                 var old = view.sharedMaterial;
-                if (old == null || old.shader.name != "TinyWorld/BigSea") continue;
+                if (old == null || old.shader.name != from) continue;
                 var sea = new Material(old) { shader = shader, renderQueue = old.renderQueue };
                 seas.Add(sea);
                 view.sharedMaterial = sea;

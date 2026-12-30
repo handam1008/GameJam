@@ -35,7 +35,8 @@ namespace BasePlus
         CreatureInstance[] Slots => Game.Vivarium.Slots;
         public CreatureInstance Snail => Slots[Selected];
         float Wait => Mathf.Max(0f, readyAt - Time.time);
-        bool Free => Game.CanControl && !host.Desk.Near && Game.NearLandmark == null && Game.NearInteractable == null;
+        /// 달팽이를 타고 있을 때는 E가 물건에만 쓰이고, 달팽이는 넣지 않는다.
+        bool Free => Game.CanControl && Game.player.Mount == null && !host.Desk.Near && Game.NearLandmark == null && Game.NearInteractable == null;
 
         public SnailPick(Host host)
         {

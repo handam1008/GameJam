@@ -49,6 +49,16 @@ namespace BasePlus
         Collapse collapse;
         CraftSheet craft;
         HeroRig hero;
+        BossRules bosses;
+        MixAny mix;
+        KillerGift killer;
+        FarShots shots;
+        Edges edges;
+        AchievementFaces faces;
+        SlugTails slugs;
+        FloraCull flora;
+        QuickDraw quick;
+        float dexLeft;
         Opening opening;
         bool ready;
 
@@ -71,7 +81,9 @@ namespace BasePlus
             if (bare) (go.GetComponent<Host>().opening = go.AddComponent<Opening>()).played = saved;
             go.AddComponent<Spacing>();
             go.AddComponent<Mating>();
+            go.AddComponent<TankRoom>();
             NetModels.Put(GameManager.Instance.database);
+            BossHomes.Settle();
         }
 
         /// 다른 컴포넌트의 Start가 모두 끝난 다음 프레임에 준비한다.
@@ -101,6 +113,17 @@ namespace BasePlus
             lens = new TankLens(this);
             rules = new Rules(this);
             Tempers = new Tempers(this);
+            bosses = new BossRules(this);
+            mix = new MixAny(this);
+            killer = new KillerGift(this);
+            shots = new FarShots(this);
+            edges = new Edges(this);
+            faces = new AchievementFaces(this);
+            BagScroll.Set(this);
+            slugs = new SlugTails(this);
+            var plants = FindAnyObjectByType<WorldFlora>();
+            if (plants != null) flora = new FloraCull(plants);
+            quick = new QuickDraw(Game);
             heat = new SunHeat(this, rules.Lava);
             snow = new SnowTrail(Game);
             clams = new ClamGuard(Game);
@@ -146,15 +169,20 @@ namespace BasePlus
             Tempers.Before();
             fins.Before();
             rungs.Before();
+            bosses.Before();
+            shots.Before();
         }
 
         public void AfterGame()
         {
+            bosses.After();
+            shots.After();
             rules.After();
             Tempers.After();
             heat.After();
             fins.After();
             rungs.After();
+            edges.After();
         }
 
         /// 비바리움이 없으면 펼칠 수도 없다. 이번 프레임만 쉬게 하면 PlusLate가 다시 켠다.
@@ -189,7 +217,21 @@ namespace BasePlus
             Swim.Late();
             Tutorial.Late();
             Breed.Late();
+            mix.Late();
+            killer.Late();
+            faces.Late();
+            slugs.Late();
+            FillDex();
             Glow.Tick(Game.player.transform.position);
+        }
+
+        /// 어떤 길로 얻었든 데리고 있는 달팽이는 도감에 적혀 있어야 한다.
+        void FillDex()
+        {
+            if ((dexLeft -= Time.unscaledDeltaTime) > 0f) return;
+            dexLeft = 1f;
+            foreach (var c in Game.Vivarium.Residents.Concat(Game.Vivarium.Box))
+                if (Game.Dex.Owned(c.species) == 0) Game.Dex.Own(c);
         }
 
         public bool InBattle =>
@@ -224,6 +266,8 @@ namespace BasePlus
             heat.Dispose();
             snow.Dispose();
             fins.Dispose();
+            flora?.Dispose();
+            quick.Dispose();
             // '처음부터'를 누르면 원래 저장이 지워진 채로 씬이 다시 열린다.
             if (System.IO.File.Exists(SaveData.FilePath)) Write();
             else BaseSave.Delete();

@@ -20,6 +20,9 @@ namespace BasePlus
             covers[0] = Resources.Load<GameObject>("Nets/RedCover");
             covers[1] = Resources.Load<GameObject>("Nets/GreenCover");
             if (covers[0] != null) database.netCover = covers[0];
+            // 달팽이 안장도 처음에 쓰던 모양으로 되돌린다.
+            var saddle = Resources.Load<GameObject>("Saddle");
+            if (saddle != null) database.saddle = saddle;
         }
 
         /// 달팽이를 덮는 그물도 손에 든 잠자리채와 같은 색으로 맞춘다.

@@ -24,6 +24,7 @@ namespace BasePlus
         readonly Host host;
         readonly HeroRig hero;
         readonly EggLoss eggs;
+        readonly GoldLoss gold;
         readonly HeroRig.Faint faint = new HeroRig.Faint { topple = true };
         readonly object busy, field;
         readonly Text words;
@@ -39,6 +40,7 @@ namespace BasePlus
             this.host = host;
             this.hero = hero;
             eggs = new EggLoss(host);
+            gold = new GoldLoss(host);
             if (StateField != null)
             {
                 busy = Enum.Parse(StateField.FieldType, "Busy");
@@ -61,13 +63,18 @@ namespace BasePlus
             {
                 down = now;
                 if (down) Begin();
-                else eggs.Keep();
+                else
+                {
+                    eggs.Keep();
+                    gold.Keep();
+                }
             }
             float dt = Time.deltaTime;
             if (stage == Stage.Fall) Fall(dt);
             else if (stage == Stage.Dark) Dark();
             else if (stage == Stage.Wake) Wake(dt);
             if (stage != Stage.None) Cursor.visible = false;
+            gold.Fade(dt);
             Speak();
         }
 
@@ -127,6 +134,8 @@ namespace BasePlus
             if (!StateField.GetValue(Game).Equals(field)) return;
             StateField.SetValue(Game, busy);
             (stage, clock) = (Stage.Wake, -BlackSeconds);
+            gold.Take();
+            gold.Show(0f);
             faint.heading = Ahead();
             faint.rising = true;
             (faint.act, faint.weight, faint.height, faint.shock, faint.shut) = (0f, 1f, 0f, 0f, 1f);
@@ -137,6 +146,7 @@ namespace BasePlus
         {
             bool dark = clock < 0f;
             clock += dt;
+            gold.Show(Mathf.InverseLerp(RiseAt, RiseEnd, clock));
             if (clock < 0f) { Hold(); return; }
             if (dark) DOTween.Play(Curtain);
             faint.shut = 1f - Mathf.InverseLerp(OpenEyes, OpenEyes + 0.3f, clock);

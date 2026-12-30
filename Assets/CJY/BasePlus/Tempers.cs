@@ -112,8 +112,12 @@ namespace BasePlus
             return (type == SnailType.Fire || type == SnailType.Wind) && Plus.Config.RarityOf(c.Species) >= Rarity.Rare;
         }
 
+        /// 이름을 읽을 때마다 새 글자가 만들어지므로 한 번만 읽어 둔다.
+        static readonly Dictionary<SpeciesData, string> names = new Dictionary<SpeciesData, string>();
+        public static string Name(Creature c) => names.TryGetValue(c.Species, out var name) ? name : names[c.Species] = c.Species.name;
+
         /// 싸우지 않고 달아나기만 하는 달팽이
-        public static bool Runs(Creature c) => c.Species.name == Jam || c.Species.name == Turbo;
+        public static bool Runs(Creature c) => Name(c) == Jam || Name(c) == Turbo;
 
         // ---------- 원래 판정 앞뒤 ----------
         public void Before()
@@ -133,8 +137,8 @@ namespace BasePlus
         {
             if (Fierce(c)) return false;
             bool provoked = (Combatant)Target.GetValue(c) != null;
-            if (c.Species.name == Turbo) return Running(c) || provoked && Bolt(c) || Close(c, Sense);
-            if (c.Species.name == Jam) return Scared(c, provoked) || Close(c, Sense);
+            if (Name(c) == Turbo) return Running(c) || provoked && Bolt(c) || Close(c, Sense);
+            if (Name(c) == Jam) return Scared(c, provoked) || Close(c, Sense);
             return !provoked && !c.InFight && Close(c, Sense);
         }
 
@@ -293,7 +297,7 @@ namespace BasePlus
             if (player.Mount != mount)
             {
                 mount = player.Mount;
-                delay = mount != null && mount.Species.name == Turbo && HouseDoor.Inside == null ? StartDelay : 0f;
+                delay = mount != null && Name(mount) == Turbo && HouseDoor.Inside == null ? StartDelay : 0f;
                 if (mount == null && ride != null) Arrive();
             }
             if (ride == null)

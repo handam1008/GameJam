@@ -41,7 +41,7 @@ Shader "WaterTouch/BigSea"
             TEXTURE2D_ARRAY(_WaveMap); SAMPLER(sampler_WaveMap);
             TEXTURE2D(_FoamMap); SAMPLER(sampler_FoamMap);
             #include "Assets/CHO/Asset/BigMap/Shaders/BigShore.hlsl"
-            #include "Assets/CHO/Asset/BigMap/Shaders/BigWeed.hlsl"
+            #include "WholeBubbles.hlsl"
             TEXTURE2D(_WaterTouchMap); SAMPLER(sampler_WaterTouchMap);
             float4 _WaterTouchRect, _WaterTouchBody;
             struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; };
@@ -218,7 +218,7 @@ Shader "WaterTouch/BigSea"
                 [branch] if (swamp > 0.05)
                 {
                     Weed weed = BigWeed(p, saturate(1 - under * 0.6), far);
-                    Bubble bubble = BigBubbles(p);
+                    Bubble bubble = WholeBubbles(p);
                     half3 leaf = lerp(_WeedDark.rgb, _Weed.rgb, weed.tone) * (light * 1.25 * lerp(0.3, 1, shadow) * saturate(sun.y * 0.7 + 0.4 + weed.slope.x * 0.35) + _TWAmbientSky.rgb * 1.2);
                     color = lerp(color, leaf, weed.cover * smoothstep(0.35, 0.8, swamp) * 0.95);
                     color = lerp(color, half3(0.5, 0.55, 0.4) * (light * 0.5 + _TWAmbientSky.rgb), bubble.ring * 0.3 * swamp);
